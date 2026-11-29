@@ -13,9 +13,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .backend.models import derive_dhw_heating
 from .const import CONF_AWAY_DURATION, DEFAULT_AWAY_DURATION, DOMAIN
-from .coordinator import VaillantCoordinator, get_register_value
+from .coordinator import VaillantCoordinator, dhw_heating_state, get_register_value
 from .temperature_compat import temperature_aliases_for
 
 ZONE = "dhw"
@@ -84,6 +83,8 @@ async def async_setup_entry(
 class EbusdWaterHeater(CoordinatorEntity[VaillantCoordinator], _WaterHeaterTemperatureAliases, WaterHeaterEntity):
     _attr_has_entity_name = True
     _attr_name = "Domestic Hot Water"
+    # Selects the operation mode icons in `icons.json`; the name above still applies.
+    _attr_translation_key = "domestic_hot_water"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = 35
     _attr_max_temp = 70
@@ -140,12 +141,11 @@ class EbusdWaterHeater(CoordinatorEntity[VaillantCoordinator], _WaterHeaterTempe
 
     # Expose whether the heat pump is charging the cylinder as the `heating` attribute.
     # A water heater entity has no heating state of its own (issue #191); the attribute shares the derivation of
-    # the "DHW Heating" binary sensor. It is left out without a usable heat pump status (gas boilers), because
+    # the "DHW Heating" binary sensor. It is left out without a usable status, because
     # "not heating" would be a claim the data does not support.
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        data = (self.coordinator.data or {}).get("ebusd", {})
-        heating = derive_dhw_heating(data, self.coordinator.heat_pump_circuit)
+        heating = dhw_heating_state(self.coordinator)
         return None if heating is None else {"heating": heating}
 
     # Current DHW storage temperature from HwcStorageTemp

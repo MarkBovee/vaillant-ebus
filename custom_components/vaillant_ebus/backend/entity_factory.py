@@ -26,6 +26,7 @@ from .models import (
     RegisterMeta,
     declared_unused_zones,
     is_no_data_value,
+    is_no_error_answer,
     unused_zone_numbers,
     valid_zone_owners,
     zone_reports_room_temperature,
@@ -229,11 +230,13 @@ def _determine_enabled_by_default(
         return False
     known_in_map = register_key in REGISTER_MAP
     mapped_variant = not known_in_map and bool(meta.friendly_name)
-    if raw_value is not None:
+    if raw_value is not None and not is_no_error_answer(register_key.rpartition(".")[2], raw_value):
         rv = raw_value.strip().lower()
         if is_no_data_value(rv) or "no data" in rv:
             return False
     if raw_value is None and not known_in_map and not mapped_variant:
+        return False
+    if not known_in_map and not mapped_variant and is_no_error_answer(register_key.rpartition(".")[2], raw_value):
         return False
     if known_in_map:
         return raw_value is not None
@@ -537,7 +540,14 @@ class EntityFactoryService:
                 # Do not expose opaque multi-field ebusd values as a raw sensor.
                 # Registers with an explicit MULTI_FIELD_FIELDS mapping still
                 # generate their parsed field entities below.
-                if raw and ";" in raw and not multi_field_fields(rk) and not base_meta.friendly_name:
+                if (
+                    raw
+                    and ";" in raw
+                    and not multi_field_fields(rk)
+                    and not base_meta.friendly_name
+                    # "No error" of an unmapped module keeps the (disabled) entity it had as a register without data.
+                    and not is_no_error_answer(name, raw)
+                ):
                     continue
 
                 override = overrides.get(rk) or {}

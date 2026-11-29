@@ -14,6 +14,7 @@ from .models import (
     ScanIdentity,
     is_ebusd_error_value,
     is_no_data_value,
+    is_no_error_answer,
     is_plausible_decode,
 )
 
@@ -124,6 +125,8 @@ class DiscoveryService:
         circuit = parts[0]
         name = parts[1].strip() if len(parts) > 1 else ""
         val = rhs.strip()
+        if is_no_error_answer(name, val):
+            return ParsedRegister(circuit, name, val)
         if is_no_data_value(val):
             return ParsedRegister(circuit, name, None)
         if not is_plausible_decode(circuit, name, val):
@@ -374,7 +377,7 @@ class DiscoveryService:
                 own_regs.append(rk)
 
             device_type = DiscoveryService.categorize_circuit(circuit, own_regs, scan_type)
-            circuit_has_data = any(raw_registers.get(rk) is not None for rk in own_regs)
+            circuit_has_data = any(_register_shows_life(rk, raw_registers) for rk in own_regs)
             if not circuit_has_data and device_type == DeviceType.UNKNOWN:
                 continue
 
@@ -532,6 +535,13 @@ def _is_address_circuit(circuit: str) -> bool:
     return True
 
 
+# Whether a register proves its device is there. "No error" alone does not: it can be the only row of a module that
+# ebusd knows from its configuration but that is not on the bus.
+def _register_shows_life(register_key: str, raw_registers: dict[str, str]) -> bool:
+    raw = raw_registers.get(register_key)
+    return raw is not None and not is_no_error_answer(register_key.split(".", 1)[1], raw)
+
+
 # Determine whether each source circuit contains at least one live value.
 def _compute_has_data(
     regs_by_circuit: dict[str, list[str]],
@@ -542,7 +552,8 @@ def _compute_has_data(
         c_lower = circuit.lower()
         broadcast_hidden = HIDDEN_BROADCAST if c_lower == "broadcast" else set()
         result[circuit] = any(
-            raw_registers.get(rk) is not None for rk in reg_keys if rk.split(".", 1)[1].lower() not in broadcast_hidden
+            rk.split(".", 1)[1].lower() not in broadcast_hidden and _register_shows_life(rk, raw_registers)
+            for rk in reg_keys
         )
     return result
 

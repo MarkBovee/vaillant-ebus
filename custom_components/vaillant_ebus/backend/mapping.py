@@ -107,7 +107,10 @@ HMUX0_SW0407_ENVYIELD_REGISTERS: frozenset[str] = frozenset(
 # Discussion #213: `ebusctl hex 08b51a0405ff323c` answered 645 and 580 l/h while heating and 0 while idle; ebusd has no
 # hmux0 configuration, so the map probe can only report `element not found`. The blocklist keeps guarding every
 # uncertain HMUX0 scan; only the confirmed SW0407 owner gets this active read.
-HMUX0_SW0407_ACTIVE_READ_REGISTERS: frozenset[str] = frozenset({"BuildingCircuitFlow"})
+# Issue #259: the electrical power and heat output are defined as `r` on SW0407 only, so SW0502 reads neither.
+HMUX0_SW0407_ACTIVE_READ_REGISTERS: frozenset[str] = frozenset(
+    {"BuildingCircuitFlow", "RunDataElPowerConsumption", "RunDataHeatOutput"}
+)
 VWZIO_SW0500_FALLBACK_BLOCKLIST: frozenset[str] = frozenset(
     {"PowerConsumptionVwz", "RunStatsImmersionHeaterHwc", "HeaterYieldHwcTotal", "Status01", "StationTemperatures"}
 )

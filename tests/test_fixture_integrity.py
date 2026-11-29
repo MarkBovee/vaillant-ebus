@@ -96,6 +96,12 @@ RELEASE_1120_CAPTURE_PROVENANCE = {
         "a72cdd2255daf7c572717676132166b3e9b58773609bf5a61fae9fa59fc887eb",
         "MF=Vaillant;ID=HMUX0;SW=0502;HW=0504",
     ),
+    # Release 1.16.4: issue #260, a SW0406 bus where ebusd still lists our definitions, byte-for-byte copy.
+    "community/hmux0_sw0406_issue260_2026-11-28_113730_discovery.yaml": (
+        "https://github.com/user-attachments/files/35545524/discovery_dump_2026-11-28_113730.yaml",
+        "5e9d89ab525550b695602f3e8610847c3c8b9135e21c5fbbeb2cc85d94399af2",
+        "MF=Vaillant;ID=HMUX0;SW=0406;HW=0504",
+    ),
 }
 # Byte-exact copies of community captures taken from a zip attachment: fixture -> (zip URL, member, sha256).
 ZIP_CAPTURE_PROVENANCE = {

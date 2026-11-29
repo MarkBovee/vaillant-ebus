@@ -12,9 +12,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .backend.entity_factory import EntityDescription
-from .backend.models import derive_boiler_dhw_heating, derive_dhw_heating, derive_tank_presence, is_no_data_value
+from .backend.models import (
+    ERROR_SLOT_REGISTER,
+    derive_tank_presence,
+    is_no_data_value,
+    is_no_error_answer,
+)
 from .const import DOMAIN
-from .coordinator import VaillantCoordinator, get_register_value
+from .coordinator import VaillantCoordinator, dhw_heating_state, get_register_value
 
 
 # Create binary sensor entities plus connection and fault sensors
@@ -163,9 +168,7 @@ class EbusdConnectionSensor(CoordinatorEntity[VaillantCoordinator], BinarySensor
 def _is_error_answer(value: str | None) -> bool:
     if value is None:
         return False
-    if all(part.strip() in {"", "-"} for part in value.split(";")):
-        return True
-    return not is_no_data_value(value)
+    return is_no_error_answer(ERROR_SLOT_REGISTER, value) or not is_no_data_value(value)
 
 
 class EbusdFaultSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
@@ -200,7 +203,7 @@ class EbusdFaultSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntit
         ]
         if not answers:
             return None
-        return any(any(part.strip() not in {"", "-"} for part in value.split(";")) for value in answers)
+        return any(not is_no_error_answer(ERROR_SLOT_REGISTER, value) for value in answers)
 
     # Available while the coordinator's last update succeeded.
     @property
@@ -268,11 +271,7 @@ class EbusdDhwHeatingSensor(CoordinatorEntity[VaillantCoordinator], BinarySensor
     # None keeps missing data "unknown" instead of reporting "not heating".
     @property
     def is_on(self) -> bool | None:
-        data = (self.coordinator.data or {}).get("ebusd", {})
-        # A heat pump decides when it has a status code (hybrids too); a pure gas boiler falls back to its Status01.
-        if self.coordinator.has_heat_pump_register("RunDataStatuscode"):
-            return derive_dhw_heating(data, self.coordinator.heat_pump_circuit)
-        return derive_boiler_dhw_heating(data, self.coordinator.boiler_status_circuit)
+        return dhw_heating_state(self.coordinator)
 
     # Follow the coordinator update state.
     # A missing status must surface as unknown, not as unavailable.

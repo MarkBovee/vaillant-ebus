@@ -13,11 +13,15 @@ from .hardware_profiles import (
     BASS3_SW0708,
     CTLV2_SW0514,
     CTLV3_SW0808,
+    HMU00_B509_HEAT_OUTPUT,
     HMU00_B509_POWER,
     HMU00_HW5103,
     HMU00_SW0308,
     HMU00_SW0522,
+    HMU00_SW0901,
     HMUX0_B509_MONITORING,
+    HMUX0_SW0407_ACTIVE_POWER,
+    HMUX0_SW0502,
     HardwareProfile,
     node_matches,
     profile_owner,
@@ -38,6 +42,7 @@ from .mapping import (
 )
 from .models import (
     HMUX0_STATUS_CODE_VALUES,
+    STATUS_WRITE_SUFFIX,
     DeviceGraph,
     DeviceType,
     ResolutionStatus,
@@ -76,6 +81,8 @@ HMUX0_SW0407_STATUS_VALUES = (
     "141=heating_immersion_heater_off;142=heating_immersion_heater_blocked;"
     "151=dhw_immersion_heater_off;152=dhw_immersion_heater_blocked;516=defrost"
 )
+# The SW0407 registers that are read actively on that firmware instead of decoded passively (issue #259).
+HMUX0_ACTIVE_POWER_REGISTERS = ("RunDataElPowerConsumption", "RunDataHeatOutput")
 HMUX0_SW0407_PASSIVE_REGISTERS = (
     (
         "RunDataStatuscode",
@@ -380,7 +387,29 @@ B555_SLOT_FIELDS_WITH_TEMPERATURE = HWC_TIMER_SLOT_FIELDS + ",temp,,UIN,10,°C,"
 B555_ALL_SLOTS = (0, 1, 2)
 
 
-# Build the B555 slot and count reads of the BASS3 weekly programs (issue #235), read-only.
+# Programs with a tested write (jlrosende, 2026-11-28). Circulation needs `ffff` as temperature, which has no test.
+BASS3_WRITABLE_PROGRAMS = frozenset({"Z1Timer", "Z1CoolingTimer", "HwcTimer"})
+
+
+# Write messages of one weekly program over `B555 a6 00 <program> <day>`, exactly as tested in issue #235. The trailing
+# status byte is the controller's answer: 0 accepted, 1 refused, 4 slot written out of order. The name differs from
+# ebusd's own `<prefix>_<Day>` on purpose, and keeps the prefix so the read-only check still recognises the program.
+def b555_day_write_definitions(circuit: str, prefix: str, program: int) -> list[str]:
+    return [
+        f"w,{circuit},{prefix}_{day}{STATUS_WRITE_SUFFIX},,,15,B555,a600{program:02x}{index:02x},slot,,UCH,,,,"
+        "count,,UCH,,,,from,,HTM,,,,to,,HTM,,,,temp,,UIN,10,,,status,s,UCH,,,"
+        for index, day in enumerate(TIMER_WEEKDAYS)
+    ]
+
+
+# Whether a weekly program is written with the integration's own `B555` messages on this controller (BASS3 heating,
+# cooling and hot water, issue #235).
+def uses_b555_day_writes(graph: DeviceGraph | None, circuit: str, prefix: str) -> bool:
+    message = f"w,{circuit},{prefix}_{TIMER_WEEKDAYS[0]}{STATUS_WRITE_SUFFIX},".casefold()
+    return any(definition.casefold().startswith(message) for definition in bass3_timer_definitions(graph))
+
+
+# Build the B555 messages of the BASS3 weekly programs (issue #235): slot and count reads, and the tested day writes.
 # Gated on the scan identity and on ebusd listing the B524 day message `Z1Timer_Monday` that the BASS3 answers empty.
 # The gate never looks at the slot names: ebusd lists ours after the first define, and the set (with the read-only
 # guard) must survive the next discovery.
@@ -399,6 +428,8 @@ def bass3_timer_definitions(graph: DeviceGraph | None) -> list[str]:
             b555_slot_definitions(circuit, prefix, program, B555_ALL_SLOTS, B555_SLOT_FIELDS_WITH_TEMPERATURE)
         )
         definitions.append(b555_slot_count_definition(circuit, prefix, program))
+        if prefix in BASS3_WRITABLE_PROGRAMS:
+            definitions.extend(b555_day_write_definitions(circuit, prefix, program))
     return definitions
 
 
@@ -410,12 +441,17 @@ def bass3_timer_definitions(graph: DeviceGraph | None) -> list[str]:
 def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
     if graph is None:
         return frozenset()
+    heat_output = frozenset(
+        f"{owner}.RunDataHeatOutput".casefold()
+        for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_SW0502))
+        if owner is not None
+    )
     if hmux0_sw0406_owner(graph) is None:
-        return frozenset()
+        return heat_output
     # The full build decides, because the "own CSV" check needs every name the integration defines on the circuit.
     # The date only enters the B516 day/month ids, never a name.
     names = {name.casefold() for name in HMUX0_SW0406_ENERGY_READ_REGISTERS}
-    return frozenset(
+    return heat_output | frozenset(
         ".".join(parts[1:3]).casefold()
         for definition in build_runtime_defines(graph, datetime(2026, 1, 1))
         if (parts := definition.split(",", 3))[0] == "r" and parts[2].casefold() in names
@@ -432,16 +468,19 @@ def calendar_slot_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
 
 
 # Weekly programs that the integration reads over its own `B555` definitions but must not write: their write
-# message was never tested on that controller (every BASS3 program: ebusd's `Z1Timer_<Day>` write is the B524 message
-# the BASS3 answers empty). The CTLV3 SW0808 silent mode program is writable since issue #256: the reporter wrote
-# ebusd's own `SilentTimer_<Day>` slot by slot in the integration's order, and read-back and display matched.
+# message was never tested on that controller (BASS3 circulation). The other BASS3 programs are written with
+# `b555_day_write_definitions`, because ebusd's `Z1Timer_<Day>` write is the B524 message the BASS3 answers empty.
+# The CTLV3 SW0808 silent mode program is writable since issue #256: the reporter wrote ebusd's own
+# `SilentTimer_<Day>` slot by slot in the integration's order, and read-back and display matched.
 # `TimerProgramAccess` refuses a write to these before the first bus write. Returns (casefolded circuit, casefolded
 # prefix) pairs.
 def read_only_timer_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, str]]:
     programs: set[tuple[str, str]] = set()
     for definition in bass3_timer_definitions(graph):
         circuit, name = definition.split(",", 3)[1:3]
-        programs.add((circuit.casefold(), name.split("_", 1)[0].casefold()))
+        prefix = name.split("_", 1)[0]
+        if prefix not in BASS3_WRITABLE_PROGRAMS:
+            programs.add((circuit.casefold(), prefix.casefold()))
     # A silent mode program on any controller other than the tested CTLV3 SW0808 stays read-only, also when its
     # configuration lists all slots (which would create an editable calendar).
     if graph is not None and not silent_timer_slot_definitions(graph):
@@ -565,9 +604,12 @@ def _hmux0_sw0406_refrigerant_definitions(circuit: str) -> list[str]:
 # gateway nobody sends that frame, so a passive definition stayed unknown; an active read gave 2537.48 W. The
 # integration re-reads it on every poll (`HMUX0_SW0406_ACTIVE_READ_REGISTERS`).
 def _hmux0_power_definition(circuit: str) -> str:
-    name, message_id, subaddress, fields = next(
-        item for item in HMUX0_SW0407_PASSIVE_REGISTERS if item[0] == "RunDataElPowerConsumption"
-    )
+    return _blank_source_read(circuit, "RunDataElPowerConsumption")
+
+
+# Active read of one register of the passive table, with a blank source so a gateway's frame is decoded too.
+def _blank_source_read(circuit: str, register: str) -> str:
+    name, message_id, subaddress, fields = next(item for item in HMUX0_SW0407_PASSIVE_REGISTERS if item[0] == register)
     return f"r,{circuit},{name},{name},,08,{message_id},{subaddress},{fields}"
 
 
@@ -599,6 +641,28 @@ def _hmux0_sw0406_definitions(graph: DeviceGraph, circuit: str, defines: list[st
     return candidates
 
 
+# Every heat pump register name (casefolded) the integration can define on an HMUX0, whatever its firmware and whatever
+# this build has added so far. ebusd lists a definition from the moment we send it until it restarts, so a check that
+# only knew the names added so far took the others for ebusd's own configuration (issue #260: the status code was left
+# out because of the listed SW0406 set, and that set was then dropped because of the listed status code).
+def _hmux0_integration_names() -> frozenset[str]:
+    circuit = "hmux0"
+    definitions = [
+        *_hmux0_precise_and_yield_definitions(circuit, float_temperatures=True),
+        *_hmux0_b509_monitor_definitions(circuit),
+        *_hmux0_compressor_counter_definitions(circuit),
+        _hmux0_power_definition(circuit),
+        *_hmux0_sw0406_active_definitions(circuit),
+        *_hmux0_sw0406_any_master_definitions(circuit),
+        *_hmux0_sw0406_refrigerant_definitions(circuit),
+        hmux0_status_code_definition(circuit),
+    ]
+    names = {definition.split(",", 3)[2].casefold() for definition in definitions}
+    names.update(name.casefold() for name, *_ in HMUX0_SW0407_PASSIVE_REGISTERS)
+    names.update(name.casefold() for name in HEAT_PUMP_SETTING_NAMES)
+    return frozenset(names)
+
+
 # Whether ebusd lists a heat pump register that none of the given definitions on `circuit` provides, which means its
 # own hmux0 (or copied hmu) CSV is loaded. Definitions of ours under the same message id would then clash with it.
 def _ebusd_supplies_heat_pump_config(graph: DeviceGraph, circuit: str, definitions: tuple[str, ...]) -> bool:
@@ -607,6 +671,7 @@ def _ebusd_supplies_heat_pump_config(graph: DeviceGraph, circuit: str, definitio
         for definition in definitions
         if len(parts := definition.split(",", 3)) >= 3 and parts[1].casefold() == circuit.casefold()
     }
+    own_names |= _hmux0_integration_names()
     heat_pump_circuits = {
         node.circuit.casefold() for node in graph.nodes.values() if node.device_type == DeviceType.HEAT_PUMP
     }
@@ -879,10 +944,12 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
     hmux0_sw0406_circuit = hmux0_sw0406_owner(graph)
     if hmux0_sw0406_circuit is not None:
         defines.extend(_hmux0_sw0406_definitions(graph, hmux0_sw0406_circuit, defines))
+    active_power_owner = profile_owner(graph, HMUX0_SW0407_ACTIVE_POWER)
     if hmux0_sw0407_owner is not None:
         defines.extend(
             f"u,{hmux0_sw0407_owner},{name},{name},f1,08,{message_id},{subaddress},{fields}"
             for name, message_id, subaddress, fields in HMUX0_SW0407_PASSIVE_REGISTERS
+            if active_power_owner is None or name not in HMUX0_ACTIVE_POWER_REGISTERS
         )
         defines.extend(
             f"u,{hmux0_sw0407_owner},{name},{name},,08,{message_id},{subaddress},{fields}"
@@ -941,6 +1008,12 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
     b509_power_owner = profile_owner(graph, HMU00_B509_POWER)
     if b509_power_owner is not None:
         defines.append(_hmux0_power_definition(b509_power_owner))
+    heat_output_owner = profile_owner(graph, HMU00_B509_HEAT_OUTPUT)
+    if heat_output_owner is not None:
+        defines.append(_blank_source_read(heat_output_owner, "RunDataHeatOutput"))
+    # SW0407 without a gateway: nobody sends these frames, so the integration asks itself (issue #259).
+    if active_power_owner is not None:
+        defines.extend(_blank_source_read(active_power_owner, name) for name in HMUX0_ACTIVE_POWER_REGISTERS)
     if heat_pump and node_matches(HMU00_HW5103, heat_pump):
         # Upstream ebusd-configuration PR #614, confirmed for HW5103.
         # Status07 is active-read because this HW5103 variant polls b511/07;

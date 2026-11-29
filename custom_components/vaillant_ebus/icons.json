@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "water_heater": {
+      "domestic_hot_water": {
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "auto": "mdi:thermostat-auto",
+              "boost": "mdi:speedometer",
+              "manual": "mdi:thermostat",
+              "off": "mdi:power"
+            }
+          }
+        }
+      }
+    }
+  }
+}

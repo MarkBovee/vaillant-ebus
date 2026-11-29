@@ -43,6 +43,7 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#233 SW0308",
         "#242",
         "#259",
+        "#267",
         "#171",
         "#213",
         "#205 SW0406",
@@ -52,12 +53,13 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#233 HWC",
         "#152 Flame",
         "#259 HMU00 power",
+        "#267 modules",
         "#256",
     ]
     cadences = [rule.cadence for rule in REREAD.REREAD_RULES]
-    assert cadences[:6] == [REREAD.Cadence.ENERGY_INTERVAL] * 6
-    assert set(cadences[6:-1]) == {REREAD.Cadence.EVERY_POLL}
-    assert cadences[-1] is REREAD.Cadence.PLACEHOLDER_INTERVAL
+    assert cadences[:7] == [REREAD.Cadence.ENERGY_INTERVAL] * 7
+    assert set(cadences[7:-2]) == {REREAD.Cadence.EVERY_POLL}
+    assert cadences[-2:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 2
 
 
 # Intent: only the listed B511/B524/B555 definitions are re-read; other plain-`r` definitions of the same messages and

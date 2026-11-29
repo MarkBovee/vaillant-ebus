@@ -1898,7 +1898,8 @@ async def test_integration_arotherm_has_data() -> None:
         assert graph.nodes["z3"].has_data is False
         assert graph.nodes["hc2"].has_data is False
         assert graph.nodes["hc3"].has_data is False
-        assert len(graph.raw_registers) == 75
+        # 75 values plus the two `Currenterror` rows whose empty slots mean "no error" (issue #267).
+        assert len(graph.raw_registers) == 77
 
 
 # Intent: basv discovery over the socket yields controller and heat-pump types.

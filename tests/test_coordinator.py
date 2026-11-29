@@ -54,7 +54,7 @@ from vaillant_ebus.backend.models import (  # noqa: E402
     ResolutionStatus,
     derive_operating_state,
 )
-from vaillant_ebus.backend.reread_plan import plan_rereads  # noqa: E402
+from vaillant_ebus.backend.reread_plan import plan_live_reads, plan_rereads  # noqa: E402
 
 mock_homeassistant = sys.modules["homeassistant"]
 repairs_module = sys.modules["vaillant_ebus.repairs"]
@@ -592,7 +592,7 @@ async def test_issue161_hmux0_sw0407_runtime_definitions_are_passive_and_scan_ga
         expected = {
             ("hmux0", "RunDataStatuscode", "f1", "08", "B509", "5402008813"),
             ("hmux0", "RunDataCompressorSpeed", "f1", "08", "B509", "5402000d0a"),
-            ("hmux0", "RunDataElPowerConsumption", "f1", "08", "B509", "5402005b0d"),
+            # The power left this set with issue #259: SW0407 reads it itself.
             ("hmux0", "RunDataBuildingCPumpPower", "f1", "08", "B509", "540200c509"),
             ("hmux0", "KmKreisVerflTemp", "f1", "08", "B51A", "05ff3546"),
             ("hmux0", "UnterkuehlungSoll", "f1", "08", "B51A", "05ff354a"),
@@ -1122,7 +1122,6 @@ async def test_issue161_hmux0_sw0407_fallback_skips_unverified_b51a_and_passive_
         passive_names = {
             "RunDataStatuscode",
             "RunDataCompressorSpeed",
-            "RunDataElPowerConsumption",
             "RunDataBuildingCPumpPower",
             "KmKreisVerflTemp",
             "UnterkuehlungSoll",
@@ -7387,9 +7386,11 @@ async def test_issue255_sw0406_power_is_reread_every_poll() -> None:
     reads = plan_rereads(graph, definitions, include_energy=False)
 
     assert ("hmux0", "RunDataElPowerConsumption") in reads
-    sw0407 = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(ISSUE175_FIXTURE, after=True))
-    sw0407_definitions = await _runtime_definitions_for(ISSUE175_FIXTURE)
-    assert ("hmux0", "RunDataElPowerConsumption") not in plan_rereads(sw0407, sw0407_definitions, include_energy=False)
+    # SW0407 reads its power too since issue #259; SW0502, which shares its passive set, does not.
+    sw0502 = "community/hmux0_sw0502_ctlv3_r91g_discussion31_2026-11-26_201727_discovery.yaml"
+    graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(sw0502, after=True))
+    definitions = await _runtime_definitions_for(sw0502)
+    assert ("hmux0", "RunDataElPowerConsumption") not in plan_rereads(graph, definitions, include_energy=False)
 
 
 ISSUE161_RUN_FIXTURE = "community/hmux0_issue161_2026-09-28_154109_discovery.yaml"
@@ -7544,7 +7545,7 @@ def test_community_csv_strong_assumptions_start_disabled() -> None:
     graph = DISCOVERY.DiscoveryService.build_device_graph(lines)
     entities = {entity.key: entity for entity in EntityFactoryService().generate(graph)}
 
-    disabled = ("hmux0.RunStatsDeiceHours.value", "hmux0.RunDataEvaporationTemp.value", "hmux0.RunDataHeatOutput.value")
+    disabled = ("hmux0.RunStatsDeiceHours.value", "hmux0.RunDataEvaporationTemp.value")
     for key in disabled:
         assert entities[key].enabled_by_default is False, key
     assert entities["hmux0.HMUStatusCode.value"].enabled_by_default is True
@@ -7786,7 +7787,8 @@ async def test_bass3_programs_are_read_over_b555() -> None:
     programs = RUNTIME_DEFINITIONS.read_only_timer_programs(
         DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(BASS3_FIXTURE, after=True))
     )
-    assert programs == {("bass", "z1timer"), ("bass", "z1coolingtimer"), ("bass", "hwctimer"), ("bass", "cctimer")}
+    # Heating, cooling and hot water have a tested write since 2026-11-28; circulation has none.
+    assert programs == {("bass", "cctimer")}
 
 
 # Intent: the B555 timer sets stay off controllers without evidence (CTLV2, other CTLV3 firmware, BAI).
@@ -7838,6 +7840,9 @@ def test_b555_timer_sets_survive_rediscovery(fixture: str, own_lines: list[str],
     [
         (BASS3_FIXTURE, "bass", "Z1Timer_Monday"),
         (BASS3_FIXTURE, "bass", "hwctimer_Sunday0"),
+        (BASS3_FIXTURE, "bass", "CcTimer_Monday"),
+        (BASS3_FIXTURE, "bass", "CcTimer_MondayB555"),
+        (BASS3_FIXTURE, "bass", "Z1Timer_MondayB555"),
     ],
 )
 async def test_central_write_refuses_read_only_programs(fixture: str, circuit: str, name: str) -> None:
@@ -7918,7 +7923,8 @@ def test_coordinator_reports_read_only_timer_programs() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         coordinator = VaillantCoordinator(_hass(tmpdir), _entry())
         coordinator._graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(BASS3_FIXTURE, after=True))
-        assert coordinator.timer_program_read_only("bass", "HwcTimer") is True
+        assert coordinator.timer_program_read_only("bass", "CcTimer") is True
+        assert coordinator.timer_program_read_only("bass", "HwcTimer") is False
         coordinator._graph = DISCOVERY.DiscoveryService.build_device_graph(
             load_find_lines("community/flexotherm_ctlv2_cooling_discovery.yaml", after=True)
         )
@@ -8425,7 +8431,6 @@ ROAN_SW0406_FIXTURE = "community/hmux0_sw0406_discussion31_2026-11-17_153929_dis
 #      only every 5 minutes: the SW0406 rule nominated only names the integration defined, and our definition steps
 #      aside where ebusd has its own message.
 async def test_sw0406_live_values_are_read_every_poll_when_ebusd_lists_them() -> None:
-    from vaillant_ebus.backend.reread_plan import plan_live_reads
 
     definitions = await _runtime_definitions_for(ROAN_SW0406_FIXTURE)
     lines = load_find_lines(ROAN_SW0406_FIXTURE, after=True)

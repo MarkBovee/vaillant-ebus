@@ -20,6 +20,22 @@ EBUSD_NO_DATA_VALUES: frozenset[str] = frozenset({"", "-", "empty", "unknown", "
 SENSOR_FAULT_STATUSES: frozenset[str] = frozenset({"circuit", "cutoff"})
 
 
+# Name suffix of a runtime-defined write whose answer is a status byte instead of ebusd's `done` (BASS3, issue #235).
+STATUS_WRITE_SUFFIX = "B555"
+# Register that lists the active error codes of a device, one slot per code (Vaillant `B503 0001`), casefolded.
+ERROR_SLOT_REGISTER = "currenterror"
+# Forms of an empty error slot: ebusd's `-`, and `-1` where the slot is decoded as a signed number (HMUX0, `ffff`).
+EMPTY_ERROR_SLOTS: frozenset[str] = frozenset({"", "-", "-1"})
+
+
+# Whether a value is the "no error" answer of an error register: every slot empty. This is an answer, not missing
+# data, although the same dashes mean "no data" in any other register (issues #264, #267).
+def is_no_error_answer(register_name: str, raw: str | None) -> bool:
+    if raw is None or not raw.strip() or register_name.casefold() != ERROR_SLOT_REGISTER:
+        return False
+    return all(part.strip() in EMPTY_ERROR_SLOTS for part in raw.split(";"))
+
+
 # Return whether an ebusd value carries no usable data: an exact sentinel,
 # a "no data stored..." reply, an "(empty ...)" placeholder, an "(ERR...)" error,
 # a bare "ERR: ..." reply from a direct read, or a sensor-fault status.
@@ -678,6 +694,8 @@ class WriteResult:
     success: bool
     error_message: str = ""
     verified_value: str | None = None
+    # The controller's status byte for a message that answers with one (`STATUS_WRITE_SUFFIX`).
+    status: str | None = None
 
 
 class DeviceType(Enum):

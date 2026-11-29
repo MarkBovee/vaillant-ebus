@@ -6,11 +6,14 @@ safety rules: a slot that cannot be read stops a change, a day is written slot 0
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import HomeAssistantError
 
+from .backend.models import STATUS_WRITE_SUFFIX
 from .backend.timer_program import (
     MAX_SLOTS_PER_DAY,
     SLOT_COUNT_SUFFIXES,
@@ -26,6 +29,9 @@ from .backend.timer_program import (
 
 if TYPE_CHECKING:
     from .coordinator import VaillantCoordinator
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -139,6 +145,14 @@ class TimerProgramAccess:
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
         name = f"{self.prefix}_{day}"
+        if self.coordinator.timer_program_uses_day_writes(self.circuit, self.prefix) is True:
+            # Shielded: a cancelled caller (an automation that restarts) must not stop between two slots, so the day
+            # is always finished or put back. The lock keeps a calendar edit and an action from mixing their slots.
+            write = asyncio.ensure_future(
+                self._write_whole_day(day, slots, writes, last_read, compare_temperature and with_temperature)
+            )
+            write.add_done_callback(_consume_exception)
+            return await asyncio.shield(write)
         for value in writes:
             ok = await self.coordinator.async_write_register(
                 self.circuit, name, value, strict_verify=False, refresh=False, require_discovered=False
@@ -150,6 +164,91 @@ class TimerProgramAccess:
             raise HomeAssistantError(f"The controller did not store the new time slots for {day}")
         await self.coordinator.async_request_refresh()
         return stored
+
+    # Write a day whose every slot message carries the slot count and answers with a status (BASS3, issue #235).
+    # The first slot already changes the day, so a refusal after it leaves a mixed day: the old slots are then written
+    # back once, from slot 0 in order, and the error says what the controller holds. Everything needed for that is
+    # checked before the first write; an empty day cannot be written or restored (clearing has no test on this path).
+    async def _write_whole_day(
+        self, day: str, slots: list[TimeSlot], writes: list[str], before: DayRead, compare_temperature: bool
+    ) -> list[TimeSlot]:
+        if not slots or not before.slots:
+            raise HomeAssistantError(
+                f"A day without time slots cannot be changed on this controller ({day}); nothing was changed"
+            )
+        try:
+            if not before.with_temperature:
+                raise TimerProgramError(f"The temperatures of {day} could not be read")
+            restore = build_day_writes(before.slots, True, None)
+        except TimerProgramError as exc:
+            raise HomeAssistantError(f"{exc}; nothing was changed") from exc
+        async with self.coordinator.timer_day_lock:
+            # The request was made from `before`, which is also what a restore writes: both are only right while the
+            # controller still holds it (another edit or the panel may have changed the day since).
+            current = await self.inspect_day(day)
+            self.ensure_no_hidden_slots(day, current)
+            if not _same_slots(current.slots, before.slots, True):
+                raise HomeAssistantError(f"{day} changed on the controller in the meantime; nothing was changed")
+            accepted = await self._write_slots(day, writes)
+            if accepted == len(writes):
+                try:
+                    stored, _ = await self.read_day(day)
+                except HomeAssistantError as exc:
+                    raise HomeAssistantError(
+                        f"The new time slots of {day} were written, but could not be read back; check them there"
+                    ) from exc
+                await self.coordinator.async_request_refresh()
+                if not _same_slots(stored, sorted(slots), compare_temperature):
+                    raise HomeAssistantError(f"The controller did not store the new time slots for {day}")
+                return stored
+            # A first slot without a clear answer (a timeout) may still have been stored: only the read-back can say
+            # that nothing changed. Otherwise the day is put back like after a later refusal.
+            if accepted == 0 and await self._still_holds(day, before):
+                raise HomeAssistantError(f"The controller refused the change of {day}; nothing was changed")
+            restored = await self._write_slots(day, restore) == len(restore)
+            raise HomeAssistantError(await self._restore_report(day, before, restored))
+
+    # Whether the controller certainly still holds the day as it was read before; an unreadable day is not certain.
+    async def _still_holds(self, day: str, before: DayRead) -> bool:
+        try:
+            return _same_slots((await self.inspect_day(day)).slots, before.slots, True)
+        except HomeAssistantError:
+            return False
+
+    # Say what the controller holds after a refused day write and one attempt to put the old slots back.
+    async def _restore_report(self, day: str, before: DayRead, restored: bool) -> str:
+        try:
+            held = await self.inspect_day(day)
+        except HomeAssistantError:
+            return f"The controller refused a time slot of {day}, and the day could not be read back; check it there"
+        await self.coordinator.async_request_refresh()
+        if restored and _same_slots(held.slots, before.slots, True):
+            return f"The controller refused a time slot of {day}; the old slots were put back"
+        now = ", ".join(f"{slot.start:%H:%M}-{slot.end:%H:%M}" for slot in held.slots) or "no time slots"
+        return (
+            f"The controller refused a time slot of {day} and the old slots could not be put back; it now holds {now}"
+        )
+
+    # Write slots in order until one is not accepted; returns how many were. A failing call counts as not accepted,
+    # because it must lead to the restore as well.
+    async def _write_slots(self, day: str, writes: list[str]) -> int:
+        for index, value in enumerate(writes):
+            try:
+                accepted = await self.coordinator.async_write_register(
+                    self.circuit,
+                    f"{self.prefix}_{day}{STATUS_WRITE_SUFFIX}",
+                    value,
+                    strict_verify=False,
+                    refresh=False,
+                    require_discovered=False,
+                    day_write=True,
+                )
+            except Exception:
+                _LOGGER.exception("Writing %r to %s_%s failed", value, self.prefix, day)
+                return index
+            if not accepted:
+                return index
+        return len(writes)
 
     # Read one register; a message this configuration does not define reads as no value.
     # Any other failure stops the change: a slot that could not be read would look free, and rewriting the day
@@ -172,6 +271,12 @@ class TimerProgramAccess:
             if counts is not None:
                 return counts[WEEKDAYS.index(day)]
         return None
+
+
+# Retrieve the exception of a day write whose caller was cancelled, so asyncio does not report it as lost.
+def _consume_exception(task: asyncio.Future[list[TimeSlot]]) -> None:
+    if not task.cancelled() and (exc := task.exception()) is not None:
+        _LOGGER.debug("Day write ended with: %s", exc)
 
 
 # Compare stored and requested slots by their times and, when asked, by their temperatures.
