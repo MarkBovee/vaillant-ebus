@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.16.4 - 2026-11-29
+
+A Trouble Codes sensor that understands "no error" (1.16.3 got this wrong), live values on HMUX0 heat pumps that keep
+updating after a restart, time programs you can edit on a BASS3, and the heat output in watts.
+
+### Fixed
+
+- **"Trouble Codes" and "Error" unknown without a fault** (issue #267, thanks @cmarqu and @szflo). The 1.16.3 change was
+  wrong: it dropped the answer "no error" and showed unknown where 1.16.2 showed off. "No error" now gives off, and the
+  Error entity shows `none`. The error register is read every 5 minutes, so a fault that has cleared goes away.
+  The Error entity of a VR 71 is switched on for the same reason.
+- **"Trouble Codes" on while "Error" says `none`** (issue #264, thanks @speedoxx007). 1.16.3 said this was fixed, but it
+  wasn't. Some HMUX0 heat pumps report an empty error slot as `-1`, which counted as a fault. It no longer does. We wait
+  for a confirmation that this was the cause in #264.
+- **Live values updated only every 5 minutes on HMUX0 heat pumps** (issue #260, thanks @Roan-V). After a restart or
+  rediscovery the integration took its own definitions in ebusd for a configuration file, and stopped defining its
+  values. On SW0406 that stopped the fast reads of power, flow and energy integral. Other HMUX0 firmwares lost the status
+  code in the same way. Four refrigerant temperatures on SW0406 start disabled for new installations, as intended
+  since 1.16.0.
+- **Definitions lost when the ebusd add-on restarts.** If ebusd no longer lists the integration's definitions, they're
+  sent again once its bus scan has finished, without a reload.
+
+### New
+
+- **Edit the time programs on a BASS3 (SW0708)** (issue #235, thanks @jlrosende and @R91g): heating, cooling and hot
+  water, from the calendars and `write_time_program`. A day is written as a whole. If the controller refuses a slot
+  halfway, the old day is put back, and the error tells you what the controller holds. Circulation stays read-only, and
+  a day can't be emptied or filled from empty yet.
+- **Heat Output in watts** (issue #259, thanks @schurl85, @numbernine-git and @rmalbrecht) on HMU00 HW5103 with firmware
+  SW0517, SW0522 and SW0901, and on HMUX0 SW0407. It starts disabled on SW0901, where we only saw 0 W so far.
+- **Electrical Power Consumption on HMUX0 SW0407 without a gateway** (issue #259, thanks @numbernine-git). Restart the
+  ebusd add-on once after the update, so the old definition is gone.
+- **Units and statistics for four lifetime counters** (issue #268, thanks @cmarqu): compressor hours, building pump hours
+  and starts, and EEV steps. They're off by default, as before, and read every 5 minutes on HMU00 SW0308.
+- The hot water entity of a gas boiler shows `heating` as an attribute (issue #191, thanks @TheMagnificent7), and its
+  operation modes have icons (discussion #31, thanks @jrosink).
+- Flow temperature targets show one decimal (issue #260, thanks @peroni1000).
+
+### Not changed yet
+
+- Zone 3 and Solar devices that come back on systems without them (issue #152): a dump from that moment is needed.
+
 ## 1.16.3 - 2026-11-28
 
 Entities that no longer drop out while a value is idle, the hot water entity back on the community CSV, "DHW

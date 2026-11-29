@@ -13,7 +13,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .backend.entity_factory import EntityDescription
-from .backend.models import derive_operating_state
+from .backend.models import derive_operating_state, is_no_error_answer
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
 
@@ -123,6 +123,9 @@ class EbusdSensor(CoordinatorEntity[VaillantCoordinator], SensorEntity, RestoreE
             self._attr_state_class = desc.meta.state_class
         if desc.meta.unit:
             self._attr_native_unit_of_measurement = desc.meta.unit
+        # The controller calculates this target, so ebusd shows it with many decimals (issue #260).
+        if desc.name.casefold().endswith("flowtempdesired"):
+            self._attr_suggested_display_precision = 1
         if desc.meta.icon:
             self._attr_icon = desc.meta.icon
         if desc.meta.entity_category:
@@ -134,6 +137,9 @@ class EbusdSensor(CoordinatorEntity[VaillantCoordinator], SensorEntity, RestoreE
     @property
     def native_value(self) -> float | str | None:
         raw = get_register_value(self.coordinator, self._desc.circuit, self._desc.name, self._desc.field)
+        # Every slot of an error register empty, in whatever form the device answers, is `none` (issue #267).
+        if is_no_error_answer(self._desc.name, raw):
+            return "none"
         if raw is None or raw in ("-", "empty", "") or (raw and "no data stored" in raw):
             # No live register data: report unknown rather than a stale cached
             # value, so a register that stops being read (e.g. a dead circuit

@@ -96,9 +96,11 @@ def test_energy_counter_rereads_require_active_b516_definition_on_known_circuit(
         ("hmu", name)
         for name in RUNTIME.HEAT_PUMP_PLAIN_READ_ENERGY_REGISTERS
         | RUNTIME.HEAT_PUMP_LIVE_ENERGY_REGISTERS
-        | {"StatCompressorStarts"}
+        | {"StatCompressorStarts", "StatCompressorHours", "StatBuildingPumpHours"}
+        | {"StatBuildingPumpStarts", "StatEEVSteps"}
     }
-    assert set(with_flag) - set(without_flag) - discovered == {("hmu", "ZzEnergy")}
+    errors = {("hmu", "Currenterror"), ("ctlv3", "Currenterror")}  # issue #267, its own re-read rule
+    assert set(with_flag) - set(without_flag) - discovered - errors == {("hmu", "ZzEnergy")}
     assert set(without_flag) <= set(with_flag)
 
 

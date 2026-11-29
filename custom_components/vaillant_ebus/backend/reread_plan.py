@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
-from .hardware_profiles import FIRMWARE_ENERGY_REREADS, HMU00_B509_POWER, profile_owner
+from .hardware_profiles import FIRMWARE_ENERGY_REREADS, HMU00_B509_HEAT_OUTPUT, HMU00_B509_POWER, profile_owner
 from .mapping import (
     HMUX0_SW0407_ACTIVE_READ_REGISTERS,
     REGISTER_MAP,
@@ -24,7 +24,7 @@ from .mapping import (
     hmux0_sw0406_owner,
     hmux0_sw0407_circuit,
 )
-from .models import DeviceGraph, zone_circuit_declared_inactive
+from .models import ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
 from .runtime_definitions import (
     BOILER_FLAME_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
@@ -138,10 +138,43 @@ def _boiler_fuel_energy_reads(graph: DeviceGraph, _definitions: Mapping[str, str
     ]
 
 
-# Nominate the HMU00 electrical power in watts of issue #259 on its profile owner, for every poll.
+# Nominate the HMU00 electrical power and heat output in watts of issue #259 on their profile owner, for every poll.
 def _hmu00_b509_power_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
-    owner = profile_owner(graph, HMU00_B509_POWER)
-    return [] if owner is None else [(owner, "RunDataElPowerConsumption")]
+    return [
+        (owner, name)
+        for profile, name in (
+            (HMU00_B509_POWER, "RunDataElPowerConsumption"),
+            (HMU00_B509_HEAT_OUTPUT, "RunDataHeatOutput"),
+        )
+        if (owner := profile_owner(graph, profile)) is not None
+    ]
+
+
+# The error registers that `find` lists, split by owner: the heat pump and the controller, or every other module.
+def _error_slot_registers(graph: DeviceGraph, *, main_devices: bool) -> list[Read]:
+    owners = {
+        node.circuit.casefold()
+        for node in (graph.heat_pump_result().node, graph.heating_controller_result().node)
+        if node is not None
+    }
+    return [
+        (circuit, name)
+        for key in (*graph.raw_registers, *graph.placeholder_registers)
+        for circuit, _, name in [key.partition(".")]
+        if name.casefold() == ERROR_SLOT_REGISTER and (circuit.casefold() in owners) is main_devices
+    ]
+
+
+# Nominate the error register of the heat pump and the controller (issue #267). ebusd's message is plain `r`, so a fault
+# that cleared stayed on until somebody read it.
+def _error_slot_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _error_slot_registers(graph, main_devices=True)
+
+
+# Nominate the error register of the other modules (boiler, mixer). They were re-read as registers without data; now
+# that "no error" is an answer, a new fault on them would otherwise never be read.
+def _module_error_slot_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _error_slot_registers(graph, main_devices=False)
 
 
 # Nominate the boiler flame state of issue #152 on the circuit where `find` lists it, for every poll.
@@ -316,6 +349,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#233 SW0308", Cadence.ENERGY_INTERVAL, _firmware_energy_reads),
     RereadRule("#242", Cadence.ENERGY_INTERVAL, _boiler_fuel_energy_reads),
     RereadRule("#259", Cadence.ENERGY_INTERVAL, _heat_pump_live_energy_reads),
+    RereadRule("#267", Cadence.ENERGY_INTERVAL, _error_slot_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),
     RereadRule("#205 SW0406", Cadence.EVERY_POLL, _hmux0_sw0406_active_reads),
@@ -325,6 +359,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#233 HWC", Cadence.EVERY_POLL, _hwc_circulation_pump_reads),
     RereadRule("#152 Flame", Cadence.EVERY_POLL, _boiler_flame_reads),
     RereadRule("#259 HMU00 power", Cadence.EVERY_POLL, _hmu00_b509_power_reads),
+    RereadRule("#267 modules", Cadence.PLACEHOLDER_INTERVAL, _module_error_slot_reads),
     RereadRule("#256", Cadence.PLACEHOLDER_INTERVAL, _calendar_slot_reads),
 )
 

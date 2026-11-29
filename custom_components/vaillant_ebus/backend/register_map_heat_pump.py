@@ -779,6 +779,42 @@ HEAT_PUMP_AND_BOILER_REGISTERS: dict[str, RegisterMeta] = {
     ),
     # The start counter of HMU00 SW0308, where `RunStatsCompressorStarts` is no counter (issue #233). Only that firmware
     # re-reads it (`FIRMWARE_ENERGY_REREADS`), so the map-driven pass must not probe it on every other heat pump.
+    # Lifetime counters of issue #268, off by default like before they were mapped: `enabled=False` also keeps the
+    # map-driven pass away from them, and the entity stays present without a value (no stale-entity repair).
+    "hmu.StatCompressorHours": RegisterMeta(
+        friendly_name="Compressor Hours (total)",
+        icon="mdi:timer-outline",
+        device_class="duration",
+        unit="h",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        enabled=False,
+    ),
+    "hmu.StatBuildingPumpHours": RegisterMeta(
+        friendly_name="Building Pump Hours (total)",
+        icon="mdi:timer-outline",
+        device_class="duration",
+        unit="h",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        enabled=False,
+    ),
+    "hmu.StatBuildingPumpStarts": RegisterMeta(
+        friendly_name="Building Pump Starts (total)",
+        icon="mdi:counter",
+        entity_type="sensor",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        enabled=False,
+    ),
+    "hmu.StatEEVSteps": RegisterMeta(
+        friendly_name="EEV Steps (total)",
+        icon="mdi:counter",
+        entity_type="sensor",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        enabled=False,
+    ),
     "hmu.StatCompressorStarts": RegisterMeta(
         friendly_name="Compressor Starts",
         icon="mdi:counter",
@@ -851,7 +887,6 @@ HEAT_PUMP_AND_BOILER_REGISTERS: dict[str, RegisterMeta] = {
         device_class="power",
         unit="W",
         state_class="measurement",
-        enabled=False,
         fallback_read=False,
     ),
     # Installer settings (display D-codes), read over B51A 05ff on the heat pumps with evidence (`HEAT_PUMP_SETTINGS`).

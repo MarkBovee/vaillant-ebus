@@ -145,7 +145,10 @@ BASS3_SW0708 = HardwareProfile(
     device_type="HEATING_CONTROLLER",
     sw=frozenset({"0708"}),
     hw=frozenset({"4304"}),
-    evidence="issue #235 live reads matching the remote; community CSV R91g / upstream PR #707",
+    evidence=(
+        "issue #235 live reads matching the remote; live `a6` writes on 2026-11-28 (heating, cooling, hot water: "
+        "status 0 and read-back; 1 refused, 4 slot out of order); community CSV R91g / upstream PR #707"
+    ),
 )
 # HW5103 heat pumps answer b511/07 with the Status07 layout (upstream ebusd-configuration PR #614).
 HMU00_HW5103 = HardwareProfile(
@@ -198,6 +201,45 @@ HMU00_B509_POWER = HardwareProfile(
     evidence="arotherm_basv_boost_off capture (SW0901); owner live read (SW0522); issue #259 reporter read (SW0517)",
 )
 
+# HMU00 HW5103 firmwares where `B509 5402005e0d` (water-side heat output in W, float) was read (issue #259): SW0517
+# 4571 W next to 3.7 kW yield and 0.8 kW consumption (capture) and 4234 W next to 3.4 and 0.8 kW, SW0522 on the owner's
+# unit 2246.75 W next to 1.8 kW and 378.9 W (2026-11-29), SW0901 only 0 W while idle (strong assumption there).
+HMU00_B509_HEAT_OUTPUT = HardwareProfile(
+    name="hmu00_b509_heat_output",
+    scan_type="hmu00",
+    device_type="HEAT_PUMP",
+    sw=frozenset({"0517", "0522", "0901"}),
+    hw=frozenset({"5103"}),
+    evidence="issue #259 (SW0517 frame d4d78e45, SW0901 idle frame); owner live read (SW0522)",
+)
+# Firmwares whose `RunDataHeatOutput` has no non-zero reading of its own, so its entity starts disabled.
+HMU00_SW0901 = HardwareProfile(
+    name="hmu00_sw0901",
+    scan_type="hmu00",
+    device_type="HEAT_PUMP",
+    sw=frozenset({"0901"}),
+    hw=frozenset({"5103"}),
+    evidence="issue #262 capture: heat output 0 W while idle",
+)
+HMUX0_SW0502 = HardwareProfile(
+    name="hmux0_sw0502",
+    scan_type="hmux0",
+    device_type="HEAT_PUMP",
+    sw=frozenset({"0502"}),
+    hw=frozenset({"0504"}),
+    evidence="issue #252: passive set only, no active read of heat output",
+)
+# SW0407 answers the electrical power and heat output to ebusd itself (issue #259, a bus without a gateway: 428.3 W and
+# 1711.6 W). SW0502 shares the passive profile above but has no such reading.
+HMUX0_SW0407_ACTIVE_POWER = HardwareProfile(
+    name="hmux0_sw0407_active_power",
+    scan_type="hmux0",
+    device_type="HEAT_PUMP",
+    sw=frozenset({"0407"}),
+    hw=frozenset({"0504"}),
+    evidence="issue #259 live reads without a gateway",
+)
+
 # Registers a firmware reports with a layout that does not match their name. They get no entity and no active read on
 # the profile's owner; a YAML `enabled: true` override still creates the entity.
 UNRELIABLE_REGISTERS: tuple[tuple[HardwareProfile, frozenset[str]], ...] = (
@@ -210,7 +252,18 @@ UNRELIABLE_REGISTERS: tuple[tuple[HardwareProfile, frozenset[str]], ...] = (
 # Plain-`r` registers a firmware's owner re-reads on the energy interval instead of an unreliable one: on SW0308 the
 # B51A `StatCompressorStarts` is the start counter (2982, equal to `CompressorStarts`, issue #233).
 FIRMWARE_ENERGY_REREADS: tuple[tuple[HardwareProfile, frozenset[str]], ...] = (
-    (HMU00_SW0308, frozenset({"StatCompressorStarts"})),
+    (
+        HMU00_SW0308,
+        frozenset(
+            {
+                "StatCompressorStarts",
+                "StatCompressorHours",
+                "StatBuildingPumpHours",
+                "StatBuildingPumpStarts",
+                "StatEEVSteps",
+            }
+        ),
+    ),
 )
 
 

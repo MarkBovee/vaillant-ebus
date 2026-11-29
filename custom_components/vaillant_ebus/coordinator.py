@@ -44,23 +44,27 @@ from .backend.models import (
     CIRCUIT_NAMES,
     COMPRESSOR_STATUS_LABELS,
     HMUX0_PRECISE_TEMPERATURE_REGISTERS,
+    STATUS_WRITE_SUFFIX,
     DeviceGraph,
     DeviceNode,
     DeviceType,
     EbusdRegister,
     ResolutionStatus,
     boiler_status_circuit,
+    derive_boiler_dhw_heating,
+    derive_dhw_heating,
     heat_pump_product,
     is_ebusd_error_value,
     is_heat_pump_circuit,
     is_no_data_value,
+    is_no_error_answer,
     is_plausible_decode,
     is_transient_ebusd_error,
     valid_zone_owners,
     zero_idle_registers,
 )
 from .backend.reread_plan import plan_live_reads
-from .backend.runtime_definitions import build_runtime_defines, read_only_timer_programs
+from .backend.runtime_definitions import build_runtime_defines, read_only_timer_programs, uses_b555_day_writes
 from .const import (
     CONF_EBUSD_HOST,
     CONF_EBUSD_PORT,
@@ -87,6 +91,7 @@ def _registry_matches_description(registry_unique_id: str, description_unique_id
 
 
 DELAYED_REDISCOVERY_DELAY = timedelta(minutes=5)
+DEFINITION_RESEND_INTERVAL = timedelta(minutes=5)
 ANALYSIS_INTERVAL = timedelta(minutes=15)
 PLACEHOLDER_POLL_INTERVAL = timedelta(minutes=15)
 ENERGY_POLL_INTERVAL = timedelta(minutes=5)
@@ -192,9 +197,11 @@ class CoordinatorState(TypedDict):
 # Return the raw value unless it is an ebusd sentinel or a known invalid temperature decode, in which case None.
 def _usable_register_value(register_key: str, raw: str | None) -> str | None:
     """Reject ebusd sentinels and known invalid temperature decodes."""
+    circuit, _, register_name = register_key.partition(".")
+    if is_no_error_answer(register_name, raw):
+        return raw
     if raw is None or is_no_data_value(raw):
         return None
-    circuit, _, register_name = register_key.partition(".")
     if not is_plausible_decode(circuit, register_name, raw):
         return None
     return raw
@@ -350,6 +357,15 @@ def get_register_value(coordinator: Any, circuit: str, name: str, field: str = "
     return None
 
 
+# Whether the domestic hot water is being heated; the "DHW Heating" sensor and the water heater share it. A heat pump
+# decides when it has a status code (hybrids too); a system with only a gas boiler uses its Status01 (issue #191).
+def dhw_heating_state(coordinator: Any) -> bool | None:
+    data = (coordinator.data or {}).get("ebusd", {})
+    if coordinator.has_heat_pump_register("RunDataStatuscode") or coordinator.boiler_status_circuit is None:
+        return derive_dhw_heating(data, coordinator.heat_pump_circuit)
+    return derive_boiler_dhw_heating(data, coordinator.boiler_status_circuit)
+
+
 class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     # Initialize per-entry connection, cache and recovery state.
     # Setup and retry tasks rely on one consistent starting lifecycle.
@@ -400,6 +416,16 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self._runtime_definitions: dict[str, str] = {}
         # ebusd's answer to each runtime definition (`ok` or the error text), for the discovery dump (issue #31 HMUX0).
         self._runtime_define_results: dict[str, str] = {}
+        # Accepted definitions (casefolded `circuit.name`) that a usable `find` has listed. One that disappears again
+        # means ebusd restarted and lost it; one that was never listed proves nothing (a passive message may not be).
+        self._listed_definitions: set[str] = set()
+        self._last_definition_resend = datetime.min
+        # Whether the define pass ran on a settled bus scan since the last connect: the firmware-gated definitions need
+        # the scan, which ebusd repeats after a restart.
+        self._defined_on_settled_scan = False
+        self._define_lock = asyncio.Lock()
+        # One whole-day timer write at a time (BASS3): the calendar and the actions use separate access objects.
+        self.timer_day_lock = asyncio.Lock()
         # (circuit, name) pairs whose runtime definition was withheld because the owner cannot answer it.
         # Rebuilt by every `_define_custom_registers` run, which follows each connect and reconnect. It must survive
         # between polls (the fallback read consults it) and must not be cleared with `_runtime_definitions`, or a poll
@@ -559,6 +585,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
         return (resolved, prefix.casefold()) in read_only_timer_programs(self._graph)
 
+    # Whether a weekly program is written with the integration's own whole-day messages (BASS3, issue #235).
+    def timer_program_uses_day_writes(self, circuit: str, prefix: str) -> bool:
+        return uses_b555_day_writes(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
+
     # Whether a controller-owned register exists on the discovered controller circuit.
     def has_controller_register(self, name: str) -> bool:
         return self._graph_lists_register(self.heating_circuit, name)
@@ -599,10 +629,12 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         seen_keys: set[str] = set()
 
         for cache_key, cached_value in cache.items():
-            if cached_value is None or not cached_value.strip() or is_no_data_value(cached_value):
-                continue
             parts = cache_key.split(".")
             if len(parts) < 2:
+                continue
+            if cached_value is None or not cached_value.strip():
+                continue
+            if is_no_data_value(cached_value) and not is_no_error_answer(parts[1], cached_value):
                 continue
             if len(parts) > 2 and parts[2].casefold() != "value":
                 continue
@@ -665,8 +697,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self.ebus = ebus
         self._pending_ebus = None
         self.discovery = DiscoveryService(ebus)
-        self._runtime_definitions.clear()
-        self._runtime_define_results.clear()
+        self._forget_runtime_definitions()
         self._last_energy_poll = datetime.min
 
         version = ebus.version
@@ -1340,7 +1371,15 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             for entity in current_entities
             if entity.field != "value" and entity.enabled_by_default is False
         }
+        # "No error" of a module whose error entity starts off is no reason to switch that entity on (issue #267).
+        quiet_errors = {
+            cleanup.register_key_fold(entity)
+            for entity in current_entities
+            if entity.enabled_by_default is False and is_no_error_answer(entity.name, entity.raw_value)
+        }
         for key in register_keys:
+            if key.casefold() in quiet_errors:
+                continue
             circuit, name = key.split(".", 1)
             suffix = name.lower().replace(" ", "_")
             fields = multi_field_fields(key) or []
@@ -1382,9 +1421,57 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             _LOGGER.info("Auto-enabled entities with live data: %s", ", ".join(enabled))
         return enabled
 
+    # Drop everything remembered about the definitions of one ebusd connection.
+    def _forget_runtime_definitions(self) -> None:
+        self._runtime_definitions.clear()
+        self._runtime_define_results.clear()
+        self._listed_definitions.clear()
+        self._last_definition_resend = datetime.min
+        self._defined_on_settled_scan = False
+
+    # Send the definitions of a circuit again when ebusd lost them (an add-on restart without a seen disconnect).
+    # The record is kept until ebusd accepts a replacement, so a rejected resend never makes a register look foreign.
+    # Definitions cost no bus traffic; the time limit keeps a definition ebusd keeps dropping from looping.
+    async def _resend_lost_definitions(self, lines: list[str]) -> None:
+        listed = {
+            f"{circuit}.{name}".casefold()
+            for circuit, name, _ in (DiscoveryService._parse_register(line) for line in lines)
+            if circuit and name
+        }
+        accepted = {
+            f"{parts[1]}.{parts[2]}".casefold(): parts[1].casefold()
+            for definition in self._runtime_definitions.values()
+            if (parts := definition.split(",", 3))[0][:1] in ("r", "u")
+        }
+        lost_circuits = {
+            circuit for key, circuit in accepted.items() if key in self._listed_definitions and key not in listed
+        }
+        self._listed_definitions.update(key for key in accepted if key in listed)
+        if not lost_circuits or datetime.now() - self._last_definition_resend < DEFINITION_RESEND_INTERVAL:
+            return
+        if not await self._async_bus_scan_settled():
+            return
+        async with self._define_lock:
+            if self._stopped or self._unload_requested or not self.ebus or not self.ebus.is_connected:
+                return
+            self._last_definition_resend = datetime.now()
+            _LOGGER.info("ebusd no longer lists our definitions on %s; sending them again", sorted(lost_circuits))
+            for key, definition in list(self._runtime_definitions.items()):
+                if definition.split(",", 3)[1].casefold() not in lost_circuits:
+                    continue
+                response = await self.ebus.define_register(definition)
+                if self._stopped or self._unload_requested:
+                    return
+                self._runtime_define_results[key] = response.strip() if response.startswith("ERR:") else "ok"
+
+    # Run one define pass at a time: setup, the energy poll and a resend must not interleave their records.
+    async def _define_custom_registers(self) -> None:
+        async with self._define_lock:
+            await self._define_custom_registers_locked()
+
     # Inject only evidence-backed runtime register definitions after the bus owner is known.
     # Definitions must follow discovered circuit identity and preserve safe absent-register behavior.
-    async def _define_custom_registers(self) -> None:
+    async def _define_custom_registers_locked(self) -> None:
         if (
             self._stopped
             or self._unload_requested
@@ -1979,7 +2066,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                     return {"ebusd": await self._async_values_from_registers()}
                 if not self._ebusd_connected and self.discovery_ready:
                     self._ebusd_connected = True
-                if poll_energy:
+                await self._resend_lost_definitions(lines)
+                if self._stopped or self._unload_requested or not self.ebus or not self.ebus.is_connected:
+                    return {"ebusd": await self._async_values_from_registers()}
+                if poll_energy or (self._bus_scan_settled and not self._defined_on_settled_scan):
+                    self._defined_on_settled_scan = self._bus_scan_settled
                     previous_definitions = self._runtime_definitions.copy()
                     await self._define_custom_registers()
                     if self._stopped or self._unload_requested:
@@ -2136,8 +2227,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                         # Issue #193 - the adapter sits behind ebusd, so a new TCP connection says nothing about
                         # it being reset; clearing the guard here restarted the pause at 60 s and sent the whole
                         # read set again. A rediscovery requested by the owner still resets it.
-                        self._runtime_definitions.clear()
-                        self._runtime_define_results.clear()
+                        self._forget_runtime_definitions()
                         self._last_energy_poll = datetime.min
                         ebus = self.ebus
                         if ebus:
@@ -2198,6 +2288,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         strict_verify: bool = True,
         refresh: bool = True,
         require_discovered: bool = True,
+        day_write: bool = False,
     ) -> bool:
         if (
             self._stopped
@@ -2210,7 +2301,18 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # Every write path ends here (calendar, time program services, `write_parameter`): a message of a read-only
         # weekly program (BASS3, CTLV3 silent mode) is refused before the first bus write.
         for circuit, name, value in writes:
+            # A day write with a slot count drops the slots it does not send, so only `TimerProgramAccess.write_day`,
+            # which checks for hidden slots and can restore the day, may send one (issue #235).
+            if name.casefold().endswith(STATUS_WRITE_SUFFIX.casefold()) and not day_write:
+                _LOGGER.warning("Write refused: %s.%s is only written as a whole day", circuit, name)
+                self._record_write(circuit, name, value, None, False, "only written as a whole day")
+                return False
             program = _TIMER_PROGRAM_MESSAGE.match(name)
+            # On such a controller ebusd's own timer message is answered empty, which reads as an accepted write.
+            if program and not day_write and self.timer_program_uses_day_writes(circuit, program.group(1)):
+                _LOGGER.warning("Write refused: %s.%s has no effect on this controller", circuit, name)
+                self._record_write(circuit, name, value, None, False, "message has no effect on this controller")
+                return False
             if program and self.timer_program_read_only(circuit, program.group(1)):
                 _LOGGER.warning("Write refused: %s.%s belongs to a read-only time program", circuit, name)
                 self._record_write(circuit, name, value, self.resolve_register_circuit(circuit), False, "read-only")
@@ -2252,12 +2354,14 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         strict_verify: bool = True,
         refresh: bool = True,
         require_discovered: bool = True,
+        day_write: bool = False,
     ) -> bool:
         return await self.async_write_registers(
             [(circuit, name, value)],
             strict_verify=strict_verify,
             refresh=refresh,
             require_discovered=require_discovered,
+            day_write=day_write,
         )
 
     # Write the eloBLOCK B510 mode override and, with keep_alive, write it again every 50 seconds.

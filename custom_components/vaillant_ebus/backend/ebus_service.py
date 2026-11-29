@@ -11,7 +11,7 @@ from typing import TypedDict
 
 from .discovery_service import has_usable_find_records
 from .mapping import RECOVAIR_TEMPERATURE_REGISTERS
-from .models import SendResult, WriteResult, is_no_data_value
+from .models import STATUS_WRITE_SUFFIX, SendResult, WriteResult, is_no_data_value
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -664,6 +664,12 @@ class EbusService:
         if result.error:
             return WriteResult(success=False, error_message=result.error)
         data = result.data.strip()
+        if name.casefold().endswith(STATUS_WRITE_SUFFIX.casefold()):
+            # The message decodes the controller's status byte: only 0 is an acceptance (issue #235: 1 refused, 4 slot
+            # out of order). It has no read twin; the caller reads the whole day back.
+            if data == "0":
+                return WriteResult(success=True, status=data)
+            return WriteResult(success=False, error_message=f"Controller refused the write: {data!r}", status=data)
         if data and data not in WRITE_ACK_STRS:
             return WriteResult(success=False, error_message=f"Unexpected response: {data}")
         verified = await self.read_register(circuit, name, force=True)
