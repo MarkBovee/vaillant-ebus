@@ -146,6 +146,9 @@ Climate behavior must follow the corresponding `mypyllant` implementation.
   remember it: the PR #229 write action skipped the hidden-slot check the calendar ran, and a count write would have
   dropped slots the integration could not see.
 - Every write path gets a test that refuses the unsafe case and asserts that nothing was written.
+- A write of several steps (a day of timer slots) must survive cancellation and a second writer: shield it, hold the
+  lock, read again before the first write, and restore on a refusal. The error reports the state read back afterwards;
+  never claim "nothing was changed" without that read. The 1.16.4 audit found all three mistakes in `timer_access.py`.
 
 ## Community Pull Requests
 
@@ -203,6 +206,10 @@ rejected the integration for exactly this (`os.makedirs`, `os.replace`, `os.path
 - **Never prune or disable while ebusd is still scanning.** After an ebusd restart, `find` misses registers until the
   scan settles, including the state `scan: finished, some messages pending`. Pruning in that window removed 161
   registers (#221). The guard is `bus_scan_settled`; keep every automatic prune and disable pass behind it.
+- **Sending definitions again is not free.** A repeated `define` can reset values to `no data stored`: after the ebusd
+  restart of 2026-11-29 this was seen twice (cause not determined). `_resend_lost_definitions` only sends for a
+  definition ebusd listed before and no longer lists, on a settled scan, under `_define_lock`, at most once per 5
+  minutes. Keep those guards. A loss without a seen disconnect is tested with the fake ebusd only.
 
 ## Register Discovery And Community Data
 
@@ -285,9 +292,14 @@ Hard-won facts from the 1.10.x line. Read these before touching `_define_custom_
 - HMUX0 firmware seen: SW0302, SW0303, SW0406, SW0407, SW0502 (all HW0504). SW0303 needs the runtime `define` for
   `RunDataFlowTemp`/`RunDataReturnTemp`. SW0406 loads no `08.hmux0.csv` on a stock ebusd configuration, so it gets
   runtime definitions (`HMUX0_SW0406`, #185/#188); where ebusd does load a CSV, the integration's definitions step
-  aside. SW0407 and SW0502 share the passive set of `HMUX0_SW0407` (SW0502 from #252).
+  aside. SW0407 and SW0502 share the passive set of `HMUX0_SW0407` (SW0502 from #252), except
+  that SW0407 reads electrical power and heat output actively (`HMUX0_SW0407_ACTIVE_POWER`, #259). How ebusd treats an
+  old `u` beside the new `r` of the same name until it restarts is unproven.
 - Controllers seen beyond CTLV2: CTLV3 SW0808 (sensoCOMFORT VRC 720, silent mode program, #256) and BASS3 SW0708
-  (Saunier Duval, B555 time programs, #235). Both programs are read-only until a write is tested.
+  (Saunier Duval, B555 time programs, #235). The CTLV3 program is read-only until a write is tested. On
+  BASS3 SW0708 the programs in `BASS3_WRITABLE_PROGRAMS` (zone 1 heating, cooling, DHW) are writable since 1.16.4 and
+  the others read-only; clearing a day stays refused. The telegrams come from a reporter's test, but the integration's
+  own write is tested against a simulated controller only.
 - VWZIO SW0500/HW0504: passive `B516/14` power, `B511/1802` heater runtime/starts, `B516 1000ffff49040000` heater DHW
   heat total (strong assumption, source `0x49` is not named upstream).
 - HMUX0 SW0407 compressor counters: `B511` data `1801` heating and `1802` DHW; `1803` is zero in all captures
@@ -333,6 +345,7 @@ downloads. Foreground `sleep` is blocked; wait for CI with the PR status tool, n
 `python -I` ignores `PYTHONUTF8`; read GitHub JSON with `python -I -X utf8`, or Windows decodes it as cp1252 and fails.
 Run `git fetch --tags origin` and check `git status -sb` before an inbox pass or a release: issues quote releases that a
 stale local `main` does not have.
+On Windows reach the owner's ebusd over IPv4: `socket.gethostbyname("homeassistant.local")`.
 
 More shell notes from the 1.16.3 session: a scratch script that needs the integration can do
 `sys.path.insert(0, ".")` and `import tests.test_coordinator` first, then import `vaillant_ebus.*`. In a test file keep
