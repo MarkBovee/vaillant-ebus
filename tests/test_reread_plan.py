@@ -19,6 +19,11 @@ def _graphs() -> tuple[object, object]:
     return full, empty
 
 
+# The device graph of the given `find` lines.
+def _graph_of(*lines: str):
+    return load_backend("discovery_service").DiscoveryService.build_device_graph(list(lines))
+
+
 # Intent: energy-interval rules run only when the energy poll is due, and an empty graph nominates nothing.
 # Why: a re-read on every poll would cost bus time the energy counters do not need (#53/#97, #227).
 def test_energy_interval_rules_run_only_on_the_energy_poll() -> None:
@@ -53,13 +58,15 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#233 HWC",
         "#152 Flame",
         "#259 HMU00 power",
+        "#259 counters",
+        "#259 controller",
         "#267 modules",
         "#256",
     ]
     cadences = [rule.cadence for rule in REREAD.REREAD_RULES]
     assert cadences[:7] == [REREAD.Cadence.ENERGY_INTERVAL] * 7
-    assert set(cadences[7:-2]) == {REREAD.Cadence.EVERY_POLL}
-    assert cadences[-2:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 2
+    assert set(cadences[7:-4]) == {REREAD.Cadence.EVERY_POLL}
+    assert cadences[-4:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 4
 
 
 # Intent: only the listed B511/B524/B555 definitions are re-read; other plain-`r` definitions of the same messages and
@@ -137,3 +144,35 @@ def test_issue251_source_pressure_follows_the_every_poll_rule() -> None:
 
     assert REREAD.plan_rereads(graph, {}, include_energy=False) == [("hmu", "SourcePressure")]
     assert REREAD.plan_rereads(on_boiler, {}, include_energy=False) == []
+
+
+# Intent: the lifetime counters of the heat pump and the electricity counters of the controller are re-read on the
+#         15-minute interval, on the circuit that lists them, and nowhere else.
+# Why: issue #259 and the owner's unit - ebusd defines them as plain `r`; compressor hours stood still for eight days
+#      and "this month" still showed November on 1 December.
+def test_slow_counters_are_reread_on_the_slow_interval_only() -> None:
+    graph = _graph_of(
+        "scan.08 = MF=Vaillant;ID=HMU00;SW=0517;HW=5103",
+        "scan.15 = MF=Vaillant;ID=CTLV2;SW=0514;HW=1104",
+        "hmu RunStatsCompressorHours = 20387",
+        "hmu RunStatsHcHours = no data stored",
+        "ctlv2 HwcOpMode = auto",
+        "ctlv2 PrEnergySumHcThisMonth = 135",
+        "vwz RunStatsFan1Hours = 3",
+    )
+    slow = REREAD.plan_rereads(graph, {}, include_energy=True, include_placeholders=True)
+    fast = REREAD.plan_rereads(graph, {}, include_energy=True, include_placeholders=False)
+
+    for read in (("hmu", "RunStatsCompressorHours"), ("hmu", "RunStatsHcHours"), ("ctlv2", "PrEnergySumHcThisMonth")):
+        assert read in slow and read not in fast
+    assert ("vwz", "RunStatsFan1Hours") not in slow
+    assert ("hmu", "RunStatsHwcHours") not in slow
+    assert not any(name.startswith("PrEnergySumHwc") for _, name in slow)
+
+
+# Intent: a lost controller or heat pump nominates no slow counters.
+# Why: a re-read must only target the discovered owner.
+def test_slow_counters_need_their_device() -> None:
+    graph = _graph_of("vwz Status01 = 30", "vwz PrEnergySumHc = 5", "vwz RunStatsFan1Hours = 5")
+
+    assert REREAD.plan_rereads(graph, {}, include_energy=True, include_placeholders=True) == []

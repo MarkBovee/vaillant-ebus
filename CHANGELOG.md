@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.17.0 - 2026-12-01
+
+Counters that no longer jump when ebusd decodes the answer of another register, counters that no longer stand still,
+editable heating and cooling calendars on a BASS3, and the compressor start setting (D.230) on one tested heat pump.
+
+### Fixed
+
+- **Counters that jump for a few minutes.** On the bus an answer carries no register name, and now and then ebusd takes
+  an answer meant for another device. A start counter of 14855 then read 12288, and a yield of 7084 kWh read 3145857,
+  which stayed in the statistics for good. A counter that drops or makes a large step is now checked with a fresh read
+  first. If that can't confirm it, the sensor reads unknown until the real value is back. Jumps that are already in
+  your statistics stay there.
+- **Runtime, start and electricity counters that stood still** (issue #259, thanks @schurl85). ebusd only reads these
+  when someone asks, and nobody did: compressor, fan, pump, valve, heating and hot water hours and starts, and the
+  controller's electricity counters on a `ctlv2` controller, where "this month" could still show last month. They're now
+  read every 15 minutes.
+- **Heating and cooling calendars on a BASS3 couldn't be edited** (issue #235, thanks @jlrosende). 1.16.4 said they
+  could, but only the hot water calendar offered it. A change that would empty a day, or fill an empty one, is refused
+  before anything is written, and a new heating slot no longer takes the hot water temperature.
+- **Installer settings with impossible values.** A setting outside the range the heat pumps report (for example 129 for
+  D.230) is ignored.
+
+### New
+
+- **Choose how long the compressor runs (D.230)** from Home Assistant, with the list "Compressor Run Length (D.230)":
+  from "short runs, more starts (-30 °min)" to "long runs, fewer starts (-100 °min)". Only on HMU00 SW0522, where a
+  write was tested (-60 and -100); other heat pumps keep the read-only sensor. On SW0522 the list replaces the sensor,
+  so the old sensor shows up as a stale entity you can remove.
+
 ## 1.16.4 - 2026-11-29
 
 A Trouble Codes sensor that understands "no error" (1.16.3 got this wrong), live values on HMUX0 heat pumps that keep

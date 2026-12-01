@@ -6,7 +6,7 @@ import asyncio
 import re
 import sys
 import tempfile
-from datetime import time
+from datetime import datetime, time
 from unittest.mock import AsyncMock
 
 import pytest
@@ -390,3 +390,74 @@ async def test_written_day_that_cannot_be_read_back() -> None:
             await access.write_day("Monday", CHANGED, True, None)
 
         assert len(bass3.writes) == 3
+
+
+# Build the calendar of one BASS3 program on the same coordinator and socket double.
+def _calendar(tmpdir: str, bass3: _Bass3, prefix: str = "Z1CoolingTimer"):
+    access = _access(tmpdir, bass3, prefix)
+    calendar = sys.modules["vaillant_ebus.calendar"].EbusdCalendar(
+        access.coordinator, tc._entry(), "Cooling Program", prefix, "bass", "bass"
+    )
+    calendar.coordinator = access.coordinator
+    return calendar
+
+
+# Intent: the heating, cooling and hot water calendars of a BASS3 offer editing; circulation does not.
+# Why: issue #235 - 1.16.4 announced editing from the calendars, but only the hot water calendar offered it.
+@pytest.mark.parametrize(
+    ("prefix", "editable"), [("Z1Timer", True), ("Z1CoolingTimer", True), ("HwcTimer", True), ("CcTimer", False)]
+)
+def test_bass3_calendars_offer_editing(prefix: str, editable: bool) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        calendar = _calendar(tmpdir, _Bass3(THREE_SLOTS), prefix)
+
+        assert bool(getattr(calendar, "_attr_supported_features", 0)) is editable
+
+
+# Intent: moving a slot in the cooling calendar writes the whole day in order and keeps its temperature.
+# Why: issue #235 - the controller applies a day only as a whole, from slot 0.
+async def test_bass3_calendar_edit_writes_the_whole_day() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        bass3 = _Bass3(THREE_SLOTS)
+        calendar = _calendar(tmpdir, bass3)
+
+        await calendar.async_update_event(
+            "Monday:1", {"dtstart": datetime(2026, 11, 2, 10, 0), "dtend": datetime(2026, 11, 2, 20, 0)}
+        )
+
+        assert bass3.slots == ["00:00;03:00;27.0", "10:00;20:00;27.0", "22:30;24:00;27.0"]
+        assert [write[0] for write in bass3.writes] == ["0", "1", "2"]
+
+
+# Intent: a move that would empty a day, or fill an empty one, writes nothing.
+# Why: the slot would be gone from its old day when the new day refuses it (Write Safety Guards).
+async def test_bass3_calendar_refuses_a_move_that_could_lose_the_slot() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        bass3 = _Bass3(["10:00;20:30;27.0"])
+        calendar = _calendar(tmpdir, bass3)
+        tuesday = {"dtstart": datetime(2026, 11, 3, 10, 0), "dtend": datetime(2026, 11, 3, 20, 0)}
+        filled = [TimeSlot(time(6, 0), time(7, 0), 27.0)]
+
+        for target in (filled, []):
+            calendar._read_day = AsyncMock(
+                side_effect=lambda day, target=target: (
+                    ([TimeSlot(time(10, 0), time(20, 30), 27.0)], True) if day == "Monday" else (target, True)
+                )
+            )
+            with pytest.raises(sys.modules["homeassistant.exceptions"].HomeAssistantError, match="nothing was changed"):
+                await calendar.async_update_event("Monday:0", tuesday)
+        with pytest.raises(sys.modules["homeassistant.exceptions"].HomeAssistantError, match="nothing was changed"):
+            await calendar.async_create_event(**tuesday)
+
+        assert bass3.writes == []
+
+
+# Intent: a new slot in the heating program never takes the hot water temperature.
+# Why: the hot water setpoint (50 degC) was the default for every program; only its own program may use it.
+def test_only_the_hot_water_program_uses_the_hot_water_setpoint() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        for prefix, expected in (("HwcTimer", 48.0), ("Z1Timer", None)):
+            calendar = _calendar(tmpdir, _Bass3(THREE_SLOTS), prefix)
+            calendar._value = lambda name: "48.0" if name == "HwcTempDesired" else None
+
+            assert calendar._default_temperature([TimeSlot(time(6, 0), time(7, 0), None)]) == expected
