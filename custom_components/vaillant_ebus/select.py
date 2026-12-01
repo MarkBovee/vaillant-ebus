@@ -60,7 +60,9 @@ class EbusdSelect(CoordinatorEntity[VaillantCoordinator], SelectEntity):
         self._attr_entity_registry_enabled_default = desc.enabled_by_default
         self._attr_device_info = coordinator.get_device_info(desc.device_circuit)
         self._attr_name = desc.meta.friendly_name or desc.name
-        self._attr_options = desc.meta.options or []
+        # Raw value to the text people see; a select without labels shows the raw values.
+        self._labels = desc.meta.value_labels or {}
+        self._attr_options = [self._labels.get(option, option) for option in desc.meta.options or []]
         if desc.meta.icon:
             self._attr_icon = desc.meta.icon
 
@@ -70,7 +72,11 @@ class EbusdSelect(CoordinatorEntity[VaillantCoordinator], SelectEntity):
         raw = get_register_value(self.coordinator, self._desc.circuit, self._desc.name, self._desc.field)
         if raw is None or is_no_data_value(str(raw)):
             return None
-        return str(raw)
+        return self._labels.get(str(raw), str(raw))
+
+    # The value ebusd knows for a displayed option.
+    def _raw_value(self, option: str) -> str:
+        return next((raw for raw, label in self._labels.items() if label == option), option)
 
     # Write selected option to ebusd and trigger refresh
     async def async_select_option(self, option: str) -> None:
@@ -78,6 +84,6 @@ class EbusdSelect(CoordinatorEntity[VaillantCoordinator], SelectEntity):
             raise ValueError(f"Option '{option}' not valid for {self._desc.key}. Valid options: {self._attr_options}")
         if not self.coordinator.ebus:
             return
-        ok = await self.coordinator.async_write_register(self._desc.circuit, self._desc.name, option)
+        ok = await self.coordinator.async_write_register(self._desc.circuit, self._desc.name, self._raw_value(option))
         if not ok:
             _LOGGER.warning("Write failed for %s", self._desc.key)

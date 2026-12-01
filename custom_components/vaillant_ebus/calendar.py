@@ -29,7 +29,8 @@ SCHEDULES = {
     "Cooling Program 2": "Z2CoolingTimer",
 }
 # Programs whose slots may be written: the hot water program (proven on two CTLV2 configurations, issue #208) and the
-# silent mode program, whose calendar exists only on the CTLV3 SW0808 where its write was tested (issue #256).
+# silent mode program, whose calendar exists only on the CTLV3 SW0808 where its write was tested (issue #256). The
+# BASS3 programs with a whole-day write are editable as well (issue #235); the coordinator knows them from the hardware.
 WRITABLE_PREFIXES = frozenset({"HwcTimer", "SilentTimer"})
 _BYDAY = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
 
@@ -116,7 +117,9 @@ class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
         # Reads and writes of single weekdays, shared with the time program services.
         self._access = TimerProgramAccess(coordinator, prefix, self._circuit or "")
         # A program the integration reads over its own B555 set (BASS3) offers no editing: the write would be refused.
-        if prefix in WRITABLE_PREFIXES and not coordinator.timer_program_read_only(self._circuit or "", prefix):
+        self._whole_days = coordinator.timer_program_uses_day_writes(self._circuit or "", prefix) is True
+        read_only = coordinator.timer_program_read_only(self._circuit or "", prefix)
+        if (prefix in WRITABLE_PREFIXES or self._whole_days) and not read_only:
             self._attr_supported_features = (
                 CalendarEntityFeature.CREATE_EVENT
                 | CalendarEntityFeature.UPDATE_EVENT
@@ -165,8 +168,11 @@ class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
     async def async_create_event(self, **kwargs: Any) -> None:
         slot = _slot_from_times(kwargs["dtstart"], kwargs["dtend"])
         async with self._edit_lock:
-            for day in _event_weekdays(kwargs["dtstart"], kwargs.get("rrule")):
-                slots, with_temperature = await self._read_day(day)
+            days = {day: await self._read_day(day) for day in _event_weekdays(kwargs["dtstart"], kwargs.get("rrule"))}
+            # Checked for every day before the first write, so a refused day does not leave the others changed.
+            if self._whole_days and any(not slots for slots, _ in days.values()):
+                raise HomeAssistantError("An empty day cannot be filled on this controller; nothing was changed")
+            for day, (slots, with_temperature) in days.items():
                 await self._write_day(day, [*slots, slot], with_temperature)
 
     # Remove the slot behind an event; the uid names the weekday and the slot index.
@@ -199,13 +205,17 @@ class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
                 raise HomeAssistantError("This time slot no longer exists; refresh the calendar")
             old = slots.pop(index)
             new = _slot_from_times(event["dtstart"], event["dtend"], old.temperature)
+            days = {target: await self._read_day(target) for target in targets if target != day}
+            # A program written as whole days cannot empty a day or fill an empty one. Checked before the first write:
+            # the slot would otherwise be gone from its old day when the new day refuses it.
+            if self._whole_days and ((day not in targets and not slots) or any(not read[0] for read in days.values())):
+                raise HomeAssistantError(
+                    "A day cannot be emptied or filled from empty on this controller; nothing was changed"
+                )
             if day not in targets:
                 await self._write_day(day, slots, with_temperature)
             for target in targets:
-                if target == day:
-                    current, target_temperature = slots, with_temperature
-                else:
-                    current, target_temperature = await self._read_day(target)
+                current, target_temperature = (slots, with_temperature) if target == day else days[target]
                 await self._write_day(target, [*current, new], target_temperature)
 
     # Read every slot of a weekday straight from the controller and check that none is hidden.
@@ -217,11 +227,14 @@ class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
     async def _write_day(self, day: str, slots: list[TimeSlot], with_temperature: bool) -> None:
         await self._access.write_day(day, slots, with_temperature, self._default_temperature(slots))
 
-    # The temperature for a new slot: one of the day's slots, else the hot water setpoint.
+    # The temperature for a new slot: one of the day's slots, else the hot water setpoint for the hot water program. The
+    # heating and cooling programs get no default: the hot water setpoint is no room temperature.
     def _default_temperature(self, slots: list[TimeSlot]) -> float | None:
         known = next((slot.temperature for slot in slots if slot.temperature is not None), None)
         if known is not None:
             return known
+        if self._prefix != "HwcTimer":
+            return None
         try:
             return float(self._value("HwcTempDesired") or "")
         except ValueError:

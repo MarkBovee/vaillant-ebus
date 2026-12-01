@@ -28,12 +28,14 @@ from .models import ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inac
 from .runtime_definitions import (
     BOILER_FLAME_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
+    CONTROLLER_SLOW_COUNTERS,
     DISCOVERED_PLAIN_READ_POLLED_REGISTERS,
     HEAT_PUMP_LIVE_ENERGY_REGISTERS,
     HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS,
     HEAT_PUMP_PLAIN_READ_ENERGY_REGISTERS,
     HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS,
     HEAT_PUMP_SETTING_NAMES,
+    HEAT_PUMP_SLOW_COUNTERS,
     HMUX0_COMPRESSOR_COUNTER_NAMES,
     HMUX0_SW0406_ACTIVE_READ_REGISTERS,
     HMUX0_SW0406_ENERGY_READ_REGISTERS,
@@ -57,7 +59,7 @@ class Cadence(Enum):
 
     EVERY_POLL = "every_poll"
     ENERGY_INTERVAL = "energy_interval"
-    # The 15-minute placeholder interval (`PLACEHOLDER_POLL_INTERVAL`), for values that change only when edited.
+    # The 15-minute placeholder interval (`PLACEHOLDER_POLL_INTERVAL`), for values that change slowly or when edited.
     PLACEHOLDER_INTERVAL = "placeholder_interval"
 
 
@@ -199,6 +201,19 @@ def _hwc_circulation_pump_reads(graph: DeviceGraph, _definitions: Mapping[str, s
     if controller is None:
         return []
     return _discovered_reads(graph, frozenset({HWC_CIRCULATION_PUMP_STATUS}), controller.circuit)
+
+
+# Nominate the lifetime counters of the heat pump (issue #259) for the 15-minute interval.
+def _heat_pump_slow_counter_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _heat_pump_reads(graph, HEAT_PUMP_SLOW_COUNTERS)
+
+
+# Nominate the electricity counters of the discovered controller for the 15-minute interval.
+def _controller_slow_counter_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    controller = graph.heating_controller_result().node
+    if controller is None:
+        return []
+    return _discovered_reads(graph, CONTROLLER_SLOW_COUNTERS, controller.circuit)
 
 
 # Nominate the heat pump source temperatures of issue #233 for every poll.
@@ -359,6 +374,8 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#233 HWC", Cadence.EVERY_POLL, _hwc_circulation_pump_reads),
     RereadRule("#152 Flame", Cadence.EVERY_POLL, _boiler_flame_reads),
     RereadRule("#259 HMU00 power", Cadence.EVERY_POLL, _hmu00_b509_power_reads),
+    RereadRule("#259 counters", Cadence.PLACEHOLDER_INTERVAL, _heat_pump_slow_counter_reads),
+    RereadRule("#259 controller", Cadence.PLACEHOLDER_INTERVAL, _controller_slow_counter_reads),
     RereadRule("#267 modules", Cadence.PLACEHOLDER_INTERVAL, _module_error_slot_reads),
     RereadRule("#256", Cadence.PLACEHOLDER_INTERVAL, _calendar_slot_reads),
 )

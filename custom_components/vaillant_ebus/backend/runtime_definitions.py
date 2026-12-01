@@ -49,6 +49,7 @@ from .models import (
     is_controller_circuit,
     is_heat_pump_circuit,
 )
+from .writable_settings import writable_setting_definitions
 
 # VWZIO/VWZ Status01 field layout (upstream PR #598); reuses the HMU layout. `8=venting` comes from the community CSV
 # (R91g, upstream PR #707): without it a venting pump showed the bare number.
@@ -241,6 +242,39 @@ DISCOVERED_PLAIN_READ_POLLED_REGISTERS = frozenset({"PowerConsumptionHmu"})
 # the discovered heat pump: boilers and hydraulic stations list the same names with other layouts and costs.
 HEAT_PUMP_PLAIN_READ_ENERGY_REGISTERS = frozenset(
     {"RunStatsCompressorStarts", "StatElectricEnergySum", "StatEnvironmentEnergySum"}
+)
+# Lifetime counters of the heat pump that ebusd's HMU CSV defines as plain `r` (issue #259): on the owner's HMU00 they
+# stood still from 2026-11-21 to 11-29 and differed from a forced read on 2026-12-01 (compressor hours 8574 / 8593).
+# They move slowly, so the 15-minute interval is enough.
+HEAT_PUMP_SLOW_COUNTERS = frozenset(
+    {
+        "RunStats4PortValveHours",
+        "RunStats4PortValveSwitches",
+        "RunStatsBuildingCPumpStarts",
+        "RunStatsBuildingPumpHours",
+        "RunStatsCompressorHours",
+        "RunStatsFan1Hours",
+        "RunStatsFan1Starts",
+        "RunStatsFan2Hours",
+        "RunStatsFan2Starts",
+        "RunStatsHcHours",
+        "RunStatsHMUHours",
+        "RunStatsHwcHours",
+    }
+)
+# Electricity counters of the controller that ebusd's CSV defines as plain `r`. A controller named `ctlv2` lists them
+# under the exact map key, which the map-driven pass skips, so there nobody read them again: on the owner's CTLV2 "this
+# month" still showed November (135 kWh) on 1 December, where a forced read gave 0.
+CONTROLLER_SLOW_COUNTERS = frozenset(
+    {
+        "PrEnergySum",
+        "PrEnergySumHc",
+        "PrEnergySumHcLastMonth",
+        "PrEnergySumHcThisMonth",
+        "PrEnergySumHwc",
+        "PrEnergySumHwcLastMonth",
+        "PrEnergySumHwcThisMonth",
+    }
 )
 # Registers of `_hmux0_sw0406_active_definitions` (issue #205) and the power read (issue #255), re-read on every poll
 # on the SW0406 owner.
@@ -926,6 +960,7 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
     defines.extend(silent_timer_slot_definitions(graph))
     defines.extend(bass3_timer_definitions(graph))
     defines.extend(heat_pump_setting_definitions(graph))
+    defines.extend(writable_setting_definitions(graph))
     if is_hmux0_0303_0504:
         sw0303 = hmux0_sw0303_circuit
         assert sw0303 is not None

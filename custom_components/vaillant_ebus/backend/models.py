@@ -116,6 +116,28 @@ def is_valid_hmu_float_temperature(raw: str) -> bool:
     return -50 <= value <= 100
 
 
+# Widest range reported for the heat pump installer settings (`B51A 05ff34xx/35xx`, lower-cased names): the limits in
+# the replies of the owner's HMU00 SW0522, SW0902/SW0905 (upstream PR #660), #218 and #265. A value outside it is the
+# answer of another register: the owner's D.230 read 129 on 2026-11-26.
+HEAT_PUMP_SETTING_RANGES: dict[str, tuple[float, float]] = {
+    "compressorstartheating": (-120, -30),
+    "compressorstartcooling": (30, 120),
+    "compressorhysteresisheat": (3, 15),
+    "compressorhysteresiscool": (3, 15),
+    "maxresidualhead": (200, 900),
+    "brinefrostprotection": (-14, 5),
+}
+
+
+# Plausibility check for an installer setting: a number inside the range the devices report.
+def is_valid_heat_pump_setting(name_key: str, raw: str) -> bool:
+    low, high = HEAT_PUMP_SETTING_RANGES[name_key]
+    try:
+        return low <= float(raw) <= high
+    except ValueError:
+        return False
+
+
 # Whether a register value ebusd decoded is plausible, so a known wrong decode becomes unavailable instead of data.
 # Only the specific registers with evidence of a bad decode are checked; every other value passes unchanged.
 def is_plausible_decode(circuit: str, name: str, raw: str) -> bool:
@@ -131,6 +153,8 @@ def is_plausible_decode(circuit: str, name: str, raw: str) -> bool:
         return is_valid_hmux0_return_temperature(raw)
     if circuit_key == "hmu" and name_key in HMU_FLOAT_TEMPERATURE_REGISTERS:
         return is_valid_hmu_float_temperature(raw)
+    if is_heat_pump_circuit(circuit) and name_key in HEAT_PUMP_SETTING_RANGES:
+        return is_valid_heat_pump_setting(name_key, raw)
     return True
 
 

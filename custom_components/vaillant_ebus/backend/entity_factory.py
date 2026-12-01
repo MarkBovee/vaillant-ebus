@@ -32,6 +32,7 @@ from .models import (
     zone_reports_room_temperature,
 )
 from .runtime_definitions import calendar_slot_register_keys, strong_assumption_register_keys
+from .writable_settings import WRITABLE_SETTING_NAMES, setting_labels, writable_setting
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -524,6 +525,22 @@ class EntityFactoryService:
                     base_meta.options = ["off", "modulating", "thermostat"]
                     base_meta.entity_type = "select"
                     base_meta.entity_category = "config"
+
+                if name_lower in WRITABLE_SETTING_NAMES:
+                    # Without a scan row (the cache seed) it is unknown whether this is the control or the sensor.
+                    # Creating the sensor first would leave it behind next to the control of live discovery.
+                    if not graph.scan_identities:
+                        continue
+                    setting = writable_setting(graph, circuit, name)
+                    if setting is not None:
+                        base_meta.writable = True
+                        base_meta.entity_type = "select"
+                        base_meta.entity_category = "config"
+                        base_meta.friendly_name = setting.label
+                        base_meta.icon = setting.icon
+                        base_meta.unit = ""
+                        base_meta.value_labels = setting_labels(setting)
+                        base_meta.options = list(base_meta.value_labels)
 
                 # The threshold is an ebusd enum (`off`, `modulating`, `thermostat`), never a temperature (issue #152);
                 # a unit on a text value makes the sensor report unknown, and the first reading may still be empty.

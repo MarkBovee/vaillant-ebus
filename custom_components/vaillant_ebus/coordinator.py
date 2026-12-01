@@ -8,9 +8,10 @@ import logging
 import os
 import re
 import tempfile
+import time
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
-from functools import partial
+from functools import lru_cache, partial
 from typing import Any, TypedDict
 
 import yaml
@@ -24,6 +25,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from . import cleanup, repairs
 from .backend.analysis_service import AnalysisResult, AnalysisService
+from .backend.counter_guard import CounterGuard, CounterKey, step_limit
 from .backend.discovery_service import HIDDEN_DEVICE_KEYWORDS, DiscoveryService, bus_scan_settled
 from .backend.ebus_service import EBUSD_STATUS_SUFFIXES, BusErrorGuard, EbusService
 from .backend.entity_factory import (
@@ -36,6 +38,7 @@ from .backend.fallback_planner import fallback_candidate, plan_fallback_reads
 from .backend.graph_merge import is_stale_legacy_alias, merge_device_graphs, merge_entities
 from .backend.mapping import (
     REGISTER_MAP,
+    get_meta,
     metadata_circuits,
     multi_field_fields,
     split_multi_field,
@@ -65,6 +68,7 @@ from .backend.models import (
 )
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import build_runtime_defines, read_only_timer_programs, uses_b555_day_writes
+from .backend.writable_settings import WRITABLE_SETTING_NAMES, setting_write_text, writable_setting
 from .const import (
     CONF_EBUSD_HOST,
     CONF_EBUSD_PORT,
@@ -127,6 +131,16 @@ HMUX0_RUNTIME_REGISTERS = frozenset(
 # Build the per-field value dict for a register (split multi-field values).
 def _register_values(register_key: str, raw: str | None) -> dict[str, str | None]:
     return split_multi_field(register_key, raw)
+
+
+# The counter behind a register field when the metadata says it only counts up, else None. Cached: it is asked for
+# every value on every poll.
+@lru_cache(maxsize=4096)
+def _counter_key(circuit: str, name: str, field: str) -> CounterKey | None:
+    meta = get_meta(circuit, name, field)
+    if meta.state_class != "total_increasing":
+        return None
+    return CounterKey(circuit, name, field, step_limit(meta.unit, name))
 
 
 # Delete a staged file, ignoring one that is already gone.
@@ -435,6 +449,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self._cancel_set_mode_override: Callable[[], None] | None = None
         self._set_mode_override_payload: str | None = None
         self._analysis = AnalysisService()
+        self._counter_guard = CounterGuard()
         self.entity_adders: dict[str, Callable[[list[EntityDescription]], None]] = {}
         self._post_discovery_callbacks: list[Callable[[], None]] = []
 
@@ -662,6 +677,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             return
         cached_entities = self._generate_entities(graph, yaml_overrides)
         self.registers.update(cached_registers)
+        for register in cached_registers.values():
+            for field, cached in register.value.items():
+                counter = _counter_key(register.circuit, register.name, field)
+                if counter is not None and cached is not None:
+                    self._counter_guard.seed(counter, cached)
         if graph.nodes:
             self._graph = graph
         self.entities = [entity for entity in cached_entities if not entity.meta.writable]
@@ -1536,6 +1556,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if self._stopped or self._unload_requested:
             return {}
         values: dict[str, str] = {}
+        held: dict[str, str] = {}
         for reg in registers or list(self.registers.values()):
             for field, value in reg.value.items():
                 if value is not None:
@@ -1549,13 +1570,71 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                         if translated.endswith(suffix):
                             translated = translated[: -len(suffix)]
                             break
-                    values[f"{reg.circuit}.{reg.name}.{field}"] = translated
+                    value_key = f"{reg.circuit}.{reg.name}.{field}"
+                    # Last step before Home Assistant and the cache, so every source (find, reread, cache) is covered.
+                    counter = _counter_key(reg.circuit, reg.name, field)
+                    if counter is not None:
+                        accepted = self._counter_guard.accept(counter, translated, time.monotonic())
+                        if accepted is None:
+                            _LOGGER.debug("Holding back implausible counter value %s = %s", value_key, translated)
+                            if (last := self._counter_guard.last_accepted(counter)) is not None:
+                                held[value_key] = last
+                            continue
+                    values[value_key] = translated
         if self._stopped or self._unload_requested:
             return {}
-        await self._async_save_cache(values)
+        await self._async_save_cache({**values, **held})
         if self._stopped or self._unload_requested:
             return {}
         return values
+
+    # Show the current counter values to the guard without publishing them.
+    def _judge_counters(self, now: float) -> None:
+        for register in self.registers.values():
+            for field, value in register.value.items():
+                counter = _counter_key(register.circuit, register.name, field)
+                if counter is not None and value is not None:
+                    self._counter_guard.accept(counter, value, now)
+
+    # Read counters again whose value is held back, straight from the bus, so a wrong answer is replaced and a real
+    # reset or jump is accepted. Runs behind the bus guard like every active read; transport errors go to the poll.
+    async def _confirm_held_counters(self) -> None:
+        if self.ebus is None:
+            return
+        # Judge the new values first, so a real large step is confirmed in this poll instead of reading unknown once.
+        self._judge_counters(time.monotonic())
+        for counter in self._counter_guard.take_confirm_reads(time.monotonic()):
+            if self._stopped or self._unload_requested:
+                return
+            if not self._bus_guard.allow():
+                self._counter_guard.note_unanswered(counter)
+                continue
+            try:
+                raw = await self.ebus.read_register(
+                    counter.circuit, counter.name, force=True, raise_transport_errors=True
+                )
+            except ConnectionError, TimeoutError, OSError:
+                self._bus_guard.observe_transport_failure()
+                raise
+            self._bus_guard.observe(counter.circuit, raw)
+            register_key = f"{counter.circuit}.{counter.name}"
+            usable = _usable_register_value(register_key, raw)
+            if usable is None:
+                # A passive message answers `element not found` to a forced read; a timeout may work next time.
+                if is_transient_ebusd_error(raw):
+                    self._counter_guard.note_unanswered(counter)
+                else:
+                    self._counter_guard.mark_unreadable(counter)
+                continue
+            fields = _register_values(register_key, usable)
+            fresh = fields.get(counter.field)
+            if fresh is None:
+                self._counter_guard.mark_unreadable(counter)
+                continue
+            register = self.registers.get(_mapping_key(self.registers, register_key) or register_key)
+            if register is not None:
+                register.value.update(fields)
+            self._counter_guard.confirm(counter, fresh, time.monotonic())
 
     # Path of the JSON file that stores the last register values of this config entry.
     # Each entry has its own file: two entries (two ebusd instances) used to overwrite one shared cache.
@@ -2195,6 +2274,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 )
                 if self._stopped or self._unload_requested:
                     return {"ebusd": await self._async_values_from_registers()}
+                await self._confirm_held_counters()
+                if self._stopped or self._unload_requested:
+                    return {"ebusd": await self._async_values_from_registers()}
                 self._disable_no_data_registry_entities(self.entities)
                 if poll_energy:
                     self._last_energy_poll = now
@@ -2317,6 +2399,22 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 _LOGGER.warning("Write refused: %s.%s belongs to a read-only time program", circuit, name)
                 self._record_write(circuit, name, value, self.resolve_register_circuit(circuit), False, "read-only")
                 return False
+        # The limits of an installer setting are checked here, not in the number entity, because `write_parameter`
+        # ends here too.
+        checked: list[tuple[str, str, str]] = []
+        for circuit, name, value in writes:
+            if name.casefold() in WRITABLE_SETTING_NAMES:
+                resolved_circuit = self.resolve_register_circuit(circuit)
+                setting = writable_setting(self._graph, resolved_circuit, name)
+                text = setting_write_text(setting, value) if setting is not None else None
+                if text is None:
+                    reason = "value not accepted" if setting is not None else "no tested write on this heat pump"
+                    _LOGGER.warning("Write refused: %s.%s=%s: %s", circuit, name, value, reason)
+                    self._record_write(circuit, name, value, resolved_circuit, False, reason)
+                    return False
+                value = text
+            checked.append((circuit, name, value))
+        writes = checked
         if require_discovered:
             for circuit, name, value in writes:
                 resolved_circuit = self.resolve_register_circuit(circuit)
