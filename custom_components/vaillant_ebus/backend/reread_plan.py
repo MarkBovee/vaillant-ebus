@@ -34,6 +34,7 @@ from .runtime_definitions import (
     HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS,
     HEAT_PUMP_PLAIN_READ_ENERGY_REGISTERS,
     HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS,
+    HEAT_PUMP_PLAIN_READ_RUN_DATA,
     HEAT_PUMP_SETTING_NAMES,
     HEAT_PUMP_SLOW_COUNTERS,
     HMUX0_COMPRESSOR_COUNTER_NAMES,
@@ -49,6 +50,20 @@ from .runtime_definitions import (
 HMUX0_PRECISE_TEMPERATURE_NAMES = ("RunDataFlowTemp", "RunDataReturnTemp")
 # Heating-circuit state registers the climate entity derives `hvac_action` from (issue #207).
 ZONE_STATE_REGISTER = re.compile(r"^Hc(\d+)(?:Pump)?Status$", re.IGNORECASE)
+
+# Controller registers that ebusd's `15.ctlv2.csv` defines as plain `r` (bug class of #227): each stood still for six
+# days on a CTLV2 SW0514 while `find` listed it, so the map-driven pass skipped it.
+_CONTROLLER_PLAIN_READ = re.compile(
+    r"^(?:AdaptHeatCurve|ContinuousHeating|CylinderChargeHyst|CylinderChargeOffset|Date|DisplayedOutsideTemp"
+    r"|FrostOverRideTime|HydraulicScheme|MaxCylinderChargeTime|MaxRoomHumidity|MultiRelaySetting|OutsideTempAvg"
+    r"|Hwc(?:FlowTemp|HolidayEndPeriod|HolidayStartPeriod|LockTime|MaxFlowTempDesired|OpMode|ParallelLoading|SFMode"
+    r"|StorageTemp|TempDesired)"
+    r"|Hc\d(?:ActualFlowTempDesired|AutoOffMode|CircuitType|ExcessTemp|FlowTemp|HeatCurve|HeatCurveAdaption"
+    r"|MaxFlowTempDesired|MinCoolingTempDesired|MinFlowTempDesired|MixerMovement|RoomTempSwitchOn|SummerTempLimit)"
+    r"|Z\d(?:ActualRoomTempDesired|CoolingTemp|DayTemp|HolidayEndPeriod|HolidayStartPeriod|HolidayTemp|NightTemp"
+    r"|OpMode|QuickVetoDuration"
+    r"|QuickVetoEndDate|QuickVetoEndTime|QuickVetoTemp|RoomTemp|SFMode))$"
+)
 
 Read = tuple[str, str]
 Nominator = Callable[[DeviceGraph, Mapping[str, str]], list[Read]]
@@ -208,6 +223,53 @@ def _heat_pump_slow_counter_reads(graph: DeviceGraph, _definitions: Mapping[str,
     return _heat_pump_reads(graph, HEAT_PUMP_SLOW_COUNTERS)
 
 
+# Nominate the controller temperatures, settings and states of `_CONTROLLER_PLAIN_READ` on the discovered controller.
+def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    controller = graph.heating_controller_result().node
+    if controller is None:
+        return []
+    names = frozenset(
+        name
+        for key in (*graph.raw_registers, *graph.placeholder_registers)
+        for name in [key.partition(".")[2]]
+        if _CONTROLLER_PLAIN_READ.match(name)
+    )
+    return _discovered_reads(graph, names, controller.circuit)
+
+
+# Nominate the heat pump run data of `HEAT_PUMP_PLAIN_READ_RUN_DATA` on the discovered heat pump.
+def _heat_pump_run_data_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _heat_pump_reads(graph, HEAT_PUMP_PLAIN_READ_RUN_DATA)
+
+
+# Nominate ebusd's own time programs of the controller that count their slots in `<prefix>_Timeframes`: the count
+# message and the slots in use. ebusd never polls them and they have no `REGISTER_MAP` entry, so nobody read them and
+# the calendars stayed empty. Read on the 15-minute interval, like the other calendars (#256).
+def _timeframe_program_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    controller = graph.heating_controller_result().node
+    if controller is None:
+        return []
+    messages: list[tuple[str, re.Match[str]]] = []
+    for key in (*graph.raw_registers, *graph.placeholder_registers):
+        circuit, _, name = key.partition(".")
+        match = _PROGRAM_MESSAGE.match(name) or _TIMEFRAMES_MESSAGE.match(name)
+        if circuit.casefold() == controller.circuit.casefold() and match is not None:
+            messages.append((name, match))
+    counted = {match["prefix"] for name, match in messages if name.endswith("_Timeframes")}
+    counts = {prefix: _graph_slot_counts(graph, controller.circuit, prefix, "Timeframes") for prefix in counted}
+    reads: list[Read] = []
+    for name, match in sorted(messages, key=lambda message: message[0]):
+        prefix = match["prefix"]
+        if prefix not in counted:
+            continue
+        day = match.groupdict().get("day")
+        known = counts[prefix]
+        if day is not None and known is not None and int(match["slot"]) >= known[_WEEKDAY_INDEX[day]]:
+            continue
+        reads.append((controller.circuit, name))
+    return reads
+
+
 # Nominate the electricity counters of the discovered controller for the 15-minute interval.
 def _controller_slow_counter_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     controller = graph.heating_controller_result().node
@@ -303,11 +365,13 @@ _PROGRAM_MESSAGE = re.compile(
     r"|Sunday)(?P<slot>\d))$"
 )
 _WEEKDAY_INDEX = {day: index for index, day in enumerate(TIMER_WEEKDAYS)}
+# The count message of a program in the layout ebusd's `15.ctlv2.csv` loads.
+_TIMEFRAMES_MESSAGE = re.compile(r"^(?P<prefix>[A-Za-z0-9]+Timer)_Timeframes$")
 
 
 # Return the slot count per weekday of a program from the graph, or None while it is unknown or not seven numbers.
-def _graph_slot_counts(graph: DeviceGraph, circuit: str, prefix: str) -> list[int] | None:
-    expected = f"{circuit}.{prefix}_Timeslots".casefold()
+def _graph_slot_counts(graph: DeviceGraph, circuit: str, prefix: str, suffix: str = "Timeslots") -> list[int] | None:
+    expected = f"{circuit}.{prefix}_{suffix}".casefold()
     raw = next((value for key, value in graph.raw_registers.items() if key.casefold() == expected), None)
     try:
         counts = [int(part.strip()) for part in (raw or "").split(";")]
@@ -365,6 +429,8 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#242", Cadence.ENERGY_INTERVAL, _boiler_fuel_energy_reads),
     RereadRule("#259", Cadence.ENERGY_INTERVAL, _heat_pump_live_energy_reads),
     RereadRule("#267", Cadence.ENERGY_INTERVAL, _error_slot_reads),
+    RereadRule("#227 controller", Cadence.ENERGY_INTERVAL, _controller_plain_reads),
+    RereadRule("#227 run data", Cadence.ENERGY_INTERVAL, _heat_pump_run_data_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),
     RereadRule("#205 SW0406", Cadence.EVERY_POLL, _hmux0_sw0406_active_reads),
@@ -378,6 +444,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#259 controller", Cadence.PLACEHOLDER_INTERVAL, _controller_slow_counter_reads),
     RereadRule("#267 modules", Cadence.PLACEHOLDER_INTERVAL, _module_error_slot_reads),
     RereadRule("#256", Cadence.PLACEHOLDER_INTERVAL, _calendar_slot_reads),
+    RereadRule("#256 Timeframes", Cadence.PLACEHOLDER_INTERVAL, _timeframe_program_reads),
 )
 
 
