@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 DATE_FMT = "%d.%m.%Y"
 TIME_FMT = "%H:%M:%S"
@@ -49,9 +50,8 @@ async def async_setup_entry(
     coordinator.register_post_discovery_callback(_ensure_entity)
 
 
-class EbusdQuickVetoEndEntity(CoordinatorEntity[VaillantCoordinator], DateTimeEntity):
+class EbusdQuickVetoEndEntity(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], DateTimeEntity):
     _attr_has_entity_name = True
-    _attr_name = "Quick Veto End"
     _attr_icon = "mdi:calendar-clock"
 
     # Initialize quick veto end entity, disabled by default
@@ -62,6 +62,7 @@ class EbusdQuickVetoEndEntity(CoordinatorEntity[VaillantCoordinator], DateTimeEn
         zone: str,
     ) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("Quick Veto End", "datetime")
         self._attr_unique_id = f"{entry.entry_id}_quick_veto_end"
         self._zone = zone
         self._zn = zone.upper()

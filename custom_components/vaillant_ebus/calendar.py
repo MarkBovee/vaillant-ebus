@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .backend.timer_program import SLOT_COUNT_SUFFIXES, TimeSlot, parse_slot_counts
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 from .timer_access import TimerProgramAccess
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -91,7 +92,7 @@ async def async_setup_entry(
     coordinator.register_post_discovery_callback(_ensure_calendars)
 
 
-class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
+class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], CalendarEntity):
     """Expose a weekly eBUS timer program; the hot water program also accepts new, changed and deleted slots."""
 
     _attr_has_entity_name = True
@@ -109,7 +110,7 @@ class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
         super().__init__(coordinator)
         self._prefix = prefix
         self._circuit = circuit or coordinator.heating_circuit
-        self._attr_name = name
+        self._set_entity_name(name, "calendar")
         self._attr_unique_id = f"{entry.entry_id}_calendar_{prefix.lower()}"
         self._attr_device_info = coordinator.get_device_info(device_circuit or self._circuit)
         # One change at a time: each edit reads a whole day and writes it back.
@@ -157,7 +158,7 @@ class EbusdCalendar(CoordinatorEntity[VaillantCoordinator], CalendarEntity):
             # A slot at or above the controller's count for the day is a leftover of a removed slot (issue #256).
             for slot in range(3 if counts is None else min(3, counts[day.weekday()])):
                 value = self._value(f"{self._prefix}_{weekday}{slot}")
-                event = _parse_slot(day, value, self._attr_name, uid=f"{weekday}:{slot}")
+                event = _parse_slot(day, value, self.name or self.english_name or "", uid=f"{weekday}:{slot}")
                 if event and event.end > start_date and event.start < end_date:
                     events.append(event)
             day += timedelta(days=1)

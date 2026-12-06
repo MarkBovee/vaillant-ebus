@@ -43,6 +43,7 @@ def _sw0406_rule_reads(graph: object, defines: dict[str, str]) -> list[tuple[str
     rule = next(rule for rule in REREAD.REREAD_RULES if rule.issue == "#205 SW0406")
     return rule.nominate(graph, defines)
 
+
 # Intent: on both SW0406 stock captures the four definitions target the HMUX0 circuit, and each id rebuilds exactly the
 #         telegram the reporters sent (the id never holds the length byte).
 # Why: issue #205 - the registers are only proven by those replies; a wrong id or circuit stays unavailable silently.

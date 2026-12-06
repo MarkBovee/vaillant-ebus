@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_AWAY_DURATION, DEFAULT_AWAY_DURATION, DOMAIN
 from .coordinator import VaillantCoordinator, dhw_heating_state, get_register_value
+from .entity_naming import TranslatedNameMixin
 from .temperature_compat import temperature_aliases_for
 
 ZONE = "dhw"
@@ -80,10 +81,11 @@ async def async_setup_entry(
     coordinator.register_post_discovery_callback(_ensure_entity)
 
 
-class EbusdWaterHeater(CoordinatorEntity[VaillantCoordinator], _WaterHeaterTemperatureAliases, WaterHeaterEntity):
+class EbusdWaterHeater(
+    TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], _WaterHeaterTemperatureAliases, WaterHeaterEntity
+):
     _attr_has_entity_name = True
-    _attr_name = "Domestic Hot Water"
-    # Selects the operation mode icons in `icons.json`; the name above still applies.
+    # Selects the operation mode icons in `icons.json`.
     _attr_translation_key = "domestic_hot_water"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = 35
@@ -94,6 +96,7 @@ class EbusdWaterHeater(CoordinatorEntity[VaillantCoordinator], _WaterHeaterTempe
     # Initialize water heater with unique ID and DHW device
     def __init__(self, coordinator: VaillantCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("Domestic Hot Water", "water_heater")
         self._attr_unique_id = f"{entry.entry_id}_water_heater_dhw"
         self._attr_device_info = coordinator.get_device_info(ZONE)
 

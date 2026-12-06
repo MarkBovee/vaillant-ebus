@@ -26,6 +26,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from . import cleanup, repairs
 from .backend.analysis_service import AnalysisResult, AnalysisService
 from .backend.counter_guard import CounterGuard, CounterKey, step_limit
+from .backend.device_names import device_name_ref
 from .backend.discovery_service import HIDDEN_DEVICE_KEYWORDS, DiscoveryService, bus_scan_settled
 from .backend.ebus_service import EBUSD_STATUS_SUFFIXES, BusErrorGuard, EbusService
 from .backend.entity_factory import (
@@ -85,6 +86,10 @@ from .migration import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Whether this Home Assistant translates device names from a `translation_key` (added in 2026.11). Older versions
+# reject the unknown key, so they keep the English name.
+DEVICE_NAME_TRANSLATION_SUPPORTED = "translation_key" in getattr(DeviceInfo, "__annotations__", {})
 
 
 # Whether a registry unique id matches an entity description id, with or without the config-entry prefix Home Assistant
@@ -1870,6 +1875,12 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             manufacturer = "Vaillant"
 
         ebusd_version = self.ebus.version if self.ebus else None
+        # The device name is translated where Home Assistant supports it (2026.11 and newer). The English name stays
+        # in the info: it is the model, the fallback and the base of the entity ids.
+        translation: dict[str, Any] = {}
+        ref = device_name_ref(name) if DEVICE_NAME_TRANSLATION_SUPPORTED else None
+        if ref is not None:
+            translation = {"translation_key": ref[0], "translation_placeholders": ref[1]}
         info = DeviceInfo(
             identifiers={(DOMAIN, circuit)},
             name=name,
@@ -1877,6 +1888,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             model=name,
             sw_version=scan_sw or ebusd_version,
             hw_version=scan_hw,
+            **translation,
         )
         if parent:
             try:

@@ -125,7 +125,7 @@ def test_dhw_heating_sensor_reports_the_compressor_state() -> None:
         coordinator.last_update_success = True
         sensor = EbusdDhwHeatingSensor(coordinator, _entry())
 
-        assert sensor._attr_name == "DHW Heating"
+        assert sensor.english_name == "DHW Heating"
         assert sensor._attr_unique_id == "entry-1_dhw_heating"
         assert sensor.is_on is False
         coordinator.data["ebusd"]["hmu.RunDataStatuscode.value"] = "hwc_compressor_active"

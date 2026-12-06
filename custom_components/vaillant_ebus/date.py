@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 DATE_FMT = "%d.%m.%Y"
 RESET_VALUES = frozenset(("01.01.2015", "01.01.2019"))
@@ -78,7 +79,7 @@ async def async_setup_entry(
     coordinator.register_post_discovery_callback(ensure_date_entities)
 
 
-class EbusdHolidayEntity(CoordinatorEntity[VaillantCoordinator], DateEntity):
+class EbusdHolidayEntity(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], DateEntity):
     _attr_has_entity_name = True
 
     # Initialize a date-only holiday entity with its register and logical device.
@@ -93,7 +94,7 @@ class EbusdHolidayEntity(CoordinatorEntity[VaillantCoordinator], DateEntity):
     ) -> None:
         super().__init__(coordinator)
         self._register = register
-        self._attr_name = name
+        self._set_entity_name(name, "date")
         self._attr_icon = icon
         self._attr_unique_id = f"{entry.entry_id}_{register.lower()}"
         device_circuit = "dhw" if zone == "dhw" else zone
@@ -120,7 +121,7 @@ class EbusdHolidayEntity(CoordinatorEntity[VaillantCoordinator], DateEntity):
             await self.coordinator.async_write_register(circuit, self._register, value.strftime(DATE_FMT))
 
 
-class EbusdManualCoolingEntity(CoordinatorEntity[VaillantCoordinator], DateEntity):
+class EbusdManualCoolingEntity(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], DateEntity):
     """Manual cooling start/end date (myVaillant 'cool until [date]')."""
 
     _attr_has_entity_name = True
@@ -137,7 +138,7 @@ class EbusdManualCoolingEntity(CoordinatorEntity[VaillantCoordinator], DateEntit
     ) -> None:
         super().__init__(coordinator)
         self._register = register
-        self._attr_name = name
+        self._set_entity_name(name, "date")
         self._attr_icon = icon
         self._attr_unique_id = f"{entry.entry_id}_{register.lower()}"
         self._attr_device_info = coordinator.get_device_info(coordinator.heating_circuit or "dhw")
