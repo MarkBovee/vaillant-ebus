@@ -1022,11 +1022,13 @@ CONTROLLER_REGISTERS: dict[str, RegisterMeta] = {
         entity_category="diagnostic",
         fallback_read=False,
     ),
-    # The unit of the controller yield counter is not proven for this circuit (ctlv3 shows kWh), so no unit is claimed.
+    # Owner decision (2026-12-06): the controller yield counter is shown in kWh, like ctlv3.YieldTotal.
     "ctlv2.YieldTotal": RegisterMeta(
         friendly_name="Yield Total",
+        device_class="energy",
+        unit="kWh",
+        state_class="total_increasing",
         icon="mdi:counter",
-        entity_category="diagnostic",
         fallback_read=False,
     ),
     "ctlv2.FrostOverRideTime": RegisterMeta(
