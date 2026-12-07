@@ -12,6 +12,10 @@
 
 ### Fixed
 
+- **Parent device link on Home Assistant 2026.3 to 2026.7.** The child devices of a heat pump system were linked with an API that only exists from 2026.8. The link now works on the Home Assistant versions the integration declares.
+- **Maximum residual head on SW0308.** D.231 reports up to 1100 mbar on a flexoTHERM SW0308, but the plausible range stopped at 900, so the value read unavailable. The range now goes up to 1100; values above it are still rejected (issue #272).
+- **Fan 1 Starts on a flexoTHERM SW0308.** A flexoTHERM has no fan, and its answer decoded to values that match no reading. The entity is no longer created on that firmware (issue #272).
+
 - **Frozen values and empty calendars on CTLV2 and HMU00 systems.** ebusd defines these messages as plain `r` and never polls them, so the values stayed at their first read and the time programs were never read. Controller temperatures, settings and states, and heat pump run data are now re-read on the 5-minute energy interval. Time programs are read on the 15-minute interval, limited to the slots in use. Thanks @majestixx (PR #275).
 
 ## 1.17.0 - 2026-12-01
