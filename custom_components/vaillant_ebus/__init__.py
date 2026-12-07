@@ -17,6 +17,7 @@ from .const import DOMAIN, PLATFORMS
 from .coordinator import VaillantCoordinator
 from .dump_service import async_export_discovery_dump
 from .migration import remove_legacy_datetime_date_entities
+from .statistics_unit import async_relabel_unit_counters
 from .time_program_service import PROGRAM_PATTERN, async_read_time_program, async_write_time_program
 
 _LOGGER = logging.getLogger(__name__)
@@ -280,6 +281,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.disable_no_data_entities()
+    # Runs in the background: a slow recorder must not delay the entry setup.
+    hass.async_create_task(async_relabel_unit_counters(hass, entry.entry_id))
 
     # Reload the entry when data/options change so connection and behavior
     # settings apply without restarting Home Assistant.

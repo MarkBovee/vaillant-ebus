@@ -86,3 +86,16 @@ def disable_legacy_room_temp_switch_sensor_aliases(
             and registry_entry.disabled_by != "user"
         ):
             registry.async_update_entity(registry_entry.entity_id, disabled_by="integration")
+
+
+# Counters whose long-term statistics were recorded before the integration gave them a unit. Each row is
+# (circuit, register, unit, unit class). Only the stored unit is relabelled; the recorded values stay as they are.
+UNIT_RELABELED_COUNTERS: tuple[tuple[str, str, str, str], ...] = (("ctlv2", "YieldTotal", "kWh", "energy"),)
+
+
+# Decide whether a recorder metadata row still has no unit, so the stored unit must be relabelled.
+# Only rows written by the recorder qualify; another source or a row that already has a unit stays untouched.
+def statistics_needs_unit_relabel(metadata: dict[str, Any] | None) -> bool:
+    if metadata is None:
+        return False
+    return metadata.get("source") == "recorder" and metadata.get("unit_of_measurement") in (None, "")

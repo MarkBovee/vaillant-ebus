@@ -431,6 +431,14 @@ def _register_homeassistant_packages() -> None:
     repairs_pkg.ConfirmRepairFlow = object
     repairs_pkg.RepairsFlow = object
     sys.modules["homeassistant.components.repairs"] = repairs_pkg
+    # Recorder stubs: the statistics relabel imports these names at load time; tests replace the functions they call.
+    recorder_pkg = _stub_module("homeassistant.components.recorder")
+    recorder_pkg.get_instance = MagicMock()
+    recorder_statistics = _stub_module("homeassistant.components.recorder.statistics")
+    recorder_statistics.get_metadata = MagicMock()
+    recorder_statistics.async_update_statistics_metadata = MagicMock()
+    sys.modules["homeassistant.components.recorder"] = recorder_pkg
+    sys.modules["homeassistant.components.recorder.statistics"] = recorder_statistics
     sys.modules.setdefault("voluptuous", MagicMock())
 
 
@@ -599,6 +607,7 @@ def _load_sensor(root: MagicMock) -> None:
     sys.modules["homeassistant.helpers.restore_state"] = restore
     root.helpers.update_coordinator.CoordinatorEntity = _MockSensorCoordinatorEntity
     _exec_source("vaillant_ebus.sensor", COMPONENT_PATH / "sensor.py")
+    _exec_source("vaillant_ebus.statistics_unit", COMPONENT_PATH / "statistics_unit.py")
 
 
 # Intent: execute the remaining component modules once: dump service, migration, and the integration init.
