@@ -5819,6 +5819,12 @@ async def test_ebus_settable() -> None:
         assert c.ebus is None
 
 
+# Intent: return the device registry module that the coordinator uses, so a test can patch its lookup.
+# Why: tests must replace the registry calls on the module the coordinator actually imported.
+def device_registry_module() -> types.ModuleType:
+    return sys.modules["homeassistant.helpers.device_registry"]
+
+
 # Intent: child device info resolves via_device_id from the device registry for a parented circuit.
 # Why: protects HA device hierarchy linking child circuits to their parent device.
 async def test_get_device_info_with_parent() -> None:
@@ -5829,9 +5835,11 @@ async def test_get_device_info_with_parent() -> None:
         c.ebus = MagicMock()
         c.ebus.version = "23.2"
 
-        device_registry = sys.modules["homeassistant.helpers.device_registry"]
-        device_registry.async_get_device_id_by_identifier = MagicMock(return_value="parent-device-id")
-        info = c.get_device_info("ctlv2")
+        registry = MagicMock()
+        parent = SimpleNamespace(id="parent-device-id", config_entries={c._entry.entry_id})
+        registry.async_get_device.return_value = parent
+        with patch.object(device_registry_module(), "async_get", return_value=registry):
+            info = c.get_device_info("ctlv2")
         assert info.get("via_device_id") == "parent-device-id"
         assert "via_device" not in info
 
@@ -5856,10 +5864,27 @@ async def test_get_device_info_omits_parent_when_registry_lookup_fails() -> None
         c._graph = _make_graph()
         c.ebus = MagicMock()
         c.ebus.version = "23.2"
-        device_registry = sys.modules["homeassistant.helpers.device_registry"]
-        device_registry.async_get_device_id_by_identifier = MagicMock(side_effect=ValueError)
+        registry = MagicMock()
+        registry.async_get_device.return_value = None
+        with patch.object(device_registry_module(), "async_get", return_value=registry):
+            info = c.get_device_info("ctlv2")
 
-        info = c.get_device_info("ctlv2")
+        assert "via_device_id" not in info
+
+
+# Intent: a parent device that belongs to another config entry is not linked to this entry's child.
+# Why: with two ebusd entries, the same circuit name must not link a child to the other system's parent.
+async def test_get_device_info_ignores_parent_of_another_entry() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        c = VaillantCoordinator(_hass(tmpdir), _entry())
+        c._graph = _make_graph()
+        c.ebus = MagicMock()
+        c.ebus.version = "23.2"
+        registry = MagicMock()
+        other = SimpleNamespace(id="other-entry-device", config_entries={"other-entry"})
+        registry.async_get_device.return_value = other
+        with patch.object(device_registry_module(), "async_get", return_value=registry):
+            info = c.get_device_info("ctlv2")
 
         assert "via_device_id" not in info
 

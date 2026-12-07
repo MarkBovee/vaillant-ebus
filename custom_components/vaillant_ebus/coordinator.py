@@ -1891,15 +1891,22 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             **translation,
         )
         if parent:
-            try:
-                info["via_device_id"] = device_registry.async_get_device_id_by_identifier(
-                    self.hass,
-                    (DOMAIN, parent),
-                    config_entry_id=self._entry.entry_id,
-                )
-            except ValueError:
+            parent_device_id = self._parent_device_id(parent)
+            if parent_device_id is not None:
+                info["via_device_id"] = parent_device_id
+            else:
                 _LOGGER.debug("Parent device %s is not registered yet", parent)
         return info
+
+    # Find the parent device that belongs to this config entry.
+    # Why: async_get_device_id_by_identifier only exists from Home Assistant 2026.8, but the integration
+    # declares 2026.3. async_get_device works on both, and the config entry check keeps the old lookup scope.
+    def _parent_device_id(self, parent: str) -> str | None:
+        registry = device_registry.async_get(self.hass)
+        parent_device = registry.async_get_device(identifiers={(DOMAIN, parent)})
+        if parent_device is None or self._entry.entry_id not in parent_device.config_entries:
+            return None
+        return parent_device.id
 
     # Select a unique discovered owner for a logical register map entry.
     def _fallback_candidate(self, logical_circuit: str, name: str) -> str | None:
