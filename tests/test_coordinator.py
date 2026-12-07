@@ -3569,6 +3569,13 @@ async def test_hmux0_scan_bootstrap_ignores_generic_hmu_alias_definitions() -> N
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
 
 
+# Intent: a D.231 maximum residual head of 1100 mbar, the maximum the SW0308 reports, is kept; a value above it is not.
+# Why: issue #272 - the range stopped at 900, so the real value read unavailable. The rejection cases keep it a filter.
+@pytest.mark.parametrize(("raw", "expected"), [("1100", "1100"), ("900", "900"), ("1101", None), ("199", None)])
+def test_issue272_max_residual_head_keeps_values_up_to_1100(raw: str, expected: str | None) -> None:
+    assert _usable_register_value("hmu.MaxResidualHead", raw) == expected
+
+
 # Intent: _usable_register_value rejects implausible HMUX0 return temperatures.
 # Why: stops absurd decode results from becoming sensor state.
 @pytest.mark.parametrize("raw", ("1082.88", "-423.75"))

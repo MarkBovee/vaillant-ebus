@@ -124,7 +124,8 @@ HEAT_PUMP_SETTING_RANGES: dict[str, tuple[float, float]] = {
     "compressorstartcooling": (30, 120),
     "compressorhysteresisheat": (3, 15),
     "compressorhysteresiscool": (3, 15),
-    "maxresidualhead": (200, 900),
+    # SW0308 reports 1100 mbar as its maximum (issue #272), so the upper limit is the device's own.
+    "maxresidualhead": (200, 1100),
     "brinefrostprotection": (-14, 5),
 }
 
