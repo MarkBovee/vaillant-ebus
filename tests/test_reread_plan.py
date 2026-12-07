@@ -96,7 +96,8 @@ def test_dhw_storage_temperature_passive_definition_is_not_read() -> None:
     planner = load_backend("fallback_planner")
     passive = {"x": "u,ctlv2,HwcStorageTemp,x,f1,15,B524,020001000500,value,,EXP"}
 
-    # Plan the energy poll with the given runtime definitions.
+    # Intent: plan the energy poll with the given runtime definitions.
+    # Why: the assertions compare the planned reads with and without a definition.
     def plan(definitions: dict[str, str]) -> list[tuple[str, str]]:
         return planner.plan_fallback_reads(
             graph, set(graph.raw_registers), definitions, lambda circuit: "ctlv2", {}, include_energy=True

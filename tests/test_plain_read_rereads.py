@@ -39,14 +39,16 @@ LINES = [
 async def test_ctlv2_storage_temperature_follows_the_controller() -> None:
     cache = {"HwcStorageTemp": "45.5"}
 
-    # ebusd: a read from the bus replaces the cached value that the next `find` lists.
+    # Intent: model a bus read that replaces the cached value the next `find` lists.
+    # Why: the re-read must be shown to change what the integration sees afterwards.
     async def read_register(circuit: str, name: str, *args: object, **kwargs: object) -> str | None:
         if (circuit, name) != ("ctlv2", "HwcStorageTemp"):
             return None
         cache[name] = "52"
         return cache[name]
 
-    # ebusd: `find` lists the cached value only.
+    # Intent: model `find` listing the cached value only.
+    # Why: a plain `r` register is only refreshed by an explicit read.
     async def find_registers() -> list[str]:
         return [*LINES[:-1], f"ctlv2 HwcStorageTemp = {cache['HwcStorageTemp']}"]
 
@@ -93,7 +95,8 @@ STALE = {
 }
 
 
-# The planner's reads for the given `find` lines, with every metadata circuit resolved to itself.
+# Intent: return the planner's reads for the given `find` lines.
+# Why: the tests compare planned reads without a live graph or circuit aliases.
 def _planned(lines: list[str], **kwargs: bool) -> set[tuple[str, str]]:
     graph = tc.DISCOVERY.DiscoveryService.build_device_graph(lines)
     keys = set(graph.raw_registers) | set(graph.placeholder_registers)
@@ -150,7 +153,8 @@ async def test_dhw_program_calendar_shows_the_controller_slots() -> None:
     answers = {f"HwcTimer_{day}0": "10:00;17:00;45.0" for day in TIMER_WEEKDAYS}
     answers["HwcTimer_Timeframes"] = "1;1;1;1;1;1;1"
 
-    # ebusd: only the time program messages answer a read.
+    # Intent: let only the time program messages answer a read.
+    # Why: the test must prove the time programs are read, not just the other registers.
     async def read_register(circuit: str, name: str, *args: object, **kwargs: object) -> str | None:
         return answers.get(name)
 

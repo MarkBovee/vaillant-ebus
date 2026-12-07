@@ -24,7 +24,8 @@ FILES = ("strings.json", "translations/en.json", "translations/de.json")
 GENERATOR_PATH = Path(__file__).parents[1] / "tools" / "entity_translations.py"
 
 
-# Load the generator tool as a module, the same way the audit tool tests load their tools.
+# Intent: load the translation generator tool as a module for the name tests.
+# Why: the tool lives outside the package, so it is loaded by path, like the audit tool tests do.
 def _generator():
     spec = importlib.util.spec_from_file_location("entity_translations_tool", GENERATOR_PATH)
     assert spec is not None and spec.loader is not None
@@ -33,7 +34,8 @@ def _generator():
     return module
 
 
-# Build a real sensor entity whose register metadata carries the given English name.
+# Intent: build a real sensor entity whose register metadata carries the given English name.
+# Why: the naming path must run on a real entity, not on a stub that skips it.
 def _sensor(name: str):
     description = _desc()
     description.meta.friendly_name = name
@@ -180,7 +182,8 @@ def test_new_entity_id_uses_english_names() -> None:
     class Base:
         entity_id = None
 
-        # Stand-in for the Home Assistant hook that runs when the platform adds the entity.
+        # Intent: stand in for the Home Assistant hook that runs when the platform adds the entity.
+        # Why: the entity id must be set without a running Home Assistant platform.
         def add_to_platform_start(self, hass, platform, parallel_updates) -> None:
             return None
 
