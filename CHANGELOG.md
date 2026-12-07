@@ -12,7 +12,7 @@
 
 ### Fixed
 
-- **Parent device link on Home Assistant 2026.3 to 2026.7.** The child devices of a heat pump system were linked with an API that only exists from 2026.8. The link now works on the Home Assistant versions the integration declares.
+- **Parent device link on older Home Assistant versions.** The child devices of a heat pump system were linked with a Home Assistant function that may be missing on the versions the integration declares (2026.3). The link now uses a function available on those versions too.
 - **Maximum residual head on SW0308.** D.231 reports up to 1100 mbar on a flexoTHERM SW0308, but the plausible range stopped at 900, so the value read unavailable. The range now goes up to 1100; values above it are still rejected (issue #272).
 - **Fan 1 Starts on a flexoTHERM SW0308.** A flexoTHERM has no fan, and its answer decoded to values that match no reading. The entity is no longer created on that firmware (issue #272).
 
