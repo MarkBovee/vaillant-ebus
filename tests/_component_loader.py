@@ -27,6 +27,10 @@ BACKEND_PATH = COMPONENT_PATH / "backend"
 BACKEND_MODULES = (
     "models",
     "redaction",
+    "entity_name_keys",
+    "device_name_keys",
+    "device_names",
+    "entity_names",
     "mapping",
     "grab_parser",
     "ebus_service",
@@ -496,6 +500,7 @@ def _load_backend() -> None:
 # Why: the coordinator imports all three when it loads and is the base for every platform test.
 def _load_coordinator() -> None:
     _exec_source("vaillant_ebus.cleanup", COMPONENT_PATH / "cleanup.py")
+    _exec_source("vaillant_ebus.entity_naming", COMPONENT_PATH / "entity_naming.py")
     _exec_source("vaillant_ebus.coordinator", COMPONENT_PATH / "coordinator.py")
 
 

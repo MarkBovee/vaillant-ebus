@@ -624,7 +624,7 @@ async def test_single_zone_setup_keeps_z1_identity() -> None:
         assert len(added) == 2
         assert added[0]._attr_unique_id == "entry-1_climate_z1"
         assert added[1]._attr_unique_id == "entry-1_climate_flow_temp_range"
-        assert added[0]._attr_name == "Home"
+        assert added[0].english_name == "Home"
 
 
 # Intent: ghost zones (mapping "none", no live core data) get no climate entity.
@@ -916,8 +916,8 @@ async def test_available_tracks_coordinator() -> None:
 async def test_extra_zone_entity_names_do_not_repeat_the_device_name() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         coordinator = _coordinator(tmpdir, _graph_two_zone(full_parity=True))
-        assert EbusdClimate(coordinator, _entry(), "z2", "ctlv2")._attr_name == "Climate"
-        assert EbusdClimate(coordinator, _entry(), "z1", "ctlv2")._attr_name == "Home"
+        assert EbusdClimate(coordinator, _entry(), "z2", "ctlv2").english_name == "Climate"
+        assert EbusdClimate(coordinator, _entry(), "z1", "ctlv2").english_name == "Home"
 
 
 # Intent: the flow temperature range entity of an extra zone drops the repeated "Zone N" suffix too.
@@ -925,7 +925,7 @@ async def test_extra_zone_entity_names_do_not_repeat_the_device_name() -> None:
 async def test_extra_zone_flow_range_name_does_not_repeat_the_device_name() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         coordinator = _coordinator(tmpdir, _graph_two_zone(full_parity=True))
-        assert CLIMATE.EbusdFlowTempRange(coordinator, _entry(), "z2", "ctlv2")._attr_name == "Flow Temperature Range"
+        assert CLIMATE.EbusdFlowTempRange(coordinator, _entry(), "z2", "ctlv2").english_name == "Flow Temperature Range"
 
 
 # Build the two-zone graph with the off/auto/manual layout of issue #207: Z1 has ManualTemp and TempDesired, but no

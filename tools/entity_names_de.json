@@ -1,0 +1,2342 @@
+{
+ "4-Port Valve Runtime": {
+  "de": "4-Wege-Ventil Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "4-Port Valve Switches": {
+  "de": "4-Wege-Ventil Schaltungen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Active Heating Stages": {
+  "de": "Aktive Heizstufen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Adapt Heat Curve": {
+  "de": "Adaptive Heizkurve",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Air Inlet Temperature": {
+  "de": "Lufteintrittstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Auto Off Mode (HC{circuit})": {
+  "de": "Auto-Aus-Modus (HK{circuit})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Average Outside Temperature": {
+  "de": "Mittlere Außentemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Away Mode": {
+  "de": "Abwesenheitsmodus",
+  "platforms": [
+   "switch"
+  ]
+ },
+ "Backup Heater Active": {
+  "de": "Zusatzheizgerät aktiv",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Backup Heater DHW Heat Total": {
+  "de": "Zusatzheizgerät Warmwasser Wärme gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater DHW Stats": {
+  "de": "Zusatzheizgerät Warmwasser Statistik",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Runtime (DHW)": {
+  "de": "Zusatzheizgerät Laufzeit (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Starts (DHW)": {
+  "de": "Zusatzheizgerät Starts (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Bank Holiday End": {
+  "de": "Feiertag Ende",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Bank Holiday Start": {
+  "de": "Feiertag Beginn",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Bivalence Point": {
+  "de": "Bivalenzpunkt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Brine Frost Protection": {
+  "de": "Frostschutz Sole",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Circuit Flow": {
+  "de": "Durchfluss Gebäudekreis",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Circuit Pump Speed": {
+  "de": "Pumpendrehzahl Gebäudekreis",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Circulation Pump Speed": {
+  "de": "Umwälzpumpe Gebäudekreis Drehzahl",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Pump Hours (total)": {
+  "de": "Gebäudepumpe Betriebsstunden (gesamt)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Pump Runtime": {
+  "de": "Gebäudepumpe Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Pump Starts": {
+  "de": "Gebäudepumpe Starts",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Building Pump Starts (total)": {
+  "de": "Gebäudepumpe Starts (gesamt)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Bypass Position": {
+  "de": "Bypass-Stellung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "COP Cooling": {
+  "de": "COP Kühlen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "COP Cooling Month": {
+  "de": "COP Kühlen Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "COP DHW": {
+  "de": "COP Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "COP DHW Month": {
+  "de": "COP Warmwasser Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "COP Heating": {
+  "de": "COP Heizen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "COP Heating Month": {
+  "de": "COP Heizen Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Calculated Flow Temperature (HC{circuit})": {
+  "de": "Berechnete Vorlauftemperatur (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Circuit Type (HC{circuit})": {
+  "de": "Kreisart (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Circulation Program": {
+  "de": "Wochenplaner Zirkulation",
+  "platforms": [
+   "calendar"
+  ]
+ },
+ "Circulation Pump": {
+  "de": "Zirkulationspumpe",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Climate": {
+  "de": "Klima",
+  "platforms": [
+   "climate"
+  ]
+ },
+ "Comfort Protection Error": {
+  "de": "Fehler Komfortschutz",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Compressor Block Time": {
+  "de": "Kompressor Sperrzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor DHW": {
+  "de": "Kompressor Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor DHW Stats": {
+  "de": "Kompressor Warmwasser Statistik",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor HC": {
+  "de": "Kompressor Heizen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor HC Stats": {
+  "de": "Kompressor Heizen Statistik",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Hours (total)": {
+  "de": "Kompressor Betriebsstunden (gesamt)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Hysteresis Cooling (D.363)": {
+  "de": "Kompressor Hysterese Kühlen (D.363)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Hysteresis Heating (D.267)": {
+  "de": "Kompressor Hysterese Heizen (D.267)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Inlet Temperature": {
+  "de": "Kompressor Eintrittstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Outlet Temperature": {
+  "de": "Kompressor Austrittstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Power": {
+  "de": "Kompressorleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Runtime": {
+  "de": "Kompressor Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Runtime (DHW)": {
+  "de": "Kompressor Laufzeit (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Runtime (HC)": {
+  "de": "Kompressor Laufzeit (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Speed": {
+  "de": "Kompressordrehzahl",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Start Cooling (D.233)": {
+  "de": "Kompressor Start Kühlen (D.233)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Start Heating (D.230)": {
+  "de": "Kompressor Start Heizen (D.230)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Starts": {
+  "de": "Kompressor Starts",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Starts (DHW)": {
+  "de": "Kompressor Starts (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Starts (HC)": {
+  "de": "Kompressor Starts (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Status": {
+  "de": "Kompressorstatus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Compressor Utilisation": {
+  "de": "Kompressorauslastung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Condenser Liquid Outlet Temperature": {
+  "de": "Kondensator Flüssigkeitsaustrittstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Condenser Outlet Temperature": {
+  "de": "Kondensator Austrittstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Continuous Heating": {
+  "de": "Dauerheizbetrieb",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Controller Time": {
+  "de": "Reglerzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Active": {
+  "de": "Kühlen aktiv",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Cooling Electricity Today": {
+  "de": "Strom Kühlen heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Electricity Total": {
+  "de": "Strom Kühlen gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Enabled (HC{circuit})": {
+  "de": "Kühlen möglich (HK{circuit})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Cooling Energy Month": {
+  "de": "Energie Kühlen Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Energy Today": {
+  "de": "Energie Kühlen heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Energy Total": {
+  "de": "Energie Kühlen gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Operation Mode (Z{zone})": {
+  "de": "Modus Kühlen (Z{zone})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Cooling Program": {
+  "de": "Wochenplaner Kühlen",
+  "platforms": [
+   "calendar"
+  ]
+ },
+ "Cooling Program {zone}": {
+  "de": "Wochenplaner Kühlen {zone}",
+  "platforms": [
+   "calendar"
+  ]
+ },
+ "Cooling Runtime": {
+  "de": "Laufzeit Kühlen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cooling Starts": {
+  "de": "Starts Kühlen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Current Temperature": {
+  "de": "Aktuelle Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Current Temperature 2": {
+  "de": "Aktuelle Temperatur 2",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Cylinder Charge Hysteresis": {
+  "de": "Hysterese Speicherladung",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Cylinder Charge Offset": {
+  "de": "Offset Speicherladung",
+  "platforms": [
+   "number"
+  ]
+ },
+ "DHW Active": {
+  "de": "Warmwasser aktiv",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Away Mode": {
+  "de": "Warmwasser Abwesenheitsmodus",
+  "platforms": [
+   "switch"
+  ]
+ },
+ "DHW Bank Holiday End": {
+  "de": "Warmwasser Feiertag Ende",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Bank Holiday Start": {
+  "de": "Warmwasser Feiertag Beginn",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Boost": {
+  "de": "Warmwasser schnell",
+  "platforms": [
+   "switch"
+  ]
+ },
+ "DHW Eco Mode": {
+  "de": "Warmwasser Eco-Modus",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Electricity Today": {
+  "de": "Strom Warmwasser heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Electricity Total": {
+  "de": "Strom Warmwasser gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Environmental Energy Month": {
+  "de": "Umweltenergie Warmwasser Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Environmental Energy Today": {
+  "de": "Umweltenergie Warmwasser heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Environmental Energy Total": {
+  "de": "Umweltenergie Warmwasser gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Flow Temperature": {
+  "de": "Vorlauftemperatur Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Heating": {
+  "de": "Warmwasserbereitung",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Holiday End": {
+  "de": "Warmwasser Abwesenheit Ende",
+  "platforms": [
+   "date",
+   "sensor"
+  ]
+ },
+ "DHW Holiday Start": {
+  "de": "Warmwasser Abwesenheit Beginn",
+  "platforms": [
+   "date",
+   "sensor"
+  ]
+ },
+ "DHW Lock Time": {
+  "de": "Sperrzeit Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Operation Mode": {
+  "de": "Modus Warmwasser",
+  "platforms": [
+   "select"
+  ]
+ },
+ "DHW Parallel Loading": {
+  "de": "Parallele Speicherladung",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Runtime": {
+  "de": "Laufzeit Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW SF Mode": {
+  "de": "Warmwasser SF-Modus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Special Function": {
+  "de": "Warmwasser Sonderfunktion",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Status": {
+  "de": "Warmwasser Status",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Storage Temp (Bottom)": {
+  "de": "Warmwasserspeicher Temperatur (unten)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Storage Temp (Top)": {
+  "de": "Warmwasserspeicher Temperatur (oben)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Storage Temperature": {
+  "de": "Warmwasserspeicher Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "DHW Switch": {
+  "de": "Warmwasser Schalter",
+  "platforms": [
+   "switch"
+  ]
+ },
+ "DHW Tank Present": {
+  "de": "Warmwasserspeicher vorhanden",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Target Temperature": {
+  "de": "Warmwasser Wunschtemperatur",
+  "platforms": [
+   "number"
+  ]
+ },
+ "DHW Temperature (test)": {
+  "de": "Warmwassertemperatur (Test)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Date": {
+  "de": "Datum",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Date/Time": {
+  "de": "Datum/Uhrzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Date/Time (alt)": {
+  "de": "Datum/Uhrzeit (alternativ)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Date/Time State": {
+  "de": "Datum/Uhrzeit Status",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Day Temperature (Z{zone})": {
+  "de": "Wunschtemperatur Tag (Z{zone})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Defrost Active": {
+  "de": "Enteisung aktiv",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Defrost Runtime": {
+  "de": "Enteisung Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Defrost Starts": {
+  "de": "Enteisung Starts",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Desired Flow Temperature": {
+  "de": "Vorlaufsolltemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Desired Flow Temperature (HC{circuit})": {
+  "de": "Vorlaufsolltemperatur (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Dew Point Monitoring (HC{circuit})": {
+  "de": "Taupunktüberwachung (HK{circuit})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Dew Point Offset (HC{circuit})": {
+  "de": "Offset Taupunkt (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Dew Point Temperature (HC{circuit})": {
+  "de": "Taupunkttemperatur (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Discharge Air Temperature": {
+  "de": "Ausblaslufttemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Discharge Air Temperature Sensor Status": {
+  "de": "Ausblaslufttemperatur Sensorstatus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Display Compressor Power": {
+  "de": "Anzeige Kompressorleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Display Environmental Yield Today": {
+  "de": "Anzeige Umweltertrag heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Display Status": {
+  "de": "Anzeige Status",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Display Status Backup Heater Bit 0": {
+  "de": "Anzeige Status Zusatzheizgerät Bit 0",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Bit 2": {
+  "de": "Anzeige Status Zusatzheizgerät Bit 2",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Bit 6": {
+  "de": "Anzeige Status Zusatzheizgerät Bit 6",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Cooling": {
+  "de": "Anzeige Status Zusatzheizgerät Kühlen",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Error": {
+  "de": "Anzeige Status Zusatzheizgerät Fehler",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Heating": {
+  "de": "Anzeige Status Zusatzheizgerät Heizen",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Pressure Loss": {
+  "de": "Anzeige Status Zusatzheizgerät Druckverlust",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Backup Heater Warm Water": {
+  "de": "Anzeige Status Zusatzheizgerät Warmwasser",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Display Bit 1": {
+  "de": "Anzeige Status Anzeige Bit 1",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Display Bit 3": {
+  "de": "Anzeige Status Anzeige Bit 3",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Display Bit 4": {
+  "de": "Anzeige Status Anzeige Bit 4",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Display Bit 7": {
+  "de": "Anzeige Status Anzeige Bit 7",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Main Heater Bit 0": {
+  "de": "Anzeige Status Hauptheizgerät Bit 0",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Main Heater Bit 2": {
+  "de": "Anzeige Status Hauptheizgerät Bit 2",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display Status Main Heater Bit 6": {
+  "de": "Anzeige Status Hauptheizgerät Bit 6",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Display System Pressure": {
+  "de": "Anzeige Systemdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Displayed Outside Temp": {
+  "de": "Angezeigte Außentemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Domestic Hot Water": {
+  "de": "Warmwasser",
+  "platforms": [
+   "water_heater"
+  ]
+ },
+ "Domestic Hot Water Program": {
+  "de": "Wochenplaner Warmwasser",
+  "platforms": [
+   "calendar"
+  ]
+ },
+ "EEV Outlet Temperature": {
+  "de": "EEV Austrittstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "EEV Position": {
+  "de": "EEV Position",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "EEV Steps (total)": {
+  "de": "EEV Schritte (gesamt)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electric Energy": {
+  "de": "Elektrische Energie",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electric Energy (DHW)": {
+  "de": "Elektrische Energie (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electric Energy (Heating)": {
+  "de": "Elektrische Energie (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electric Energy Cooling": {
+  "de": "Elektrische Energie Kühlen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electric Power Consumption": {
+  "de": "Elektrische Leistungsaufnahme",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption": {
+  "de": "Stromverbrauch",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption (DHW)": {
+  "de": "Stromverbrauch (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption (Heating)": {
+  "de": "Stromverbrauch (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption DHW (Last Month)": {
+  "de": "Stromverbrauch Warmwasser (Letzter Monat)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption DHW (This Month)": {
+  "de": "Stromverbrauch Warmwasser (Aktueller Monat)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption Heating (Last Month)": {
+  "de": "Stromverbrauch Heizen (Letzter Monat)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Energy Consumption Heating (This Month)": {
+  "de": "Stromverbrauch Heizen (Aktueller Monat)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Electrical Power Consumption": {
+  "de": "Elektrische Leistungsaufnahme",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Emergency Flow Temperature": {
+  "de": "Vorlauftemperatur Notbetrieb",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Energy Integral": {
+  "de": "Energieintegral",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Energy Manager State": {
+  "de": "Zustand Energiemanager",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Energy": {
+  "de": "Umweltenergie",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Energy (DHW)": {
+  "de": "Umweltenergie (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Energy (Heating)": {
+  "de": "Umweltenergie (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Energy Cooling": {
+  "de": "Umweltenergie Kühlen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Error": {
+  "de": "Fehler",
+  "platforms": [
+   "sensor"
+  ],
+  "states": {
+   "none": "keine"
+  }
+ },
+ "Error History": {
+  "de": "Fehlerhistorie",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Evaporation Temperature": {
+  "de": "Verdampfungstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Excess Temp (HC{circuit})": {
+  "de": "Übertemperatur (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Exhaust Air Humidity": {
+  "de": "Abluftfeuchte",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Exhaust Air Temperature": {
+  "de": "Ablufttemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Exhaust Air Temperature Sensor Status": {
+  "de": "Ablufttemperatur Sensorstatus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan 1 Runtime": {
+  "de": "Lüfter 1 Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan 1 Speed": {
+  "de": "Lüfter 1 Drehzahl",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan 1 Starts": {
+  "de": "Lüfter 1 Starts",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan 2 Runtime": {
+  "de": "Lüfter 2 Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan 2 Speed": {
+  "de": "Lüfter 2 Drehzahl",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan 2 Starts": {
+  "de": "Lüfter 2 Starts",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fan Hours": {
+  "de": "Lüfter Betriebsstunden",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Pressure": {
+  "de": "Vorlaufdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature": {
+  "de": "Vorlauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature (HC{circuit})": {
+  "de": "Vorlauftemperatur (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature (Status message)": {
+  "de": "Vorlauftemperatur (Statusmeldung)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature (alt)": {
+  "de": "Vorlauftemperatur (alternativ)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature (precise)": {
+  "de": "Vorlauftemperatur (genau)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature After Backup Heater (assumed)": {
+  "de": "Vorlauftemperatur nach Zusatzheizgerät (vermutet)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature Desired": {
+  "de": "Vorlaufsolltemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Flow Temperature Range": {
+  "de": "Vorlauftemperaturbereich",
+  "platforms": [
+   "climate"
+  ]
+ },
+ "Flow Temperature Target (HC{circuit})": {
+  "de": "Vorlaufsolltemperatur Ziel (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Frost Override Time": {
+  "de": "Frostschutz Übersteuerungszeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption": {
+  "de": "Brennstoffverbrauch",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption DHW": {
+  "de": "Brennstoffverbrauch Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption DHW Last Month": {
+  "de": "Brennstoffverbrauch Warmwasser Letzter Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption DHW This Month": {
+  "de": "Brennstoffverbrauch Warmwasser Aktueller Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption Heating": {
+  "de": "Brennstoffverbrauch Heizen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption Heating Last Month": {
+  "de": "Brennstoffverbrauch Heizen Letzter Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Consumption Heating This Month": {
+  "de": "Brennstoffverbrauch Heizen Aktueller Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Energy": {
+  "de": "Brennstoffenergie",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Energy (DHW)": {
+  "de": "Brennstoffenergie (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Fuel Energy (Heating)": {
+  "de": "Brennstoffenergie (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "HMU Runtime": {
+  "de": "HMU Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heat Curve (HC{circuit})": {
+  "de": "Heizkurve (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Heat Curve Adaption (HC{circuit})": {
+  "de": "Adaptive Heizkurve (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heat Output": {
+  "de": "Heizleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heat Pump Status Code": {
+  "de": "Statuscode Wärmepumpe",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Active": {
+  "de": "Heizen aktiv",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Heating Electricity Today": {
+  "de": "Strom Heizen heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Electricity Total": {
+  "de": "Strom Heizen gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Element Stage 1": {
+  "de": "Heizstab Stufe 1",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Heating Element Stage 3": {
+  "de": "Heizstab Stufe 3",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Heating Energy Stage 1 (raw counter)": {
+  "de": "Energie Heizen Stufe 1 (Rohzähler)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Environmental Energy Month": {
+  "de": "Umweltenergie Heizen Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Environmental Energy Today": {
+  "de": "Umweltenergie Heizen heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Environmental Energy Total": {
+  "de": "Umweltenergie Heizen gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Flow Max Temperature (HC{circuit})": {
+  "de": "Max. Vorlauftemperatur Heizen (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Flow Min Temperature (HC{circuit})": {
+  "de": "Min. Vorlauftemperatur Heizen (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Hours": {
+  "de": "Betriebsstunden Heizen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Runtime": {
+  "de": "Laufzeit Heizen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Storage Temp (Bottom)": {
+  "de": "Heizungsspeicher Temperatur (unten)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Storage Temp (Top)": {
+  "de": "Heizungsspeicher Temperatur (oben)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Switch": {
+  "de": "Heizen Schalter",
+  "platforms": [
+   "switch"
+  ]
+ },
+ "High Pressure": {
+  "de": "Hochdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Holiday End": {
+  "de": "Abwesenheit Ende",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Holiday Start": {
+  "de": "Abwesenheit Beginn",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Holiday Temperature": {
+  "de": "Absenktemperatur Abwesenheit",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Home": {
+  "de": "Zuhause",
+  "platforms": [
+   "climate"
+  ]
+ },
+ "Hot Water Energy Stage 1 (raw counter)": {
+  "de": "Energie Warmwasser Stufe 1 (Rohzähler)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hot Water Flow": {
+  "de": "Warmwasser Durchfluss",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hot Water Hours": {
+  "de": "Betriebsstunden Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hot Water Temperature": {
+  "de": "Warmwassertemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hours Until Service": {
+  "de": "Stunden bis zur Wartung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Humidity (HC{circuit})": {
+  "de": "Feuchte (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hydraulic Scheme": {
+  "de": "Systemschema",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hydraulic Station Power Consumption": {
+  "de": "Leistungsaufnahme Hydraulikstation",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Immersion Heater Energy Usage": {
+  "de": "Energieverbrauch Heizstab",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Live Power Consumption": {
+  "de": "Aktuelle Leistungsaufnahme",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Low Pressure": {
+  "de": "Niederdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Main Heater Enabled": {
+  "de": "Hauptheizgerät freigegeben",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Manual Cooling End Date": {
+  "de": "Kühlen für einige Tage Ende",
+  "platforms": [
+   "date",
+   "sensor"
+  ]
+ },
+ "Manual Cooling Start Date": {
+  "de": "Kühlen für einige Tage Beginn",
+  "platforms": [
+   "date",
+   "sensor"
+  ]
+ },
+ "Max Air Humidity": {
+  "de": "Max. Luftfeuchte",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Max Flow Temperature (DHW)": {
+  "de": "Max. Vorlauftemperatur (WW)",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Max Flow Temperature (HC{circuit})": {
+  "de": "Max. Vorlauftemperatur (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Max Hot Water Temperature (Maintenance)": {
+  "de": "Max. Warmwassertemperatur (Wartung)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Max Room Humidity": {
+  "de": "Max. Raumluftfeuchte",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Max Temperature": {
+  "de": "Max. Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Max Temperature 2": {
+  "de": "Max. Temperatur 2",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Maximum Cylinder Charge Time": {
+  "de": "Max. Speicherladezeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Maximum Flow Temperature": {
+  "de": "Max. Vorlauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Maximum Residual Pump Head (D.231)": {
+  "de": "Max. Restförderhöhe Pumpe (D.231)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Maximum Return Temperature": {
+  "de": "Max. Rücklauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Min Air Humidity": {
+  "de": "Min. Luftfeuchte",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Min Cooling Temp (HC{circuit})": {
+  "de": "Min. Kühltemperatur (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Min Flow Temp Cooling (HC{circuit})": {
+  "de": "Min. Vorlaufsolltemp. Kühlen (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Min Flow Temperature (HC{circuit})": {
+  "de": "Min. Vorlauftemperatur (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Mixer Actuator State": {
+  "de": "Status Mischerantrieb",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixer Movement (HC{circuit})": {
+  "de": "Mischerbewegung (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixer Position (HC{circuit})": {
+  "de": "Mischerposition (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixer Sensors 1-7": {
+  "de": "Mischersensoren 1-7",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixer Sensors 8-12": {
+  "de": "Mischersensoren 8-12",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixing Circuit 1": {
+  "de": "Mischerkreis 1",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixing Circuit 2": {
+  "de": "Mischerkreis 2",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mixing Circuit 3": {
+  "de": "Mischerkreis 3",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Multi Relay Setting": {
+  "de": "Einstellung Multirelais",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Night Temperature (Z{zone})": {
+  "de": "Absenktemperatur (Z{zone})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Online": {
+  "de": "Online",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Operating Mode": {
+  "de": "Modus",
+  "platforms": [
+   "binary_sensor",
+   "sensor"
+  ]
+ },
+ "Operation Mode (Z{zone})": {
+  "de": "Modus (Z{zone})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Outdoor Temperature (test)": {
+  "de": "Außentemperatur (Test)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Outside Air Temperature (Ventilation)": {
+  "de": "Außenlufttemperatur (Lüftung)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Outside Air Temperature (Ventilation) Sensor Status": {
+  "de": "Außenlufttemperatur (Lüftung) Sensorstatus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Outside Temperature": {
+  "de": "Außentemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Outside Temperature (Date/Time message)": {
+  "de": "Außentemperatur (Datum/Uhrzeit-Meldung)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Outside Temperature Offset": {
+  "de": "Korrekturwert Außentemperatur",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Outside Temperature Sensor": {
+  "de": "Außentemperatursensor",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Power Consumption (HMU)": {
+  "de": "Leistungsaufnahme (HMU)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pressure Loss": {
+  "de": "Druckverlust",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Primary Circuit Flow Rate": {
+  "de": "Durchfluss Primärkreis",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pump Additional Time": {
+  "de": "Pumpennachlaufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pump Hours": {
+  "de": "Pumpe Betriebsstunden",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pump Hours (HC{circuit})": {
+  "de": "Pumpe Betriebsstunden (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pump Power": {
+  "de": "Pumpenleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pump Starts (HC{circuit})": {
+  "de": "Pumpe Starts (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Pump State": {
+  "de": "Status Pumpe",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Pump Status (HC{circuit})": {
+  "de": "Status Pumpe (HK{circuit})",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Quick Veto Duration": {
+  "de": "Schnellanpassung Dauer",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Quick Veto End": {
+  "de": "Schnellanpassung Ende",
+  "platforms": [
+   "datetime"
+  ]
+ },
+ "Quick Veto End Date": {
+  "de": "Schnellanpassung Enddatum",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Quick Veto End Time": {
+  "de": "Schnellanpassung Endzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Quick Veto Temperature": {
+  "de": "Schnellanpassung Temperatur",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Quiet Mode": {
+  "de": "Flüsterbetrieb",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Refrigerant Condensing Temperature": {
+  "de": "Kältemittel Kondensationstemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Refrigerant High Pressure": {
+  "de": "Kältemittel Hochdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Return Temperature": {
+  "de": "Rücklauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Humidity": {
+  "de": "Raumluftfeuchte",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Temp Modulation (HC{circuit})": {
+  "de": "Raumtemperaturmodulation (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Temp Threshold (HC{circuit})": {
+  "de": "Raumtemperaturschwelle (HK{circuit})",
+  "platforms": [
+   "binary_sensor",
+   "sensor"
+  ]
+ },
+ "Room Temperature": {
+  "de": "Raumtemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Temperature Influence (HC{circuit})": {
+  "de": "Raumaufschaltung (HK{circuit})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Room Temperature Target (Z{zone})": {
+  "de": "Raumsolltemperatur (Z{zone})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Room Temperature Zone 2": {
+  "de": "Raumtemperatur Zone 2",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Zone Mapping": {
+  "de": "Zonenzuordnung",
+  "platforms": [
+   "sensor"
+  ],
+  "states": {
+   "none": "keine"
+  }
+ },
+ "Schedule Config": {
+  "de": "Zeitplan Konfiguration",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Schedule Timeframes": {
+  "de": "Zeitplan Zeitfenster",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S1 Temperature": {
+  "de": "Sensor S1 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S10 Temperature": {
+  "de": "Sensor S10 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S11 Temperature": {
+  "de": "Sensor S11 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S12 Temperature": {
+  "de": "Sensor S12 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S2 Temperature": {
+  "de": "Sensor S2 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S3 Temperature": {
+  "de": "Sensor S3 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S4 Temperature": {
+  "de": "Sensor S4 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S5 Temperature": {
+  "de": "Sensor S5 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S6 Temperature": {
+  "de": "Sensor S6 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S7 Temperature": {
+  "de": "Sensor S7 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S8 Temperature": {
+  "de": "Sensor S8 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor S9 Temperature": {
+  "de": "Sensor S9 Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Sensor Sx Temperature": {
+  "de": "Sensor Sx Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Setback Mode (HC{circuit})": {
+  "de": "Absenkmodus (HK{circuit})",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Silent Mode Program": {
+  "de": "Wochenplaner Flüsterbetrieb",
+  "platforms": [
+   "calendar"
+  ]
+ },
+ "Solar Energy Sum": {
+  "de": "Solarenergie gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Solar Energy Sum (DHW)": {
+  "de": "Solarenergie gesamt (WW)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Solar Energy Sum (Heating)": {
+  "de": "Solarenergie gesamt (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Solar Yield Total": {
+  "de": "Solarertrag gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Source Pressure": {
+  "de": "Quellendruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Source Temp Input": {
+  "de": "Quellentemperatur Eintritt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Source Temp Output": {
+  "de": "Quellentemperatur Austritt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Station Storage Temperature (assumed)": {
+  "de": "Stationsspeichertemperatur (vermutet)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Station Temperatures": {
+  "de": "Stationstemperaturen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status": {
+  "de": "Status",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status (HC{circuit})": {
+  "de": "Status (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status Compressor Modulation": {
+  "de": "Status Kompressormodulation",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status Compressor Power": {
+  "de": "Status Kompressorleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status Compressor State": {
+  "de": "Status Kompressorzustand",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status Flow Temperature": {
+  "de": "Status Vorlauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status Heating State": {
+  "de": "Status Heizzustand",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Status Water Pressure": {
+  "de": "Status Wasserdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Storage Load Pump Hours": {
+  "de": "Speicherladepumpe Betriebsstunden",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Storage Temperature": {
+  "de": "Speichertemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Storage Temperature (Status message)": {
+  "de": "Speichertemperatur (Statusmeldung)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Storage Temperature Desired": {
+  "de": "Speichersolltemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Subcooling Actual": {
+  "de": "Unterkühlung Ist",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Subcooling Target": {
+  "de": "Unterkühlung Soll",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Summer Temp Limit (HC{circuit})": {
+  "de": "AT-Abschaltgrenze (HK{circuit})",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Supply Air Temperature": {
+  "de": "Zulufttemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Supply Air Temperature Sensor Status": {
+  "de": "Zulufttemperatur Sensorstatus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Supply Temperature (weighted)": {
+  "de": "Vorlauftemperatur (gewichtet)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "System Error": {
+  "de": "Systemfehler",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "System Flow Temperature": {
+  "de": "Vorlauftemperatur Anlage",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Thermal Output": {
+  "de": "Wärmeleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Three-Way Valve (test)": {
+  "de": "Dreiwegeventil (Test)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Time": {
+  "de": "Uhrzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Total Energy": {
+  "de": "Gesamtenergie",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Trouble Codes": {
+  "de": "Fehlercodes",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Valve Status": {
+  "de": "Ventilstatus",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Ventilation Level Day": {
+  "de": "Lüftungsstufe Tag",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Ventilation Level Night": {
+  "de": "Lüftungsstufe Nacht",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Water Pressure": {
+  "de": "Wasserdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Cooling": {
+  "de": "Ertrag Kühlen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Cooling Month": {
+  "de": "Ertrag Kühlen Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Cooling Today": {
+  "de": "Ertrag Kühlen heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield DHW": {
+  "de": "Ertrag Warmwasser",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield DHW Month": {
+  "de": "Ertrag Warmwasser Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield DHW Today": {
+  "de": "Ertrag Warmwasser heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Heating": {
+  "de": "Ertrag Heizen",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Heating Month": {
+  "de": "Ertrag Heizen Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Heating Today": {
+  "de": "Ertrag Heizen heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Month": {
+  "de": "Ertrag Monat",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Today": {
+  "de": "Ertrag heute",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Total": {
+  "de": "Ertrag gesamt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Yield Year": {
+  "de": "Ertrag Jahr",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Z1 Holiday End": {
+  "de": "Z1 Abwesenheit Ende",
+  "platforms": [
+   "date"
+  ]
+ },
+ "Z1 Holiday Start": {
+  "de": "Z1 Abwesenheit Beginn",
+  "platforms": [
+   "date"
+  ]
+ },
+ "Zone Cooling Manual Temp": {
+  "de": "Zone Kühlen Wunschtemperatur manuell",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Zone Cooling Mode": {
+  "de": "Zone Kühlen Modus",
+  "platforms": [
+   "select"
+  ]
+ },
+ "Zone Cooling Setback Temp": {
+  "de": "Zone Kühlen Absenktemperatur",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Zone Cooling Temp Desired": {
+  "de": "Zone Kühlen Wunschtemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Zone Cooling Temperature": {
+  "de": "Zone Kühlen Temperatur",
+  "platforms": [
+   "number"
+  ]
+ },
+ "Zone Name": {
+  "de": "Name der Zone",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Zone Name (Part 2)": {
+  "de": "Name der Zone (Teil 2)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Zone Program": {
+  "de": "Wochenplaner Zone",
+  "platforms": [
+   "calendar"
+  ]
+ },
+ "Zone Short Name": {
+  "de": "Kurzname der Zone",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Zone Special Function": {
+  "de": "Sonderfunktion Zone",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Zone {zone} Holiday End": {
+  "de": "Zone {zone} Abwesenheit Ende",
+  "platforms": [
+   "date"
+  ]
+ },
+ "Zone {zone} Holiday Start": {
+  "de": "Zone {zone} Abwesenheit Beginn",
+  "platforms": [
+   "date"
+  ]
+ },
+ "Zone {zone} Program": {
+  "de": "Wochenplaner Zone {zone}",
+  "platforms": [
+   "calendar"
+  ]
+ }
+}

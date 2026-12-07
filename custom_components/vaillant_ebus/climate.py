@@ -31,6 +31,7 @@ from .const import (
     HA_TO_EBUSD_HVAC,
 )
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 from .temperature_compat import temperature_aliases_for
 
 _LOGGER = logging.getLogger(__name__)
@@ -151,7 +152,9 @@ async def async_setup_entry(
     coordinator.register_post_discovery_callback(_ensure_zone_entities)
 
 
-class EbusdClimate(CoordinatorEntity[VaillantCoordinator], _ClimateTemperatureAliases, ClimateEntity):
+class EbusdClimate(
+    TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], _ClimateTemperatureAliases, ClimateEntity
+):
     _attr_has_entity_name = True
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = 5
@@ -174,7 +177,7 @@ class EbusdClimate(CoordinatorEntity[VaillantCoordinator], _ClimateTemperatureAl
         self._attr_unique_id = f"{entry.entry_id}_climate_{zone}"
         self._attr_device_info = coordinator.get_device_info(zone)
         # The device is already called "Zone N", so a second "Zone N" would give zone_2_zone_2.
-        self._attr_name = "Home" if zone == "z1" else "Climate"
+        self._set_entity_name("Home" if zone == "z1" else "Climate", "climate")
         self._optimistic_hvac_mode: HVACMode | None = None
         self._quick_veto_until: datetime | None = None
         # Optimistic target temperature shown until device data confirms it or
@@ -740,7 +743,9 @@ class EbusdClimate(CoordinatorEntity[VaillantCoordinator], _ClimateTemperatureAl
         return await self.coordinator.async_write_register(self._circuit, name, value)
 
 
-class EbusdFlowTempRange(CoordinatorEntity[VaillantCoordinator], _ClimateTemperatureAliases, ClimateEntity):
+class EbusdFlowTempRange(
+    TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], _ClimateTemperatureAliases, ClimateEntity
+):
     _attr_has_entity_name = True
     _attr_hvac_modes = [HVACMode.AUTO]
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
@@ -764,10 +769,10 @@ class EbusdFlowTempRange(CoordinatorEntity[VaillantCoordinator], _ClimateTempera
         self._hc = f"Hc{zone[1:]}"
         if zone == "z1":
             self._attr_unique_id = f"{entry.entry_id}_climate_flow_temp_range"
-            self._attr_name = "Flow Temperature Range"
+            self._set_entity_name("Flow Temperature Range", "climate")
         else:
             self._attr_unique_id = f"{entry.entry_id}_climate_flow_temp_range_{zone}"
-            self._attr_name = "Flow Temperature Range"
+            self._set_entity_name("Flow Temperature Range", "climate")
         self._attr_device_info = coordinator.get_device_info(zone)
 
     # Supports target temperature range (min/max flow temp)

@@ -1,0 +1,50 @@
+{
+ "Vaillant heat pump": {
+  "de": "Vaillant Wärmepumpe"
+ },
+ "Vaillant flexoTHERM heat pump": {
+  "de": "Vaillant flexoTHERM Wärmepumpe"
+ },
+ "Vaillant aroTHERM heat pump": {
+  "de": "Vaillant aroTHERM Wärmepumpe"
+ },
+ "Saunier Duval GeniaSet heat pump": {
+  "de": "Saunier Duval GeniaSet Wärmepumpe"
+ },
+ "Vaillant BASV2 Heating Control": {
+  "de": "Vaillant BASV2 Heizungsregelung"
+ },
+ "Vaillant boiler controller": {
+  "de": "Vaillant Boiler Regler"
+ },
+ "Vaillant solar controller": {
+  "de": "Vaillant Solarregler"
+ },
+ "Vaillant Hydraulic Station": {
+  "de": "Vaillant Hydraulikstation"
+ },
+ "Vaillant sensoCOMFORT Control": {
+  "de": "Vaillant sensoCOMFORT Steuerung"
+ },
+ "Zone {number}": {
+  "de": "Zone {number}"
+ },
+ "Boiler (DHW)": {
+  "de": "Boiler (Warmwasser)"
+ },
+ "Domestic Hot Water": {
+  "de": "Warmwasser"
+ },
+ "Heating Circuit {number}": {
+  "de": "Heizkreis {number}"
+ },
+ "Vaillant eBUS (Diagnostic)": {
+  "de": "Vaillant eBUS (Diagnose)"
+ },
+ "ebusd (Daemon)": {
+  "de": "ebusd (Dienst)"
+ },
+ "Scan": {
+  "de": "Scan"
+ }
+}

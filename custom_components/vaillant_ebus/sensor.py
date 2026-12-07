@@ -16,6 +16,7 @@ from .backend.entity_factory import EntityDescription
 from .backend.models import derive_operating_state, is_no_error_answer
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 # A plain ASCII integer from ebusd such as `8` or `-3` (issue #205); zero-padded codes like `0407` do not match.
 _INTEGER_TEXT = re.compile(r"-?(?:0|[1-9][0-9]*)")
@@ -64,11 +65,10 @@ async def async_setup_entry(
     coordinator.register_post_discovery_callback(_ensure_energy_state)
 
 
-class EbusdEnergyManagerState(CoordinatorEntity[VaillantCoordinator], SensorEntity):
+class EbusdEnergyManagerState(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SensorEntity):
     """Derived operating state: Heating / DHW / Cooling / Standby / Defrost."""
 
     _attr_has_entity_name = True
-    _attr_name = "Energy Manager State"
     _attr_icon = "mdi:heat-pump-outline"
 
     # Attach the energy manager state sensor to the heat pump device and remember its circuit as the fallback.
@@ -79,6 +79,7 @@ class EbusdEnergyManagerState(CoordinatorEntity[VaillantCoordinator], SensorEnti
         heat_pump_circuit: str,
     ) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("Energy Manager State", "sensor")
         self._attr_unique_id = f"{entry.entry_id}_energy_manager_state"
         self._attr_device_info = coordinator.get_device_info(heat_pump_circuit)
         self._fallback_circuit = heat_pump_circuit
@@ -101,7 +102,7 @@ class EbusdEnergyManagerState(CoordinatorEntity[VaillantCoordinator], SensorEnti
         return self.coordinator.last_update_success and self._state() is not None
 
 
-class EbusdSensor(CoordinatorEntity[VaillantCoordinator], SensorEntity, RestoreEntity):
+class EbusdSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SensorEntity, RestoreEntity):
     # Initialize sensor entity from entity description
     def __init__(
         self,
@@ -116,7 +117,7 @@ class EbusdSensor(CoordinatorEntity[VaillantCoordinator], SensorEntity, RestoreE
         self._attr_has_entity_name = True
         self._attr_entity_registry_enabled_default = desc.enabled_by_default
         self._attr_device_info = coordinator.get_device_info(desc.device_circuit)
-        self._attr_name = desc.meta.friendly_name or desc.name
+        self._set_entity_name(desc.meta.friendly_name or desc.name, "sensor")
         if desc.meta.device_class:
             self._attr_device_class = desc.meta.device_class
         if desc.meta.state_class:
