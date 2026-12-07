@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.17.1 - 2026-12-07
+
+### Added
+
+- **German entity and device names.** A Home Assistant system set to German shows German names. English systems see no change. New entity IDs stay English, so they match existing installs. Device names need Home Assistant 2026.11 or later; older versions keep the English device name. Thanks @majestixx (PR #276).
+
+### Changed
+
+- **Controller Yield Total is a regular kWh sensor.** `ctlv2.YieldTotal` now has unit kWh, device class energy and state class `total_increasing`, and it is no longer a diagnostic entity. The unit is an owner decision; no capture proves it on the ctlv2 circuit yet. Thanks @majestixx (PR #277).
+
+### Fixed
+
+- **Frozen values and empty calendars on CTLV2 and HMU00 systems.** ebusd defines these messages as plain `r` and never polls them, so the values stayed at their first read and the time programs were never read. Controller temperatures, settings and states, and heat pump run data are now re-read on the 5-minute energy interval. Time programs are read on the 15-minute interval, limited to the slots in use. Thanks @majestixx (PR #275).
+
 ## 1.17.0 - 2026-12-01
 
 Counters that no longer jump when ebusd decodes the answer of another register, counters that no longer stand still,
