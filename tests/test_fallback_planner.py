@@ -100,7 +100,14 @@ def test_energy_counter_rereads_require_active_b516_definition_on_known_circuit(
         | {"StatBuildingPumpStarts", "StatEEVSteps"}
     }
     errors = {("hmu", "Currenterror"), ("ctlv3", "Currenterror")}  # issue #267, its own re-read rule
-    assert set(with_flag) - set(without_flag) - discovered - errors == {("hmu", "ZzEnergy")}
+    # The plain-`r` controller values and heat pump run data have their own re-read rules on this interval.
+    plain = {
+        read
+        for rule in load_backend("reread_plan").REREAD_RULES
+        if rule.issue in ("#227 controller", "#227 run data")
+        for read in rule.nominate(graph, definitions)
+    }
+    assert set(with_flag) - set(without_flag) - discovered - errors - plain == {("hmu", "ZzEnergy")}
     assert set(without_flag) <= set(with_flag)
 
 

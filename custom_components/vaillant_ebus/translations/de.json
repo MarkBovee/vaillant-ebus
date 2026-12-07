@@ -1,0 +1,1262 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "backup_heater_active": {
+        "name": "Zusatzheizgerät aktiv"
+      },
+      "circulation_pump": {
+        "name": "Zirkulationspumpe"
+      },
+      "comfort_protection_error": {
+        "name": "Fehler Komfortschutz"
+      },
+      "cooling_active": {
+        "name": "Kühlen aktiv"
+      },
+      "defrost_active": {
+        "name": "Enteisung aktiv"
+      },
+      "dhw_active": {
+        "name": "Warmwasser aktiv"
+      },
+      "dhw_eco_mode": {
+        "name": "Warmwasser Eco-Modus"
+      },
+      "dhw_heating": {
+        "name": "Warmwasserbereitung"
+      },
+      "dhw_parallel_loading": {
+        "name": "Parallele Speicherladung"
+      },
+      "dhw_status": {
+        "name": "Warmwasser Status"
+      },
+      "dhw_tank_present": {
+        "name": "Warmwasserspeicher vorhanden"
+      },
+      "display_status_backup_heater_bit_0": {
+        "name": "Anzeige Status Zusatzheizgerät Bit 0"
+      },
+      "display_status_backup_heater_bit_2": {
+        "name": "Anzeige Status Zusatzheizgerät Bit 2"
+      },
+      "display_status_backup_heater_bit_6": {
+        "name": "Anzeige Status Zusatzheizgerät Bit 6"
+      },
+      "display_status_backup_heater_cooling": {
+        "name": "Anzeige Status Zusatzheizgerät Kühlen"
+      },
+      "display_status_backup_heater_error": {
+        "name": "Anzeige Status Zusatzheizgerät Fehler"
+      },
+      "display_status_backup_heater_heating": {
+        "name": "Anzeige Status Zusatzheizgerät Heizen"
+      },
+      "display_status_backup_heater_pressure_loss": {
+        "name": "Anzeige Status Zusatzheizgerät Druckverlust"
+      },
+      "display_status_backup_heater_warm_water": {
+        "name": "Anzeige Status Zusatzheizgerät Warmwasser"
+      },
+      "display_status_display_bit_1": {
+        "name": "Anzeige Status Anzeige Bit 1"
+      },
+      "display_status_display_bit_3": {
+        "name": "Anzeige Status Anzeige Bit 3"
+      },
+      "display_status_display_bit_4": {
+        "name": "Anzeige Status Anzeige Bit 4"
+      },
+      "display_status_display_bit_7": {
+        "name": "Anzeige Status Anzeige Bit 7"
+      },
+      "display_status_main_heater_bit_0": {
+        "name": "Anzeige Status Hauptheizgerät Bit 0"
+      },
+      "display_status_main_heater_bit_2": {
+        "name": "Anzeige Status Hauptheizgerät Bit 2"
+      },
+      "display_status_main_heater_bit_6": {
+        "name": "Anzeige Status Hauptheizgerät Bit 6"
+      },
+      "heating_active": {
+        "name": "Heizen aktiv"
+      },
+      "heating_element_stage_1": {
+        "name": "Heizstab Stufe 1"
+      },
+      "heating_element_stage_3": {
+        "name": "Heizstab Stufe 3"
+      },
+      "main_heater_enabled": {
+        "name": "Hauptheizgerät freigegeben"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "operating_mode": {
+        "name": "Modus"
+      },
+      "pressure_loss": {
+        "name": "Druckverlust"
+      },
+      "pump_state": {
+        "name": "Status Pumpe"
+      },
+      "pump_status_hc_n": {
+        "name": "Status Pumpe (HK{circuit})"
+      },
+      "quiet_mode": {
+        "name": "Flüsterbetrieb"
+      },
+      "room_temp_threshold_hc_n": {
+        "name": "Raumtemperaturschwelle (HK{circuit})"
+      },
+      "trouble_codes": {
+        "name": "Fehlercodes"
+      }
+    },
+    "calendar": {
+      "circulation_program": {
+        "name": "Wochenplaner Zirkulation"
+      },
+      "cooling_program": {
+        "name": "Wochenplaner Kühlen"
+      },
+      "cooling_program_n": {
+        "name": "Wochenplaner Kühlen {zone}"
+      },
+      "domestic_hot_water_program": {
+        "name": "Wochenplaner Warmwasser"
+      },
+      "silent_mode_program": {
+        "name": "Wochenplaner Flüsterbetrieb"
+      },
+      "zone_n_program": {
+        "name": "Wochenplaner Zone {zone}"
+      },
+      "zone_program": {
+        "name": "Wochenplaner Zone"
+      }
+    },
+    "climate": {
+      "climate": {
+        "name": "Klima"
+      },
+      "flow_temperature_range": {
+        "name": "Vorlauftemperaturbereich"
+      },
+      "home": {
+        "name": "Zuhause"
+      }
+    },
+    "date": {
+      "dhw_holiday_end": {
+        "name": "Warmwasser Abwesenheit Ende"
+      },
+      "dhw_holiday_start": {
+        "name": "Warmwasser Abwesenheit Beginn"
+      },
+      "manual_cooling_end_date": {
+        "name": "Kühlen für einige Tage Ende"
+      },
+      "manual_cooling_start_date": {
+        "name": "Kühlen für einige Tage Beginn"
+      },
+      "z1_holiday_end": {
+        "name": "Z1 Abwesenheit Ende"
+      },
+      "z1_holiday_start": {
+        "name": "Z1 Abwesenheit Beginn"
+      },
+      "zone_n_holiday_end": {
+        "name": "Zone {zone} Abwesenheit Ende"
+      },
+      "zone_n_holiday_start": {
+        "name": "Zone {zone} Abwesenheit Beginn"
+      }
+    },
+    "datetime": {
+      "quick_veto_end": {
+        "name": "Schnellanpassung Ende"
+      }
+    },
+    "number": {
+      "cylinder_charge_hysteresis": {
+        "name": "Hysterese Speicherladung"
+      },
+      "cylinder_charge_offset": {
+        "name": "Offset Speicherladung"
+      },
+      "day_temperature_z_n": {
+        "name": "Wunschtemperatur Tag (Z{zone})"
+      },
+      "dew_point_offset_hc_n": {
+        "name": "Offset Taupunkt (HK{circuit})"
+      },
+      "dhw_target_temperature": {
+        "name": "Warmwasser Wunschtemperatur"
+      },
+      "heat_curve_hc_n": {
+        "name": "Heizkurve (HK{circuit})"
+      },
+      "holiday_temperature": {
+        "name": "Absenktemperatur Abwesenheit"
+      },
+      "max_flow_temperature_dhw": {
+        "name": "Max. Vorlauftemperatur (WW)"
+      },
+      "max_flow_temperature_hc_n": {
+        "name": "Max. Vorlauftemperatur (HK{circuit})"
+      },
+      "max_room_humidity": {
+        "name": "Max. Raumluftfeuchte"
+      },
+      "min_cooling_temp_hc_n": {
+        "name": "Min. Kühltemperatur (HK{circuit})"
+      },
+      "min_flow_temp_cooling_hc_n": {
+        "name": "Min. Vorlaufsolltemp. Kühlen (HK{circuit})"
+      },
+      "min_flow_temperature_hc_n": {
+        "name": "Min. Vorlauftemperatur (HK{circuit})"
+      },
+      "night_temperature_z_n": {
+        "name": "Absenktemperatur (Z{zone})"
+      },
+      "outside_temperature_offset": {
+        "name": "Korrekturwert Außentemperatur"
+      },
+      "quick_veto_duration": {
+        "name": "Schnellanpassung Dauer"
+      },
+      "quick_veto_temperature": {
+        "name": "Schnellanpassung Temperatur"
+      },
+      "room_temperature_target_z_n": {
+        "name": "Raumsolltemperatur (Z{zone})"
+      },
+      "summer_temp_limit_hc_n": {
+        "name": "AT-Abschaltgrenze (HK{circuit})"
+      },
+      "zone_cooling_manual_temp": {
+        "name": "Zone Kühlen Wunschtemperatur manuell"
+      },
+      "zone_cooling_setback_temp": {
+        "name": "Zone Kühlen Absenktemperatur"
+      },
+      "zone_cooling_temperature": {
+        "name": "Zone Kühlen Temperatur"
+      }
+    },
+    "select": {
+      "adapt_heat_curve": {
+        "name": "Adaptive Heizkurve"
+      },
+      "auto_off_mode_hc_n": {
+        "name": "Auto-Aus-Modus (HK{circuit})"
+      },
+      "cooling_enabled_hc_n": {
+        "name": "Kühlen möglich (HK{circuit})"
+      },
+      "cooling_operation_mode_z_n": {
+        "name": "Modus Kühlen (Z{zone})"
+      },
+      "dew_point_monitoring_hc_n": {
+        "name": "Taupunktüberwachung (HK{circuit})"
+      },
+      "dhw_operation_mode": {
+        "name": "Modus Warmwasser"
+      },
+      "operation_mode_z_n": {
+        "name": "Modus (Z{zone})"
+      },
+      "room_temperature_influence_hc_n": {
+        "name": "Raumaufschaltung (HK{circuit})"
+      },
+      "setback_mode_hc_n": {
+        "name": "Absenkmodus (HK{circuit})"
+      },
+      "zone_cooling_mode": {
+        "name": "Zone Kühlen Modus"
+      }
+    },
+    "sensor": {
+      "4_port_valve_runtime": {
+        "name": "4-Wege-Ventil Laufzeit"
+      },
+      "4_port_valve_switches": {
+        "name": "4-Wege-Ventil Schaltungen"
+      },
+      "active_heating_stages": {
+        "name": "Aktive Heizstufen"
+      },
+      "air_inlet_temperature": {
+        "name": "Lufteintrittstemperatur"
+      },
+      "average_outside_temperature": {
+        "name": "Mittlere Außentemperatur"
+      },
+      "backup_heater_dhw_heat_total": {
+        "name": "Zusatzheizgerät Warmwasser Wärme gesamt"
+      },
+      "backup_heater_dhw_stats": {
+        "name": "Zusatzheizgerät Warmwasser Statistik"
+      },
+      "backup_heater_runtime_dhw": {
+        "name": "Zusatzheizgerät Laufzeit (WW)"
+      },
+      "backup_heater_starts_dhw": {
+        "name": "Zusatzheizgerät Starts (WW)"
+      },
+      "bank_holiday_end": {
+        "name": "Feiertag Ende"
+      },
+      "bank_holiday_start": {
+        "name": "Feiertag Beginn"
+      },
+      "bivalence_point": {
+        "name": "Bivalenzpunkt"
+      },
+      "brine_frost_protection": {
+        "name": "Frostschutz Sole"
+      },
+      "building_circuit_flow": {
+        "name": "Durchfluss Gebäudekreis"
+      },
+      "building_circuit_pump_speed": {
+        "name": "Pumpendrehzahl Gebäudekreis"
+      },
+      "building_circulation_pump_speed": {
+        "name": "Umwälzpumpe Gebäudekreis Drehzahl"
+      },
+      "building_pump_hours_total": {
+        "name": "Gebäudepumpe Betriebsstunden (gesamt)"
+      },
+      "building_pump_runtime": {
+        "name": "Gebäudepumpe Laufzeit"
+      },
+      "building_pump_starts": {
+        "name": "Gebäudepumpe Starts"
+      },
+      "building_pump_starts_total": {
+        "name": "Gebäudepumpe Starts (gesamt)"
+      },
+      "bypass_position": {
+        "name": "Bypass-Stellung"
+      },
+      "calculated_flow_temperature_hc_n": {
+        "name": "Berechnete Vorlauftemperatur (HK{circuit})"
+      },
+      "circuit_type_hc_n": {
+        "name": "Kreisart (HK{circuit})"
+      },
+      "compressor_block_time": {
+        "name": "Kompressor Sperrzeit"
+      },
+      "compressor_dhw": {
+        "name": "Kompressor Warmwasser"
+      },
+      "compressor_dhw_stats": {
+        "name": "Kompressor Warmwasser Statistik"
+      },
+      "compressor_hc": {
+        "name": "Kompressor Heizen"
+      },
+      "compressor_hc_stats": {
+        "name": "Kompressor Heizen Statistik"
+      },
+      "compressor_hours_total": {
+        "name": "Kompressor Betriebsstunden (gesamt)"
+      },
+      "compressor_hysteresis_cooling_d_363": {
+        "name": "Kompressor Hysterese Kühlen (D.363)"
+      },
+      "compressor_hysteresis_heating_d_267": {
+        "name": "Kompressor Hysterese Heizen (D.267)"
+      },
+      "compressor_inlet_temperature": {
+        "name": "Kompressor Eintrittstemperatur"
+      },
+      "compressor_outlet_temperature": {
+        "name": "Kompressor Austrittstemperatur"
+      },
+      "compressor_power": {
+        "name": "Kompressorleistung"
+      },
+      "compressor_runtime": {
+        "name": "Kompressor Laufzeit"
+      },
+      "compressor_runtime_dhw": {
+        "name": "Kompressor Laufzeit (WW)"
+      },
+      "compressor_runtime_hc": {
+        "name": "Kompressor Laufzeit (Heizen)"
+      },
+      "compressor_speed": {
+        "name": "Kompressordrehzahl"
+      },
+      "compressor_start_cooling_d_233": {
+        "name": "Kompressor Start Kühlen (D.233)"
+      },
+      "compressor_start_heating_d_230": {
+        "name": "Kompressor Start Heizen (D.230)"
+      },
+      "compressor_starts": {
+        "name": "Kompressor Starts"
+      },
+      "compressor_starts_dhw": {
+        "name": "Kompressor Starts (WW)"
+      },
+      "compressor_starts_hc": {
+        "name": "Kompressor Starts (Heizen)"
+      },
+      "compressor_status": {
+        "name": "Kompressorstatus"
+      },
+      "compressor_utilisation": {
+        "name": "Kompressorauslastung"
+      },
+      "condenser_liquid_outlet_temperature": {
+        "name": "Kondensator Flüssigkeitsaustrittstemperatur"
+      },
+      "condenser_outlet_temperature": {
+        "name": "Kondensator Austrittstemperatur"
+      },
+      "continuous_heating": {
+        "name": "Dauerheizbetrieb"
+      },
+      "controller_time": {
+        "name": "Reglerzeit"
+      },
+      "cooling_electricity_today": {
+        "name": "Strom Kühlen heute"
+      },
+      "cooling_electricity_total": {
+        "name": "Strom Kühlen gesamt"
+      },
+      "cooling_energy_month": {
+        "name": "Energie Kühlen Monat"
+      },
+      "cooling_energy_today": {
+        "name": "Energie Kühlen heute"
+      },
+      "cooling_energy_total": {
+        "name": "Energie Kühlen gesamt"
+      },
+      "cooling_runtime": {
+        "name": "Laufzeit Kühlen"
+      },
+      "cooling_starts": {
+        "name": "Starts Kühlen"
+      },
+      "cop_cooling": {
+        "name": "COP Kühlen"
+      },
+      "cop_cooling_month": {
+        "name": "COP Kühlen Monat"
+      },
+      "cop_dhw": {
+        "name": "COP Warmwasser"
+      },
+      "cop_dhw_month": {
+        "name": "COP Warmwasser Monat"
+      },
+      "cop_heating": {
+        "name": "COP Heizen"
+      },
+      "cop_heating_month": {
+        "name": "COP Heizen Monat"
+      },
+      "current_temperature": {
+        "name": "Aktuelle Temperatur"
+      },
+      "current_temperature_2": {
+        "name": "Aktuelle Temperatur 2"
+      },
+      "date": {
+        "name": "Datum"
+      },
+      "date_time": {
+        "name": "Datum/Uhrzeit"
+      },
+      "date_time_alt": {
+        "name": "Datum/Uhrzeit (alternativ)"
+      },
+      "date_time_state": {
+        "name": "Datum/Uhrzeit Status"
+      },
+      "defrost_runtime": {
+        "name": "Enteisung Laufzeit"
+      },
+      "defrost_starts": {
+        "name": "Enteisung Starts"
+      },
+      "desired_flow_temperature": {
+        "name": "Vorlaufsolltemperatur"
+      },
+      "desired_flow_temperature_hc_n": {
+        "name": "Vorlaufsolltemperatur (HK{circuit})"
+      },
+      "dew_point_temperature_hc_n": {
+        "name": "Taupunkttemperatur (HK{circuit})"
+      },
+      "dhw_bank_holiday_end": {
+        "name": "Warmwasser Feiertag Ende"
+      },
+      "dhw_bank_holiday_start": {
+        "name": "Warmwasser Feiertag Beginn"
+      },
+      "dhw_electricity_today": {
+        "name": "Strom Warmwasser heute"
+      },
+      "dhw_electricity_total": {
+        "name": "Strom Warmwasser gesamt"
+      },
+      "dhw_environmental_energy_month": {
+        "name": "Umweltenergie Warmwasser Monat"
+      },
+      "dhw_environmental_energy_today": {
+        "name": "Umweltenergie Warmwasser heute"
+      },
+      "dhw_environmental_energy_total": {
+        "name": "Umweltenergie Warmwasser gesamt"
+      },
+      "dhw_flow_temperature": {
+        "name": "Vorlauftemperatur Warmwasser"
+      },
+      "dhw_holiday_end": {
+        "name": "Warmwasser Abwesenheit Ende"
+      },
+      "dhw_holiday_start": {
+        "name": "Warmwasser Abwesenheit Beginn"
+      },
+      "dhw_lock_time": {
+        "name": "Sperrzeit Warmwasser"
+      },
+      "dhw_runtime": {
+        "name": "Laufzeit Warmwasser"
+      },
+      "dhw_sf_mode": {
+        "name": "Warmwasser SF-Modus"
+      },
+      "dhw_special_function": {
+        "name": "Warmwasser Sonderfunktion"
+      },
+      "dhw_storage_temp_bottom": {
+        "name": "Warmwasserspeicher Temperatur (unten)"
+      },
+      "dhw_storage_temp_top": {
+        "name": "Warmwasserspeicher Temperatur (oben)"
+      },
+      "dhw_storage_temperature": {
+        "name": "Warmwasserspeicher Temperatur"
+      },
+      "dhw_temperature_test": {
+        "name": "Warmwassertemperatur (Test)"
+      },
+      "discharge_air_temperature": {
+        "name": "Ausblaslufttemperatur"
+      },
+      "discharge_air_temperature_sensor_status": {
+        "name": "Ausblaslufttemperatur Sensorstatus"
+      },
+      "display_compressor_power": {
+        "name": "Anzeige Kompressorleistung"
+      },
+      "display_environmental_yield_today": {
+        "name": "Anzeige Umweltertrag heute"
+      },
+      "display_status": {
+        "name": "Anzeige Status"
+      },
+      "display_system_pressure": {
+        "name": "Anzeige Systemdruck"
+      },
+      "displayed_outside_temp": {
+        "name": "Angezeigte Außentemperatur"
+      },
+      "eev_outlet_temperature": {
+        "name": "EEV Austrittstemperatur"
+      },
+      "eev_position": {
+        "name": "EEV Position"
+      },
+      "eev_steps_total": {
+        "name": "EEV Schritte (gesamt)"
+      },
+      "electric_energy": {
+        "name": "Elektrische Energie"
+      },
+      "electric_energy_cooling": {
+        "name": "Elektrische Energie Kühlen"
+      },
+      "electric_energy_dhw": {
+        "name": "Elektrische Energie (WW)"
+      },
+      "electric_energy_heating": {
+        "name": "Elektrische Energie (Heizen)"
+      },
+      "electric_power_consumption": {
+        "name": "Elektrische Leistungsaufnahme"
+      },
+      "electrical_energy_consumption": {
+        "name": "Stromverbrauch"
+      },
+      "electrical_energy_consumption_dhw": {
+        "name": "Stromverbrauch (WW)"
+      },
+      "electrical_energy_consumption_dhw_last_month": {
+        "name": "Stromverbrauch Warmwasser (Letzter Monat)"
+      },
+      "electrical_energy_consumption_dhw_this_month": {
+        "name": "Stromverbrauch Warmwasser (Aktueller Monat)"
+      },
+      "electrical_energy_consumption_heating": {
+        "name": "Stromverbrauch (Heizen)"
+      },
+      "electrical_energy_consumption_heating_last_month": {
+        "name": "Stromverbrauch Heizen (Letzter Monat)"
+      },
+      "electrical_energy_consumption_heating_this_month": {
+        "name": "Stromverbrauch Heizen (Aktueller Monat)"
+      },
+      "electrical_power_consumption": {
+        "name": "Elektrische Leistungsaufnahme"
+      },
+      "emergency_flow_temperature": {
+        "name": "Vorlauftemperatur Notbetrieb"
+      },
+      "energy_integral": {
+        "name": "Energieintegral"
+      },
+      "energy_manager_state": {
+        "name": "Zustand Energiemanager"
+      },
+      "environment_energy": {
+        "name": "Umweltenergie"
+      },
+      "environment_energy_cooling": {
+        "name": "Umweltenergie Kühlen"
+      },
+      "environment_energy_dhw": {
+        "name": "Umweltenergie (WW)"
+      },
+      "environment_energy_heating": {
+        "name": "Umweltenergie (Heizen)"
+      },
+      "error": {
+        "name": "Fehler",
+        "state": {
+          "none": "keine"
+        }
+      },
+      "error_history": {
+        "name": "Fehlerhistorie"
+      },
+      "evaporation_temperature": {
+        "name": "Verdampfungstemperatur"
+      },
+      "excess_temp_hc_n": {
+        "name": "Übertemperatur (HK{circuit})"
+      },
+      "exhaust_air_humidity": {
+        "name": "Abluftfeuchte"
+      },
+      "exhaust_air_temperature": {
+        "name": "Ablufttemperatur"
+      },
+      "exhaust_air_temperature_sensor_status": {
+        "name": "Ablufttemperatur Sensorstatus"
+      },
+      "fan_1_runtime": {
+        "name": "Lüfter 1 Laufzeit"
+      },
+      "fan_1_speed": {
+        "name": "Lüfter 1 Drehzahl"
+      },
+      "fan_1_starts": {
+        "name": "Lüfter 1 Starts"
+      },
+      "fan_2_runtime": {
+        "name": "Lüfter 2 Laufzeit"
+      },
+      "fan_2_speed": {
+        "name": "Lüfter 2 Drehzahl"
+      },
+      "fan_2_starts": {
+        "name": "Lüfter 2 Starts"
+      },
+      "fan_hours": {
+        "name": "Lüfter Betriebsstunden"
+      },
+      "flow_pressure": {
+        "name": "Vorlaufdruck"
+      },
+      "flow_temperature": {
+        "name": "Vorlauftemperatur"
+      },
+      "flow_temperature_after_backup_heater_assumed": {
+        "name": "Vorlauftemperatur nach Zusatzheizgerät (vermutet)"
+      },
+      "flow_temperature_alt": {
+        "name": "Vorlauftemperatur (alternativ)"
+      },
+      "flow_temperature_desired": {
+        "name": "Vorlaufsolltemperatur"
+      },
+      "flow_temperature_hc_n": {
+        "name": "Vorlauftemperatur (HK{circuit})"
+      },
+      "flow_temperature_precise": {
+        "name": "Vorlauftemperatur (genau)"
+      },
+      "flow_temperature_status_message": {
+        "name": "Vorlauftemperatur (Statusmeldung)"
+      },
+      "flow_temperature_target_hc_n": {
+        "name": "Vorlaufsolltemperatur Ziel (HK{circuit})"
+      },
+      "frost_override_time": {
+        "name": "Frostschutz Übersteuerungszeit"
+      },
+      "fuel_consumption": {
+        "name": "Brennstoffverbrauch"
+      },
+      "fuel_consumption_dhw": {
+        "name": "Brennstoffverbrauch Warmwasser"
+      },
+      "fuel_consumption_dhw_last_month": {
+        "name": "Brennstoffverbrauch Warmwasser Letzter Monat"
+      },
+      "fuel_consumption_dhw_this_month": {
+        "name": "Brennstoffverbrauch Warmwasser Aktueller Monat"
+      },
+      "fuel_consumption_heating": {
+        "name": "Brennstoffverbrauch Heizen"
+      },
+      "fuel_consumption_heating_last_month": {
+        "name": "Brennstoffverbrauch Heizen Letzter Monat"
+      },
+      "fuel_consumption_heating_this_month": {
+        "name": "Brennstoffverbrauch Heizen Aktueller Monat"
+      },
+      "fuel_energy": {
+        "name": "Brennstoffenergie"
+      },
+      "fuel_energy_dhw": {
+        "name": "Brennstoffenergie (WW)"
+      },
+      "fuel_energy_heating": {
+        "name": "Brennstoffenergie (Heizen)"
+      },
+      "heat_curve_adaption_hc_n": {
+        "name": "Adaptive Heizkurve (HK{circuit})"
+      },
+      "heat_output": {
+        "name": "Heizleistung"
+      },
+      "heat_pump_status_code": {
+        "name": "Statuscode Wärmepumpe"
+      },
+      "heating_electricity_today": {
+        "name": "Strom Heizen heute"
+      },
+      "heating_electricity_total": {
+        "name": "Strom Heizen gesamt"
+      },
+      "heating_energy_stage_1_raw_counter": {
+        "name": "Energie Heizen Stufe 1 (Rohzähler)"
+      },
+      "heating_environmental_energy_month": {
+        "name": "Umweltenergie Heizen Monat"
+      },
+      "heating_environmental_energy_today": {
+        "name": "Umweltenergie Heizen heute"
+      },
+      "heating_environmental_energy_total": {
+        "name": "Umweltenergie Heizen gesamt"
+      },
+      "heating_flow_max_temperature_hc_n": {
+        "name": "Max. Vorlauftemperatur Heizen (HK{circuit})"
+      },
+      "heating_flow_min_temperature_hc_n": {
+        "name": "Min. Vorlauftemperatur Heizen (HK{circuit})"
+      },
+      "heating_hours": {
+        "name": "Betriebsstunden Heizen"
+      },
+      "heating_runtime": {
+        "name": "Laufzeit Heizen"
+      },
+      "heating_storage_temp_bottom": {
+        "name": "Heizungsspeicher Temperatur (unten)"
+      },
+      "heating_storage_temp_top": {
+        "name": "Heizungsspeicher Temperatur (oben)"
+      },
+      "high_pressure": {
+        "name": "Hochdruck"
+      },
+      "hmu_runtime": {
+        "name": "HMU Laufzeit"
+      },
+      "holiday_end": {
+        "name": "Abwesenheit Ende"
+      },
+      "holiday_start": {
+        "name": "Abwesenheit Beginn"
+      },
+      "hot_water_energy_stage_1_raw_counter": {
+        "name": "Energie Warmwasser Stufe 1 (Rohzähler)"
+      },
+      "hot_water_flow": {
+        "name": "Warmwasser Durchfluss"
+      },
+      "hot_water_hours": {
+        "name": "Betriebsstunden Warmwasser"
+      },
+      "hot_water_temperature": {
+        "name": "Warmwassertemperatur"
+      },
+      "hours_until_service": {
+        "name": "Stunden bis zur Wartung"
+      },
+      "humidity_hc_n": {
+        "name": "Feuchte (HK{circuit})"
+      },
+      "hydraulic_scheme": {
+        "name": "Systemschema"
+      },
+      "hydraulic_station_power_consumption": {
+        "name": "Leistungsaufnahme Hydraulikstation"
+      },
+      "immersion_heater_energy_usage": {
+        "name": "Energieverbrauch Heizstab"
+      },
+      "live_power_consumption": {
+        "name": "Aktuelle Leistungsaufnahme"
+      },
+      "low_pressure": {
+        "name": "Niederdruck"
+      },
+      "manual_cooling_end_date": {
+        "name": "Kühlen für einige Tage Ende"
+      },
+      "manual_cooling_start_date": {
+        "name": "Kühlen für einige Tage Beginn"
+      },
+      "max_air_humidity": {
+        "name": "Max. Luftfeuchte"
+      },
+      "max_hot_water_temperature_maintenance": {
+        "name": "Max. Warmwassertemperatur (Wartung)"
+      },
+      "max_temperature": {
+        "name": "Max. Temperatur"
+      },
+      "max_temperature_2": {
+        "name": "Max. Temperatur 2"
+      },
+      "maximum_cylinder_charge_time": {
+        "name": "Max. Speicherladezeit"
+      },
+      "maximum_flow_temperature": {
+        "name": "Max. Vorlauftemperatur"
+      },
+      "maximum_residual_pump_head_d_231": {
+        "name": "Max. Restförderhöhe Pumpe (D.231)"
+      },
+      "maximum_return_temperature": {
+        "name": "Max. Rücklauftemperatur"
+      },
+      "min_air_humidity": {
+        "name": "Min. Luftfeuchte"
+      },
+      "mixer_actuator_state": {
+        "name": "Status Mischerantrieb"
+      },
+      "mixer_movement_hc_n": {
+        "name": "Mischerbewegung (HK{circuit})"
+      },
+      "mixer_position_hc_n": {
+        "name": "Mischerposition (HK{circuit})"
+      },
+      "mixer_sensors_1_7": {
+        "name": "Mischersensoren 1-7"
+      },
+      "mixer_sensors_8_12": {
+        "name": "Mischersensoren 8-12"
+      },
+      "mixing_circuit_1": {
+        "name": "Mischerkreis 1"
+      },
+      "mixing_circuit_2": {
+        "name": "Mischerkreis 2"
+      },
+      "mixing_circuit_3": {
+        "name": "Mischerkreis 3"
+      },
+      "multi_relay_setting": {
+        "name": "Einstellung Multirelais"
+      },
+      "operating_mode": {
+        "name": "Modus"
+      },
+      "outdoor_temperature_test": {
+        "name": "Außentemperatur (Test)"
+      },
+      "outside_air_temperature_ventilation": {
+        "name": "Außenlufttemperatur (Lüftung)"
+      },
+      "outside_air_temperature_ventilation_sensor_status": {
+        "name": "Außenlufttemperatur (Lüftung) Sensorstatus"
+      },
+      "outside_temperature": {
+        "name": "Außentemperatur"
+      },
+      "outside_temperature_date_time_message": {
+        "name": "Außentemperatur (Datum/Uhrzeit-Meldung)"
+      },
+      "outside_temperature_sensor": {
+        "name": "Außentemperatursensor"
+      },
+      "power_consumption_hmu": {
+        "name": "Leistungsaufnahme (HMU)"
+      },
+      "primary_circuit_flow_rate": {
+        "name": "Durchfluss Primärkreis"
+      },
+      "pump_additional_time": {
+        "name": "Pumpennachlaufzeit"
+      },
+      "pump_hours": {
+        "name": "Pumpe Betriebsstunden"
+      },
+      "pump_hours_hc_n": {
+        "name": "Pumpe Betriebsstunden (HK{circuit})"
+      },
+      "pump_power": {
+        "name": "Pumpenleistung"
+      },
+      "pump_starts_hc_n": {
+        "name": "Pumpe Starts (HK{circuit})"
+      },
+      "quick_veto_end_date": {
+        "name": "Schnellanpassung Enddatum"
+      },
+      "quick_veto_end_time": {
+        "name": "Schnellanpassung Endzeit"
+      },
+      "refrigerant_condensing_temperature": {
+        "name": "Kältemittel Kondensationstemperatur"
+      },
+      "refrigerant_high_pressure": {
+        "name": "Kältemittel Hochdruck"
+      },
+      "return_temperature": {
+        "name": "Rücklauftemperatur"
+      },
+      "room_humidity": {
+        "name": "Raumluftfeuchte"
+      },
+      "room_temp_modulation_hc_n": {
+        "name": "Raumtemperaturmodulation (HK{circuit})"
+      },
+      "room_temp_threshold_hc_n": {
+        "name": "Raumtemperaturschwelle (HK{circuit})"
+      },
+      "room_temperature": {
+        "name": "Raumtemperatur"
+      },
+      "room_temperature_zone_2": {
+        "name": "Raumtemperatur Zone 2"
+      },
+      "room_zone_mapping": {
+        "name": "Zonenzuordnung",
+        "state": {
+          "none": "keine"
+        }
+      },
+      "schedule_config": {
+        "name": "Zeitplan Konfiguration"
+      },
+      "schedule_timeframes": {
+        "name": "Zeitplan Zeitfenster"
+      },
+      "sensor_s10_temperature": {
+        "name": "Sensor S10 Temperatur"
+      },
+      "sensor_s11_temperature": {
+        "name": "Sensor S11 Temperatur"
+      },
+      "sensor_s12_temperature": {
+        "name": "Sensor S12 Temperatur"
+      },
+      "sensor_s1_temperature": {
+        "name": "Sensor S1 Temperatur"
+      },
+      "sensor_s2_temperature": {
+        "name": "Sensor S2 Temperatur"
+      },
+      "sensor_s3_temperature": {
+        "name": "Sensor S3 Temperatur"
+      },
+      "sensor_s4_temperature": {
+        "name": "Sensor S4 Temperatur"
+      },
+      "sensor_s5_temperature": {
+        "name": "Sensor S5 Temperatur"
+      },
+      "sensor_s6_temperature": {
+        "name": "Sensor S6 Temperatur"
+      },
+      "sensor_s7_temperature": {
+        "name": "Sensor S7 Temperatur"
+      },
+      "sensor_s8_temperature": {
+        "name": "Sensor S8 Temperatur"
+      },
+      "sensor_s9_temperature": {
+        "name": "Sensor S9 Temperatur"
+      },
+      "sensor_sx_temperature": {
+        "name": "Sensor Sx Temperatur"
+      },
+      "solar_energy_sum": {
+        "name": "Solarenergie gesamt"
+      },
+      "solar_energy_sum_dhw": {
+        "name": "Solarenergie gesamt (WW)"
+      },
+      "solar_energy_sum_heating": {
+        "name": "Solarenergie gesamt (Heizen)"
+      },
+      "solar_yield_total": {
+        "name": "Solarertrag gesamt"
+      },
+      "source_pressure": {
+        "name": "Quellendruck"
+      },
+      "source_temp_input": {
+        "name": "Quellentemperatur Eintritt"
+      },
+      "source_temp_output": {
+        "name": "Quellentemperatur Austritt"
+      },
+      "station_storage_temperature_assumed": {
+        "name": "Stationsspeichertemperatur (vermutet)"
+      },
+      "station_temperatures": {
+        "name": "Stationstemperaturen"
+      },
+      "status": {
+        "name": "Status"
+      },
+      "status_compressor_modulation": {
+        "name": "Status Kompressormodulation"
+      },
+      "status_compressor_power": {
+        "name": "Status Kompressorleistung"
+      },
+      "status_compressor_state": {
+        "name": "Status Kompressorzustand"
+      },
+      "status_flow_temperature": {
+        "name": "Status Vorlauftemperatur"
+      },
+      "status_hc_n": {
+        "name": "Status (HK{circuit})"
+      },
+      "status_heating_state": {
+        "name": "Status Heizzustand"
+      },
+      "status_water_pressure": {
+        "name": "Status Wasserdruck"
+      },
+      "storage_load_pump_hours": {
+        "name": "Speicherladepumpe Betriebsstunden"
+      },
+      "storage_temperature": {
+        "name": "Speichertemperatur"
+      },
+      "storage_temperature_desired": {
+        "name": "Speichersolltemperatur"
+      },
+      "storage_temperature_status_message": {
+        "name": "Speichertemperatur (Statusmeldung)"
+      },
+      "subcooling_actual": {
+        "name": "Unterkühlung Ist"
+      },
+      "subcooling_target": {
+        "name": "Unterkühlung Soll"
+      },
+      "supply_air_temperature": {
+        "name": "Zulufttemperatur"
+      },
+      "supply_air_temperature_sensor_status": {
+        "name": "Zulufttemperatur Sensorstatus"
+      },
+      "supply_temperature_weighted": {
+        "name": "Vorlauftemperatur (gewichtet)"
+      },
+      "system_error": {
+        "name": "Systemfehler"
+      },
+      "system_flow_temperature": {
+        "name": "Vorlauftemperatur Anlage"
+      },
+      "thermal_output": {
+        "name": "Wärmeleistung"
+      },
+      "three_way_valve_test": {
+        "name": "Dreiwegeventil (Test)"
+      },
+      "time": {
+        "name": "Uhrzeit"
+      },
+      "total_energy": {
+        "name": "Gesamtenergie"
+      },
+      "valve_status": {
+        "name": "Ventilstatus"
+      },
+      "ventilation_level_day": {
+        "name": "Lüftungsstufe Tag"
+      },
+      "ventilation_level_night": {
+        "name": "Lüftungsstufe Nacht"
+      },
+      "water_pressure": {
+        "name": "Wasserdruck"
+      },
+      "yield_cooling": {
+        "name": "Ertrag Kühlen"
+      },
+      "yield_cooling_month": {
+        "name": "Ertrag Kühlen Monat"
+      },
+      "yield_cooling_today": {
+        "name": "Ertrag Kühlen heute"
+      },
+      "yield_dhw": {
+        "name": "Ertrag Warmwasser"
+      },
+      "yield_dhw_month": {
+        "name": "Ertrag Warmwasser Monat"
+      },
+      "yield_dhw_today": {
+        "name": "Ertrag Warmwasser heute"
+      },
+      "yield_heating": {
+        "name": "Ertrag Heizen"
+      },
+      "yield_heating_month": {
+        "name": "Ertrag Heizen Monat"
+      },
+      "yield_heating_today": {
+        "name": "Ertrag Heizen heute"
+      },
+      "yield_month": {
+        "name": "Ertrag Monat"
+      },
+      "yield_today": {
+        "name": "Ertrag heute"
+      },
+      "yield_total": {
+        "name": "Ertrag gesamt"
+      },
+      "yield_year": {
+        "name": "Ertrag Jahr"
+      },
+      "zone_cooling_temp_desired": {
+        "name": "Zone Kühlen Wunschtemperatur"
+      },
+      "zone_name": {
+        "name": "Name der Zone"
+      },
+      "zone_name_part_2": {
+        "name": "Name der Zone (Teil 2)"
+      },
+      "zone_short_name": {
+        "name": "Kurzname der Zone"
+      },
+      "zone_special_function": {
+        "name": "Sonderfunktion Zone"
+      }
+    },
+    "switch": {
+      "away_mode": {
+        "name": "Abwesenheitsmodus"
+      },
+      "dhw_away_mode": {
+        "name": "Warmwasser Abwesenheitsmodus"
+      },
+      "dhw_boost": {
+        "name": "Warmwasser schnell"
+      },
+      "dhw_switch": {
+        "name": "Warmwasser Schalter"
+      },
+      "heating_switch": {
+        "name": "Heizen Schalter"
+      }
+    },
+    "water_heater": {
+      "domestic_hot_water": {
+        "name": "Warmwasser"
+      }
+    }
+  },
+  "device": {
+    "boiler_dhw": {
+      "name": "Boiler (Warmwasser)"
+    },
+    "domestic_hot_water": {
+      "name": "Warmwasser"
+    },
+    "ebusd_daemon": {
+      "name": "ebusd (Dienst)"
+    },
+    "heating_circuit_n": {
+      "name": "Heizkreis {number}"
+    },
+    "saunier_duval_geniaset_heat_pump": {
+      "name": "Saunier Duval GeniaSet Wärmepumpe"
+    },
+    "scan": {
+      "name": "Scan"
+    },
+    "vaillant_arotherm_heat_pump": {
+      "name": "Vaillant aroTHERM Wärmepumpe"
+    },
+    "vaillant_basv2_heating_control": {
+      "name": "Vaillant BASV2 Heizungsregelung"
+    },
+    "vaillant_boiler_controller": {
+      "name": "Vaillant Boiler Regler"
+    },
+    "vaillant_ebus_diagnostic": {
+      "name": "Vaillant eBUS (Diagnose)"
+    },
+    "vaillant_flexotherm_heat_pump": {
+      "name": "Vaillant flexoTHERM Wärmepumpe"
+    },
+    "vaillant_heat_pump": {
+      "name": "Vaillant Wärmepumpe"
+    },
+    "vaillant_hydraulic_station": {
+      "name": "Vaillant Hydraulikstation"
+    },
+    "vaillant_sensocomfort_control": {
+      "name": "Vaillant sensoCOMFORT Steuerung"
+    },
+    "vaillant_solar_controller": {
+      "name": "Vaillant Solarregler"
+    },
+    "zone_n": {
+      "name": "Zone {number}"
+    }
+  }
+}

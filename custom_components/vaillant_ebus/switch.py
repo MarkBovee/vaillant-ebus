@@ -16,6 +16,7 @@ from .backend.entity_factory import EntityDescription
 from .backend.models import is_no_data_value
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ async def async_setup_entry(
     coordinator.register_entity_adder("switch", lambda descriptions: async_add_entities(_build(descriptions)))
 
 
-class EbusdSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
+class EbusdSwitch(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SwitchEntity):
     # Initialize switch entity from entity description
     def __init__(
         self,
@@ -108,7 +109,7 @@ class EbusdSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
         self._attr_has_entity_name = True
         self._attr_entity_registry_enabled_default = desc.enabled_by_default
         self._attr_device_info = coordinator.get_device_info(desc.device_circuit)
-        self._attr_name = desc.meta.friendly_name or desc.name
+        self._set_entity_name(desc.meta.friendly_name or desc.name, "switch")
         if desc.meta.icon:
             self._attr_icon = desc.meta.icon
 
@@ -212,7 +213,7 @@ def _zone_away_state(coordinator: VaillantCoordinator, controller: str, zone: st
     return _is_holiday_active(start, end)
 
 
-class AwayModeSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
+class AwayModeSwitch(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SwitchEntity):
     # Initialize away mode switch with unique ID
     def __init__(
         self,
@@ -223,7 +224,7 @@ class AwayModeSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_away_mode"
         self._attr_has_entity_name = True
-        self._attr_name = "Away Mode"
+        self._set_entity_name("Away Mode", "switch")
         self._attr_icon = "mdi:exit-run"
         self._zone = zone
         self._attr_device_info = coordinator.get_device_info(zone)
@@ -278,7 +279,7 @@ class AwayModeSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
         await self.coordinator.async_write_registers(writes)
 
 
-class HwcBoostSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
+class HwcBoostSwitch(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SwitchEntity):
     """Toggle DHW boost mode via HwcSFMode register."""
 
     # Initialize DHW boost switch with unique ID and DHW device
@@ -290,7 +291,7 @@ class HwcBoostSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_hwc_boost"
         self._attr_has_entity_name = True
-        self._attr_name = "DHW Boost"
+        self._set_entity_name("DHW Boost", "switch")
         self._attr_icon = "mdi:water-boiler"
         self._attr_device_info = coordinator.get_device_info("dhw")
 
@@ -336,7 +337,7 @@ class HwcBoostSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
             await self.coordinator.async_request_refresh()
 
 
-class HwcAwayModeSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
+class HwcAwayModeSwitch(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SwitchEntity):
     """Toggle DHW holiday mode by setting HwcHolidayStartPeriod/EndPeriod."""
 
     # Initialize DHW away mode switch with unique ID and DHW device
@@ -348,7 +349,7 @@ class HwcAwayModeSwitch(CoordinatorEntity[VaillantCoordinator], SwitchEntity):
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_hwc_away_mode"
         self._attr_has_entity_name = True
-        self._attr_name = "DHW Away Mode"
+        self._set_entity_name("DHW Away Mode", "switch")
         self._attr_icon = "mdi:water-boiler-off"
         self._attr_device_info = coordinator.get_device_info("dhw")
 

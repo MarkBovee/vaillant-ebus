@@ -234,6 +234,24 @@ INTEGRATION_POLLED_CONTROLLER_REGISTERS = frozenset(
     {"z1RoomHumidity", "ManualCoolingStartDate", "ManualCoolingEndDate"}
 )
 
+# Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
+# on an HMU00 SW0607, so a stopped compressor still showed as running.
+HEAT_PUMP_PLAIN_READ_RUN_DATA = frozenset(
+    {
+        "RunDataAirInletTemp",
+        "RunDataBuildingCPumpPower",
+        "RunDataCompressorInletTemp",
+        "RunDataCompressorOutletTemp",
+        "RunDataCompressorSpeed",
+        "RunDataEEVOutletTemp",
+        "RunDataEEVPositionAbs",
+        "RunDataFan1Speed",
+        "RunDataFan2Speed",
+        "RunDataHighPressure",
+        "RunDataStatuscode",
+    }
+)
+
 # Heat-pump registers that ebusd's own CSV defines as plain `r` (issue #227: `PowerConsumptionHmu`, `b516 14` in
 # `08.hmu.HW5103.csv`). ebusd never polls them and `find` lists them, so the map-driven pass skips them; the energy
 # poll re-reads them on the circuit where they were discovered.

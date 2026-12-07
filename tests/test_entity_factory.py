@@ -1561,6 +1561,26 @@ def test_issue233_sw0308_runstats_compressor_starts_has_no_entity() -> None:
     assert "hmu.RunStatsCompressorStarts.value" in {e.key for e in EntityFactoryService().generate(other)}
 
 
+# Intent: on HMU00 SW0308 `RunStatsFan1Starts` gets no entity, taken from the SW0308 community capture.
+# Why: issue #272 - a flexoTHERM has no fan, and the answer decodes to values that match no reading. Like the compressor
+#      start counter, the register must be withheld in the factory, so a cached value cannot bring the entity back.
+def test_issue272_sw0308_fan1_starts_has_no_entity() -> None:
+    sw0308 = DiscoveryService.build_device_graph(
+        load_find_lines("community/hmu00_issue102_heating_start_2026-10-25_090329_discovery.yaml", after=True)
+    )
+
+    keys = {e.key for e in EntityFactoryService().generate(sw0308)}
+    forced = {
+        e.key
+        for e in EntityFactoryService().generate(
+            sw0308, yaml_overrides={"hmu.RunStatsFan1Starts": {"enabled": True}}
+        )
+    }
+
+    assert "hmu.RunStatsFan1Starts.value" not in keys
+    assert "hmu.RunStatsFan1Starts.value" in forced
+
+
 # Intent: on the R91g community CSV no zone or DHW holiday entity is created from registers that CSV lacks.
 # Why: discussion #31 - that CSV has system-wide HolidayStartDate/EndDate; holiday entities are per register, so they
 #      must simply be absent there (no placeholder entity for a missing `Z1HolidayStartPeriod`).

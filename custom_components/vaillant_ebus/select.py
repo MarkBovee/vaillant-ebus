@@ -14,6 +14,7 @@ from .backend.entity_factory import EntityDescription
 from .backend.models import is_no_data_value
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ async def async_setup_entry(
     coordinator.register_entity_adder("select", lambda descriptions: async_add_entities(_build(descriptions)))
 
 
-class EbusdSelect(CoordinatorEntity[VaillantCoordinator], SelectEntity):
+class EbusdSelect(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], SelectEntity):
     # Initialize select entity from entity description
     def __init__(
         self,
@@ -59,7 +60,7 @@ class EbusdSelect(CoordinatorEntity[VaillantCoordinator], SelectEntity):
         self._attr_has_entity_name = True
         self._attr_entity_registry_enabled_default = desc.enabled_by_default
         self._attr_device_info = coordinator.get_device_info(desc.device_circuit)
-        self._attr_name = desc.meta.friendly_name or desc.name
+        self._set_entity_name(desc.meta.friendly_name or desc.name, "select")
         # Raw value to the text people see; a select without labels shows the raw values.
         self._labels = desc.meta.value_labels or {}
         self._attr_options = [self._labels.get(option, option) for option in desc.meta.options or []]

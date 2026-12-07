@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.17.1 - 2026-12-07
+
+### Added
+
+- **German entity and device names.** A Home Assistant system set to German shows German names. English systems see no change. New entity IDs stay English, so they match existing installs. Device names need Home Assistant 2026.11 or later; older versions keep the English device name. Thanks @majestixx (PR #276).
+
+### Changed
+
+- **Controller Yield Total is a regular kWh sensor.** `ctlv2.YieldTotal` now has unit kWh, device class energy and state class `total_increasing`, and it is no longer a diagnostic entity. The unit is an owner decision; no capture proves it on the ctlv2 circuit yet. Thanks @majestixx (PR #277).
+
+### Fixed
+
+- **Controller Yield Total statistics.** Since the change to kWh in this release, Home Assistant stopped recording long-term statistics for `ctlv2.YieldTotal`, because the statistics recorded before had no unit. On start, the integration now relabels those stored statistics to kWh (issue #277 follow-up). The recorded values are not converted or removed.
+- **Parent device link on older Home Assistant versions.** The child devices of a heat pump system were linked with a Home Assistant function that may be missing on the versions the integration declares (2026.3). The link now uses a function available on those versions too.
+- **Maximum residual head on SW0308.** D.231 reports up to 1100 mbar on a flexoTHERM SW0308, but the plausible range stopped at 900, so the value read unavailable. The range now goes up to 1100; values above it are still rejected (issue #272).
+- **Fan 1 Starts on a flexoTHERM SW0308.** A flexoTHERM has no fan, and its answer decoded to values that match no reading. The entity is no longer created on that firmware (issue #272).
+
+- **Frozen values and empty calendars on CTLV2 and HMU00 systems.** ebusd defines these messages as plain `r` and never polls them, so the values stayed at their first read and the time programs were never read. Controller temperatures, settings and states, and heat pump run data are now re-read on the 5-minute energy interval. Time programs are read on the 15-minute interval, limited to the slots in use. Thanks @majestixx (PR #275).
+
 ## 1.17.0 - 2026-12-01
 
 Counters that no longer jump when ebusd decodes the answer of another register, counters that no longer stand still,

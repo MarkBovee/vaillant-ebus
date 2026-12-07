@@ -20,6 +20,7 @@ from .backend.models import (
 )
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, dhw_heating_state, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 
 # Create binary sensor entities plus connection and fault sensors
@@ -95,7 +96,7 @@ async def async_setup_entry(
 BINARY_TRUE_VALUES = {"on", "1", "true", "yes", "running", "day", "heat", "cool", "exthwc"}
 
 
-class EbusdBinarySensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
+class EbusdBinarySensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
     # Initialize binary sensor from entity description
     def __init__(
         self,
@@ -110,7 +111,7 @@ class EbusdBinarySensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEnti
         self._attr_has_entity_name = True
         self._attr_entity_registry_enabled_default = desc.enabled_by_default
         self._attr_device_info = coordinator.get_device_info(desc.device_circuit)
-        self._attr_name = desc.meta.friendly_name or desc.name
+        self._set_entity_name(desc.meta.friendly_name or desc.name, "binary_sensor")
         if desc.meta.icon:
             self._attr_icon = desc.meta.icon
 
@@ -138,16 +139,16 @@ class EbusdBinarySensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEnti
         return self.coordinator.last_update_success
 
 
-class EbusdConnectionSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
+class EbusdConnectionSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
     """Report local ebusd connectivity instead of cloud availability."""
 
     _attr_has_entity_name = True
-    _attr_name = "Online"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
     # Initialize connection sensor with unique ID and device info
     def __init__(self, coordinator: VaillantCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("Online", "binary_sensor")
         self._attr_unique_id = f"{entry.entry_id}_ebusd_online"
         self._attr_device_info = coordinator.get_device_info(coordinator.heat_pump_circuit)
 
@@ -171,16 +172,16 @@ def _is_error_answer(value: str | None) -> bool:
     return is_no_error_answer(ERROR_SLOT_REGISTER, value) or not is_no_data_value(value)
 
 
-class EbusdFaultSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
+class EbusdFaultSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
     """Aggregate current HMU and controller eBUS fault registers."""
 
     _attr_has_entity_name = True
-    _attr_name = "Trouble Codes"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
     # Initialize fault sensor with unique ID and device info
     def __init__(self, coordinator: VaillantCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("Trouble Codes", "binary_sensor")
         self._attr_unique_id = f"{entry.entry_id}_fault_active"
         self._attr_device_info = coordinator.get_device_info(coordinator.heat_pump_circuit)
 
@@ -211,7 +212,7 @@ class EbusdFaultSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntit
         return self.coordinator.last_update_success
 
 
-class EbusdTankPresentSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
+class EbusdTankPresentSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
     """Derived DHW storage-tank presence from the controller storage-temperature sentinel.
 
     On buses without a connected tank the controller's HwcStorageTemp poll
@@ -221,13 +222,13 @@ class EbusdTankPresentSensor(CoordinatorEntity[VaillantCoordinator], BinarySenso
     """
 
     _attr_has_entity_name = True
-    _attr_name = "DHW Tank Present"
     _attr_icon = "mdi:water-boiler"
     _attr_entity_registry_enabled_default = True
 
     # Attach the tank-present sensor to the domestic hot water device.
     def __init__(self, coordinator: VaillantCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("DHW Tank Present", "binary_sensor")
         self._attr_unique_id = f"{entry.entry_id}_dhw_tank_present"
         self._attr_device_info = coordinator.get_device_info("dhw")
 
@@ -247,7 +248,7 @@ class EbusdTankPresentSensor(CoordinatorEntity[VaillantCoordinator], BinarySenso
         return self.coordinator.last_update_success
 
 
-class EbusdDhwHeatingSensor(CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
+class EbusdDhwHeatingSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], BinarySensorEntity):
     """Derived DHW heating state of a heat pump: on while it is in hot water mode.
 
     A Home Assistant water heater has no heating or idle state, so this derives the state from the status fields of
@@ -256,7 +257,6 @@ class EbusdDhwHeatingSensor(CoordinatorEntity[VaillantCoordinator], BinarySensor
     """
 
     _attr_has_entity_name = True
-    _attr_name = "DHW Heating"
     _attr_icon = "mdi:water-boiler"
     _attr_device_class = BinarySensorDeviceClass.HEAT
 
@@ -264,6 +264,7 @@ class EbusdDhwHeatingSensor(CoordinatorEntity[VaillantCoordinator], BinarySensor
     # The id must not look like a generated register id, so cleanup never treats it as an orphan.
     def __init__(self, coordinator: VaillantCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
+        self._set_entity_name("DHW Heating", "binary_sensor")
         self._attr_unique_id = f"{entry.entry_id}_dhw_heating"
         self._attr_device_info = coordinator.get_device_info("dhw")
 

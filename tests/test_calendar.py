@@ -86,7 +86,7 @@ def test_parse_slot() -> None:
 def test_calendar_empty_without_data() -> None:
     cal = EbusdCalendar(_coordinator(), _entry(), "Cooling Program", "Z1CoolingTimer")
     assert cal._attr_unique_id == "entry-1_calendar_z1coolingtimer"
-    assert cal._attr_name == "Cooling Program"
+    assert cal.english_name == "Cooling Program"
     start = datetime(2026, 8, 27, 0, 0)
     end = datetime(2026, 8, 28, 0, 0)
     assert cal._events_between(start, end) == []

@@ -244,6 +244,8 @@ HMUX0_SW0407_ACTIVE_POWER = HardwareProfile(
 # the profile's owner; a YAML `enabled: true` override still creates the entity.
 UNRELIABLE_REGISTERS: tuple[tuple[HardwareProfile, frozenset[str]], ...] = (
     (HMU00_SW0308, frozenset({"RunStatsCompressorStarts"})),
+    # A flexoTHERM has no fan, and its Fan 1 Starts answer (issue #272) decodes to values that match no reading.
+    (HMU00_SW0308, frozenset({"RunStatsFan1Starts"})),
     # `B516 14` answers empty on these firmwares (owner live read on SW0522, issue #259 capture on SW0517); SW0901,
     # SW0902 and SW0905 decode it (issue #227 captures).
     (HMU00_SW0517, frozenset({"PowerConsumptionHmu"})),

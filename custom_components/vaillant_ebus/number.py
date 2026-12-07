@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .backend.entity_factory import EntityDescription
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
+from .entity_naming import TranslatedNameMixin
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,7 +44,7 @@ async def async_setup_entry(
     coordinator.register_entity_adder("number", lambda descriptions: async_add_entities(_build(descriptions)))
 
 
-class EbusdNumber(CoordinatorEntity[VaillantCoordinator], NumberEntity):
+class EbusdNumber(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], NumberEntity):
     # Initialize number entity from entity description
     def __init__(
         self,
@@ -58,7 +59,7 @@ class EbusdNumber(CoordinatorEntity[VaillantCoordinator], NumberEntity):
         self._attr_has_entity_name = True
         self._attr_entity_registry_enabled_default = desc.enabled_by_default
         self._attr_device_info = coordinator.get_device_info(desc.device_circuit)
-        self._attr_name = desc.meta.friendly_name or desc.name
+        self._set_entity_name(desc.meta.friendly_name or desc.name, "number")
         self._attr_native_min_value = desc.meta.min_value or 0
         self._attr_native_max_value = desc.meta.max_value or 100
         self._attr_native_step = desc.meta.step or 1

@@ -3569,6 +3569,13 @@ async def test_hmux0_scan_bootstrap_ignores_generic_hmu_alias_definitions() -> N
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
 
 
+# Intent: a D.231 maximum residual head of 1100 mbar, the maximum the SW0308 reports, is kept; a value above it is not.
+# Why: issue #272 - the range stopped at 900, so the real value read unavailable. The rejection cases keep it a filter.
+@pytest.mark.parametrize(("raw", "expected"), [("1100", "1100"), ("900", "900"), ("1101", None), ("199", None)])
+def test_issue272_max_residual_head_keeps_values_up_to_1100(raw: str, expected: str | None) -> None:
+    assert _usable_register_value("hmu.MaxResidualHead", raw) == expected
+
+
 # Intent: _usable_register_value rejects implausible HMUX0 return temperatures.
 # Why: stops absurd decode results from becoming sensor state.
 @pytest.mark.parametrize("raw", ("1082.88", "-423.75"))
@@ -4096,8 +4103,10 @@ async def test_poll_skips_error_placeholder_until_a_later_find_recovers_it(monke
         coordinator._runtime_definitions["error_energy"] = "r,ctlv2,HwcOpMode,HwcOpMode,31,1,B516,14"
         coordinator.ebus.read_register.reset_mock()
         await coordinator._fallback_read(include_placeholders=True, include_energy=True)
+        # `Z1OpMode` is a plain-`r` controller state with its own re-read rule on the energy interval.
         assert [call.args[:2] for call in coordinator.ebus.read_register.await_args_list] == [
-            ("ctlv2", "Hc1FlowTempCalc")
+            ("ctlv2", "Z1OpMode"),
+            ("ctlv2", "Hc1FlowTempCalc"),
         ]
 
         coordinator.ebus.read_register.reset_mock()
@@ -5817,6 +5826,12 @@ async def test_ebus_settable() -> None:
         assert c.ebus is None
 
 
+# Intent: return the device registry module that the coordinator uses, so a test can patch its lookup.
+# Why: tests must replace the registry calls on the module the coordinator actually imported.
+def device_registry_module() -> types.ModuleType:
+    return sys.modules["homeassistant.helpers.device_registry"]
+
+
 # Intent: child device info resolves via_device_id from the device registry for a parented circuit.
 # Why: protects HA device hierarchy linking child circuits to their parent device.
 async def test_get_device_info_with_parent() -> None:
@@ -5827,9 +5842,11 @@ async def test_get_device_info_with_parent() -> None:
         c.ebus = MagicMock()
         c.ebus.version = "23.2"
 
-        device_registry = sys.modules["homeassistant.helpers.device_registry"]
-        device_registry.async_get_device_id_by_identifier = MagicMock(return_value="parent-device-id")
-        info = c.get_device_info("ctlv2")
+        registry = MagicMock()
+        parent = SimpleNamespace(id="parent-device-id", config_entries={c._entry.entry_id})
+        registry.async_get_device.return_value = parent
+        with patch.object(device_registry_module(), "async_get", return_value=registry):
+            info = c.get_device_info("ctlv2")
         assert info.get("via_device_id") == "parent-device-id"
         assert "via_device" not in info
 
@@ -5854,10 +5871,27 @@ async def test_get_device_info_omits_parent_when_registry_lookup_fails() -> None
         c._graph = _make_graph()
         c.ebus = MagicMock()
         c.ebus.version = "23.2"
-        device_registry = sys.modules["homeassistant.helpers.device_registry"]
-        device_registry.async_get_device_id_by_identifier = MagicMock(side_effect=ValueError)
+        registry = MagicMock()
+        registry.async_get_device.return_value = None
+        with patch.object(device_registry_module(), "async_get", return_value=registry):
+            info = c.get_device_info("ctlv2")
 
-        info = c.get_device_info("ctlv2")
+        assert "via_device_id" not in info
+
+
+# Intent: a parent device that belongs to another config entry is not linked to this entry's child.
+# Why: with two ebusd entries, the same circuit name must not link a child to the other system's parent.
+async def test_get_device_info_ignores_parent_of_another_entry() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        c = VaillantCoordinator(_hass(tmpdir), _entry())
+        c._graph = _make_graph()
+        c.ebus = MagicMock()
+        c.ebus.version = "23.2"
+        registry = MagicMock()
+        other = SimpleNamespace(id="other-entry-device", config_entries={"other-entry"})
+        registry.async_get_device.return_value = other
+        with patch.object(device_registry_module(), "async_get", return_value=registry):
+            info = c.get_device_info("ctlv2")
 
         assert "via_device_id" not in info
 
