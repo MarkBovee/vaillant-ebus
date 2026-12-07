@@ -4096,8 +4096,10 @@ async def test_poll_skips_error_placeholder_until_a_later_find_recovers_it(monke
         coordinator._runtime_definitions["error_energy"] = "r,ctlv2,HwcOpMode,HwcOpMode,31,1,B516,14"
         coordinator.ebus.read_register.reset_mock()
         await coordinator._fallback_read(include_placeholders=True, include_energy=True)
+        # `Z1OpMode` is a plain-`r` controller state with its own re-read rule on the energy interval.
         assert [call.args[:2] for call in coordinator.ebus.read_register.await_args_list] == [
-            ("ctlv2", "Hc1FlowTempCalc")
+            ("ctlv2", "Z1OpMode"),
+            ("ctlv2", "Hc1FlowTempCalc"),
         ]
 
         coordinator.ebus.read_register.reset_mock()

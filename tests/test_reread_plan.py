@@ -49,6 +49,8 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#242",
         "#259",
         "#267",
+        "#227 controller",
+        "#227 run data",
         "#171",
         "#213",
         "#205 SW0406",
@@ -62,11 +64,46 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#259 controller",
         "#267 modules",
         "#256",
+        "#256 Timeframes",
     ]
     cadences = [rule.cadence for rule in REREAD.REREAD_RULES]
-    assert cadences[:7] == [REREAD.Cadence.ENERGY_INTERVAL] * 7
-    assert set(cadences[7:-4]) == {REREAD.Cadence.EVERY_POLL}
-    assert cadences[-4:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 4
+    assert cadences[:9] == [REREAD.Cadence.ENERGY_INTERVAL] * 9
+    assert set(cadences[9:-5]) == {REREAD.Cadence.EVERY_POLL}
+    assert cadences[-5:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 5
+
+
+# Intent: a controller temperature is re-read on the energy interval, with or without a cached value; nothing is
+#         nominated when it is absent or listed by a module that is not the controller.
+# Why: ebusd's CSV defines these as plain `r` messages, so the values froze at the first read.
+def test_controller_plain_reads_need_the_controller() -> None:
+    read = ("ctlv2", "HwcStorageTemp")
+    base = ("ctlv2 Z1OpMode = auto", "ctlv2 HwcOpMode = auto")
+    graph = _graph_of(*base, "ctlv2 HwcStorageTemp = 45.5")
+
+    assert read in REREAD.plan_rereads(graph, {}, include_energy=True)
+    assert read not in REREAD.plan_rereads(graph, {}, include_energy=False)
+    idle = _graph_of(*base, "ctlv2 HwcStorageTemp = no data stored")
+    assert read in REREAD.plan_rereads(idle, {}, include_energy=True)
+    for lines in ((), ("bai HwcStorageTemp = 45.5",)):
+        reads = REREAD.plan_rereads(_graph_of(*base, *lines), {}, include_energy=True)
+        assert not [item for item in reads if item[1] == "HwcStorageTemp"]
+
+
+# Intent: a passive definition of the same register keeps the planner from reading it.
+# Why: a re-read rule only nominates; it must never bypass the passive gate.
+def test_dhw_storage_temperature_passive_definition_is_not_read() -> None:
+    graph = _graph_of("ctlv2 Z1OpMode = auto", "ctlv2 HwcOpMode = auto", "ctlv2 HwcStorageTemp = 45.5")
+    planner = load_backend("fallback_planner")
+    passive = {"x": "u,ctlv2,HwcStorageTemp,x,f1,15,B524,020001000500,value,,EXP"}
+
+    # Plan the energy poll with the given runtime definitions.
+    def plan(definitions: dict[str, str]) -> list[tuple[str, str]]:
+        return planner.plan_fallback_reads(
+            graph, set(graph.raw_registers), definitions, lambda circuit: "ctlv2", {}, include_energy=True
+        )
+
+    assert ("ctlv2", "HwcStorageTemp") in plan({})
+    assert ("ctlv2", "HwcStorageTemp") not in plan(passive)
 
 
 # Intent: only the listed B511/B524/B555 definitions are re-read; other plain-`r` definitions of the same messages and
