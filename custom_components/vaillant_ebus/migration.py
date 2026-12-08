@@ -90,7 +90,26 @@ def disable_legacy_room_temp_switch_sensor_aliases(
 
 # Counters whose long-term statistics were recorded before the integration gave them a unit. Each row is
 # (circuit, register, unit, unit class). Only the stored unit is relabelled; the recorded values stay as they are.
-UNIT_RELABELED_COUNTERS: tuple[tuple[str, str, str, str], ...] = (("ctlv2", "YieldTotal", "kWh", "energy"),)
+UNIT_RELABELED_COUNTERS: tuple[tuple[str, str, str, str], ...] = (
+    ("ctlv2", "YieldTotal", "kWh", "energy"),
+    # E7C room controller temperatures that were plain numbers before issue #281 (owner-tested: Home Assistant
+    # suppressed the statistics of `DisplayedRoomTemp` after the unit changed from none to degC).
+    *(
+        ("e7c", name, "°C", "temperature")
+        for name in (
+            "RoomTemp",
+            "DisplayedRoomTemp",
+            "HeatingTempSet",
+            "HeatingOverrideTemp",
+            "VacationTempSet",
+            "HeatingTemp1",
+            "HeatingTemp2",
+            "RoomTempMaxAllowed",
+            "RoomTempCorr",
+            "RoomTempCorrFact",
+        )
+    ),
+)
 
 
 # Decide whether a recorder metadata row still has no unit, so the stored unit must be relabelled.
