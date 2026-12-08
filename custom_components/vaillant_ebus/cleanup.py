@@ -88,14 +88,53 @@ def _is_user_alias(alias: Any) -> bool:
 _DEFAULT_SENSOR_OPTION_KEYS = frozenset({"suggested_display_precision", "suggested_unit_of_measurement"})
 
 
+# The domains and device classes Home Assistant exposes to Assist by default (`exposed_entities.py`), copied so this
+# module stays free of Home Assistant imports.
+_DEFAULT_EXPOSED_DOMAINS = frozenset(
+    {
+        "climate",
+        "cover",
+        "fan",
+        "humidifier",
+        "light",
+        "media_player",
+        "scene",
+        "switch",
+        "todo",
+        "vacuum",
+        "water_heater",
+    }
+)
+_DEFAULT_EXPOSED_DEVICE_CLASSES: dict[str, frozenset[str]] = {
+    "binary_sensor": frozenset({"door", "garage_door", "lock", "motion", "opening", "presence", "window"}),
+    "sensor": frozenset({"aqi", "co", "co2", "humidity", "pm10", "pm25", "temperature", "volatile_organic_compounds"}),
+}
+
+
+# Report whether Home Assistant exposes this row to Assist on its own, so `should_expose: True` is its default.
+# Issue #282: a climate or switch row is exposed when it is created, so every stale Zone 1 climate and away switch
+# looked customised and the repair never offered them. The rule mirrors Home Assistant's `_is_default_exposed`.
+def _exposed_by_default(entry: Any) -> bool:
+    if getattr(entry, "entity_category", None) is not None or getattr(entry, "hidden_by", None) is not None:
+        return False
+    domain = str(getattr(entry, "entity_id", "")).partition(".")[0]
+    if domain in _DEFAULT_EXPOSED_DOMAINS:
+        return True
+    device_class = getattr(entry, "device_class", None) or getattr(entry, "original_device_class", None)
+    if device_class is None:
+        return False
+    return str(getattr(device_class, "value", device_class)) in _DEFAULT_EXPOSED_DEVICE_CLASSES.get(domain, frozenset())
+
+
 # Report whether the registry `options` hold a choice the user made, not the defaults of a new row.
 # Since Home Assistant 2026.10 every row carries `sensor.suggested_display_precision` and
 # `conversation.should_expose: False`; a unit or display precision override or an Assist exposure is user data.
-def _has_user_options(options: Any) -> bool:
+# An exposure is user data only where Home Assistant would not expose the row by itself (`exposed_by_default`).
+def _has_user_options(options: Any, exposed_by_default: bool = False) -> bool:
     if not isinstance(options, Mapping):
         return False
     conversation = options.get("conversation")
-    if isinstance(conversation, Mapping) and conversation.get("should_expose") is True:
+    if isinstance(conversation, Mapping) and conversation.get("should_expose") is True and not exposed_by_default:
         return True
     for domain, domain_options in options.items():
         if domain == "conversation" or not isinstance(domain_options, Mapping):
@@ -117,7 +156,7 @@ def is_customized(entry: Any) -> bool:
         or getattr(entry, "labels", None)
         or getattr(entry, "categories", None)
         or getattr(entry, "device_class", None)
-        or _has_user_options(getattr(entry, "options", None))
+        or _has_user_options(getattr(entry, "options", None), _exposed_by_default(entry))
         or any(_is_user_alias(alias) for alias in aliases)
         or _marker(getattr(entry, "hidden_by", None)) == "user"
     )
@@ -151,10 +190,16 @@ def _is_generated_id(unique_id: str, entry_id: str) -> bool:
 # Report whether a restored row may be offered for removal given the zones the controllers declare unused.
 # The climate and flow-range entities exist only while a zone shows a live room temperature, so a short read error on
 # the bus drops them after a reload and their rows turn into placeholders although the zone is real (issue #192, the
-# Zone 1 climate was deleted). Such a row is an orphan only when the controller itself says the zone is inactive.
-def _zone_row_may_go(unique_id: str, unused_zone_numbers: Collection[int]) -> bool:
+# Zone 1 climate was deleted). Such a row is an orphan only when the controller itself says the zone is inactive, or
+# when no device on the bus knows the zone at all (issue #282, a boiler with a room thermostat and no zone controller).
+# `zone_numbers_on_bus` is None when the bus is unknown; the zone rows then stay.
+def _zone_row_may_go(
+    unique_id: str, unused_zone_numbers: Collection[int], zone_numbers_on_bus: Collection[int] | None = None
+) -> bool:
     number = _hand_built_zone_number(str(unique_id))
-    return number is None or number in unused_zone_numbers
+    if number is None or number in unused_zone_numbers:
+        return True
+    return zone_numbers_on_bus is not None and number not in zone_numbers_on_bus
 
 
 # List the registry entries of this config entry that no entity provides any more.
@@ -169,6 +214,7 @@ def find_orphans(
     domain: str,
     generated_unique_ids: Collection[str],
     unused_zone_numbers: Collection[int] = (),
+    zone_numbers_on_bus: Collection[int] | None = None,
 ) -> OrphanReport:
     orphans: list[OrphanEntity] = []
     kept: list[OrphanEntity] = []
@@ -182,7 +228,9 @@ def find_orphans(
         if str(entry.unique_id).lower().endswith(LEGACY_HELPER_SUFFIXES):
             is_orphan = True
         elif disabled_by is None:
-            is_orphan = _is_restored_placeholder(state) and _zone_row_may_go(entry.unique_id, unused_zone_numbers)
+            is_orphan = _is_restored_placeholder(state) and _zone_row_may_go(
+                entry.unique_id, unused_zone_numbers, zone_numbers_on_bus
+            )
         else:
             is_orphan = _is_generated_id(entry.unique_id, entry_id) and entry.unique_id not in generated_unique_ids
         if not is_orphan:
@@ -223,13 +271,23 @@ def find_dormant(
     return tuple(dormant), tuple(kept)
 
 
+# Report whether the device carries a name the user chose, other than the name the integration gives it.
+# Issue #282: an empty "Vaillant sensoCOMFORT Control" device had `name_by_user` set to exactly its own name; removing
+# it loses nothing the user typed, while keeping it left an empty device for ever.
+def _device_renamed(device: Any) -> bool:
+    name_by_user = getattr(device, "name_by_user", None)
+    if not name_by_user:
+        return False
+    return str(name_by_user).strip() != str(getattr(device, "name", None) or "").strip()
+
+
 # Report whether a device belongs to this integration, has no entity row left and carries no user data.
 # A device the user renamed or labelled stays, because that is user data like a renamed entity.
 def _device_may_go(device: Any, domain: str, devices_with_entities: Collection[str]) -> bool:
     return (
         any(identifier[0] == domain for identifier in device.identifiers)
         and device.id not in devices_with_entities
-        and not getattr(device, "name_by_user", None)
+        and not _device_renamed(device)
         and not getattr(device, "labels", None)
     )
 
@@ -317,7 +375,11 @@ def stale_report(
         for entity in coordinator.entities
         if getattr(entity, "enabled_by_default", True) is False and register_key_fold(entity) not in runtime_defined
     }
-    report = find_orphans(registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers())
+    # A coordinator without the bus view (older stand-ins) keeps every zone row, as before issue #282.
+    zones_on_bus = coordinator.zone_numbers_on_bus() if hasattr(coordinator, "zone_numbers_on_bus") else None
+    report = find_orphans(
+        registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers(), zones_on_bus
+    )
     dormant, kept = find_dormant(registry, states, entry_id, domain, switched_off)
     live_circuits = {
         str(getattr(entity, "device_circuit", None) or "").casefold() for entity in coordinator.entities

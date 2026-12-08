@@ -1127,6 +1127,27 @@ def unused_zone_numbers(graph: DeviceGraph) -> frozenset[int]:
     return frozenset({number for _, number in declared} - in_use)
 
 
+# A register of zone or heating circuit N: `Z<N>...` or `Hc<N>...` (not `HcPumpMode`, which carries no number).
+_ZONE_NUMBERED_KEY = re.compile(r"^[^.]+\.(?:Z|Hc)(\d+)", re.IGNORECASE)
+
+
+# List the zone numbers that some device on the bus knows: a `Z<N>`/`Hc<N>` register or a `z<N>`/`hc<N>` zone node.
+# A boiler with only a room thermostat (issue #282, BAI00 + E7C00) has no zone at all, so no controller can ever
+# declare its Zone 1 unused; the absence of every zone register is the evidence instead.
+def zone_numbers_on_bus(graph: DeviceGraph) -> frozenset[int]:
+    numbers = {
+        int(match.group(1))
+        for key in (*graph.raw_registers, *graph.placeholder_registers)
+        if (match := _ZONE_NUMBERED_KEY.match(key))
+    }
+    for node in graph.nodes.values():
+        for circuit in (node.circuit, *node.zone_circuits, *node.heating_circuits):
+            match = re.fullmatch(r"(?:z|hc)(\d+)", circuit, re.IGNORECASE)
+            if match:
+                numbers.add(int(match.group(1)))
+    return frozenset(numbers)
+
+
 # Map each valid zone to its single owning circuit; a zone claimed by two circuits belongs to none.
 # The coordinator and the entity factory share this so a zone-based decision cannot drift between them.
 def valid_zone_owners(graph: DeviceGraph) -> dict[str, str]:

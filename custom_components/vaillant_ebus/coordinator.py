@@ -66,6 +66,7 @@ from .backend.models import (
     is_transient_ebusd_error,
     valid_zone_owners,
     zero_idle_registers,
+    zone_numbers_on_bus,
 )
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import build_runtime_defines, read_only_timer_programs, uses_b555_day_writes
@@ -1294,6 +1295,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     # The cleanup treats the hand-built climate rows of any other zone as live, even while the zone reports no value.
     def unused_zone_numbers(self) -> frozenset[int]:
         return frozenset() if self._graph is None else unused_zone_numbers(self._graph)
+
+    # The zone numbers that some device on the bus knows; the stale-entity report may drop rows of any other zone.
+    def zone_numbers_on_bus(self) -> frozenset[int] | None:
+        return None if self._graph is None else zone_numbers_on_bus(self._graph)
 
     # The runtime definitions ebusd accepted and ebusd's answer to every definition sent since the last connect.
     # The discovery dump records both, so a dump shows why a defined register is missing.

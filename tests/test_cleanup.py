@@ -730,3 +730,92 @@ def test_stale_disable_skips_rows_the_user_customised() -> None:
     )
 
     assert disabled == ["sensor.plain"]
+
+
+EXPOSED = {"conversation": {"should_expose": True}}
+
+
+# Intent: an Assist exposure that Home Assistant sets on its own (climate, switch, temperature sensor) is no
+#         customisation; an exposure of a row Home Assistant would not expose stays user data.
+# Why: issue #282 - every climate and switch row is exposed when created, so the stale Zone 1 climate and away switch
+#      looked customised and the repair never offered them.
+def test_default_assist_exposure_is_not_a_customisation() -> None:
+    assert not CLEANUP.is_customized(_row("climate.zone_1_flow", "climate_flow_temp_range", options=EXPOSED))
+    assert not CLEANUP.is_customized(_row("switch.zone_1_away_mode", "away_mode", options=EXPOSED))
+    assert not CLEANUP.is_customized(
+        _row("sensor.room", "ebusd_e7c_roomtemp", options=EXPOSED, original_device_class="temperature")
+    )
+    assert CLEANUP.is_customized(_row("sensor.pressure", "ebusd_bai_waterpressure", options=EXPOSED))
+    assert CLEANUP.is_customized(_row("switch.service", "ebusd_bai_service", options=EXPOSED, entity_category="config"))
+
+
+# Intent: an empty device whose `name_by_user` equals its own name is listed for removal; a real rename still keeps it.
+# Why: issue #282 - an empty "Vaillant sensoCOMFORT Control" device carried its own name as `name_by_user` and stayed.
+def test_device_name_by_user_equal_to_its_name_is_not_a_rename() -> None:
+    devices = [
+        SimpleNamespace(
+            id="dev-ctlv2",
+            identifiers={(DOMAIN, "ctlv2")},
+            name="Vaillant sensoCOMFORT Control",
+            name_by_user="Vaillant sensoCOMFORT Control",
+            labels=set(),
+        ),
+        SimpleNamespace(id="dev-z2", identifiers={(DOMAIN, "z2")}, name="Zone 2", name_by_user="Attic", labels=set()),
+    ]
+
+    report = CLEANUP.stale_report(_registry([]), _states({}), ENTRY_ID, DOMAIN, _coordinator(), devices)
+
+    assert [device.device_id for device in report.empty_devices] == ["dev-ctlv2"]
+
+
+# Intent: a restored zone row is an orphan when no device on the bus knows its zone, and stays when the bus knows the
+#         zone or the bus view is missing.
+# Why: issue #282 - a boiler with only a room thermostat has no zone controller that could declare Zone 1 unused; the
+#      issue #192 guard (a zone that exists but read no room temperature) must still keep the row.
+def test_zone_rows_go_when_no_device_on_the_bus_knows_the_zone() -> None:
+    rows = [_row("climate.zone_1_flow", "climate_flow_temp_range"), _row("climate.zone_1", "climate_z1")]
+    states = _states({row.entity_id: RESTORED for row in rows})
+
+    def report(zones_on_bus: frozenset[int] | None) -> list[str]:
+        coordinator = _coordinator()
+        if zones_on_bus is not None:
+            coordinator.zone_numbers_on_bus = lambda: zones_on_bus
+        result = CLEANUP.stale_report(_registry(rows), states, ENTRY_ID, DOMAIN, coordinator)
+        return sorted(item.entity_id for item in result.orphans)
+
+    assert report(frozenset()) == ["climate.zone_1", "climate.zone_1_flow"]
+    assert report(frozenset({1})) == []
+    assert report(None) == []
+
+
+# Intent: the issue #282 registry (two restored Zone 1 rows exposed by Home Assistant and an empty controller device
+#         named by itself) produces a repair with both rows and the device.
+# Why: the owner-reported case end to end; each of the three guards alone kept the repair from ever appearing.
+def test_issue282_stale_zone_rows_and_empty_device_are_reported() -> None:
+    rows = [
+        _row("climate.zone_1_flow_temperature_range", "climate_flow_temp_range", device_id="dev-z1", options=EXPOSED),
+        _row("switch.zone_1_away_mode", "away_mode", device_id="dev-z1", options=EXPOSED),
+        _row("sensor.e7c_room", "ebusd_hmu_generated0", device_id="dev-e7c"),
+    ]
+    states = _states({rows[0].entity_id: RESTORED, rows[1].entity_id: RESTORED})
+    devices = [
+        SimpleNamespace(id="dev-z1", identifiers={(DOMAIN, "z1")}, name="Zone 1", name_by_user=None, labels=set()),
+        SimpleNamespace(
+            id="dev-ctlv2",
+            identifiers={(DOMAIN, "ctlv2")},
+            name="Vaillant sensoCOMFORT Control",
+            name_by_user="Vaillant sensoCOMFORT Control",
+            labels=set(),
+        ),
+    ]
+    coordinator = _coordinator()
+    coordinator.zone_numbers_on_bus = frozenset
+
+    report = CLEANUP.stale_report(_registry(rows), states, ENTRY_ID, DOMAIN, coordinator, devices)
+
+    assert sorted(item.entity_id for item in report.orphans) == [
+        "climate.zone_1_flow_temperature_range",
+        "switch.zone_1_away_mode",
+    ]
+    assert [device.device_id for device in report.empty_devices] == ["dev-ctlv2"]
+    assert report.has_work
