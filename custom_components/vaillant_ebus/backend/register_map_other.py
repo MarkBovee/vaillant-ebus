@@ -414,3 +414,49 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         for field, label in _STATUS07_UNKNOWN_BITS.items()
     },
 }
+
+
+# A temperature setting or reading of the E7C room controller: ebusd's `15.e7c.csv` types each one `temp` (degC).
+def _e7c_temperature(friendly_name: str, *, measurement: bool = False, diagnostic: bool = False) -> RegisterMeta:
+    return RegisterMeta(
+        friendly_name=friendly_name,
+        icon="mdi:thermometer",
+        device_class="temperature",
+        unit="°C",
+        state_class="measurement" if measurement else "",
+        entity_category="diagnostic" if diagnostic else "",
+    )
+
+
+# E7C room controller (scan `E7C00`, address 0x15) on a boiler without a system controller (issue #281).
+# Without these rows every value was a plain number without unit, and `RoomTemp` (`tempsensor`: `21.75;ok`) had no
+# entity at all because an unmapped multi-field value is never exposed. `RoomTemp` is the sensor's raw reading; the
+# controller applies `RoomTempCorrFact` and `RoomTempCorr` and shows the result as `DisplayedRoomTemp` (0.5 steps).
+E7C_ROOM_CONTROLLER_REGISTERS: dict[str, RegisterMeta] = {
+    "e7c.RoomTemp": _e7c_temperature("Room Temperature (Uncorrected)", measurement=True),
+    "e7c.DisplayedRoomTemp": _e7c_temperature("Room Temperature", measurement=True),
+    "e7c.HeatingTempSet": _e7c_temperature("Heating Temperature Setpoint"),
+    "e7c.HeatingOverrideTemp": _e7c_temperature("Heating Override Temperature"),
+    "e7c.VacationTempSet": _e7c_temperature("Vacation Temperature"),
+    "e7c.HeatingTemp1": _e7c_temperature("Heating Temperature 1"),
+    "e7c.HeatingTemp2": _e7c_temperature("Heating Temperature 2"),
+    "e7c.RoomTempMaxAllowed": _e7c_temperature("Maximum Room Temperature", diagnostic=True),
+    "e7c.RoomTempCorr": _e7c_temperature("Room Temperature Correction", diagnostic=True),
+    "e7c.RoomTempCorrFact": _e7c_temperature("Room Temperature Factory Correction", diagnostic=True),
+    "e7c.HeatCurve": RegisterMeta(friendly_name="Heat Curve", icon="mdi:chart-bell-curve-cumulative"),
+    "e7c.HeatingEnable": RegisterMeta(
+        friendly_name="Heating Enabled", entity_type="binary_sensor", icon="mdi:radiator"
+    ),
+    "e7c.HeatingScheduleEnable": RegisterMeta(friendly_name="Heating Schedule", entity_type="binary_sensor"),
+    "e7c.HeatingOverrideEnable": RegisterMeta(friendly_name="Heating Override", entity_type="binary_sensor"),
+    "e7c.VacationEnable": RegisterMeta(friendly_name="Vacation", entity_type="binary_sensor"),
+    "e7c.AutoHeatCurveRegulation": RegisterMeta(
+        friendly_name="Automatic Heat Curve", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    "e7c.RoomTempOptEnable": RegisterMeta(
+        friendly_name="Room Temperature Influence", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+}
+
+# Plain-`r` registers of the E7C that ebusd never polls (issue #281): without a re-read they keep their first value.
+E7C_REREAD_REGISTERS = frozenset({name.partition(".")[2] for name in E7C_ROOM_CONTROLLER_REGISTERS})

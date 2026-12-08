@@ -111,6 +111,9 @@
   },
   "entity": {
     "binary_sensor": {
+      "automatic_heat_curve": {
+        "name": "Automatic Heat Curve"
+      },
       "backup_heater_active": {
         "name": "Backup Heater Active"
       },
@@ -198,6 +201,15 @@
       "heating_element_stage_3": {
         "name": "Heating Element Stage 3"
       },
+      "heating_enabled": {
+        "name": "Heating Enabled"
+      },
+      "heating_override": {
+        "name": "Heating Override"
+      },
+      "heating_schedule": {
+        "name": "Heating Schedule"
+      },
       "main_heater_enabled": {
         "name": "Main Heater Enabled"
       },
@@ -222,8 +234,14 @@
       "room_temp_threshold_hc_n": {
         "name": "Room Temp Threshold (HC{circuit})"
       },
+      "room_temperature_influence": {
+        "name": "Room Temperature Influence"
+      },
       "trouble_codes": {
         "name": "Trouble Codes"
+      },
+      "vacation": {
+        "name": "Vacation"
       }
     },
     "calendar": {
@@ -860,6 +878,9 @@
       "fuel_energy_heating": {
         "name": "Fuel Energy (Heating)"
       },
+      "heat_curve": {
+        "name": "Heat Curve"
+      },
       "heat_curve_adaption_hc_n": {
         "name": "Heat Curve Adaption (HC{circuit})"
       },
@@ -896,6 +917,9 @@
       "heating_hours": {
         "name": "Heating Hours"
       },
+      "heating_override_temperature": {
+        "name": "Heating Override Temperature"
+      },
       "heating_runtime": {
         "name": "Heating Runtime"
       },
@@ -904,6 +928,15 @@
       },
       "heating_storage_temp_top": {
         "name": "Heating Storage Temp (Top)"
+      },
+      "heating_temperature_1": {
+        "name": "Heating Temperature 1"
+      },
+      "heating_temperature_2": {
+        "name": "Heating Temperature 2"
+      },
+      "heating_temperature_setpoint": {
+        "name": "Heating Temperature Setpoint"
       },
       "high_pressure": {
         "name": "High Pressure"
@@ -979,6 +1012,9 @@
       },
       "maximum_return_temperature": {
         "name": "Maximum Return Temperature"
+      },
+      "maximum_room_temperature": {
+        "name": "Maximum Room Temperature"
       },
       "min_air_humidity": {
         "name": "Min Air Humidity"
@@ -1078,6 +1114,15 @@
       },
       "room_temperature": {
         "name": "Room Temperature"
+      },
+      "room_temperature_correction": {
+        "name": "Room Temperature Correction"
+      },
+      "room_temperature_factory_correction": {
+        "name": "Room Temperature Factory Correction"
+      },
+      "room_temperature_uncorrected": {
+        "name": "Room Temperature (Uncorrected)"
       },
       "room_temperature_zone_2": {
         "name": "Room Temperature Zone 2"
@@ -1228,6 +1273,9 @@
       },
       "total_energy": {
         "name": "Total Energy"
+      },
+      "vacation_temperature": {
+        "name": "Vacation Temperature"
       },
       "valve_status": {
         "name": "Valve Status"

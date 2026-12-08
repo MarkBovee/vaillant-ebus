@@ -21,7 +21,7 @@ from .hardware_profiles import (
 from .models import DeviceGraph, RegisterMeta, ScanIdentity, is_controller_circuit, is_heat_pump_circuit
 from .register_map_controller import CONTROLLER_REGISTERS
 from .register_map_heat_pump import HEAT_PUMP_AND_BOILER_REGISTERS
-from .register_map_other import SYSTEM_AND_OTHER_REGISTERS
+from .register_map_other import E7C_ROOM_CONTROLLER_REGISTERS, SYSTEM_AND_OTHER_REGISTERS
 
 HMUX0_SW0407_FALLBACK_BLOCKLIST: frozenset[str] = frozenset(
     {
@@ -440,6 +440,7 @@ REGISTER_MAP: dict[str, RegisterMeta] = {
     **HEAT_PUMP_AND_BOILER_REGISTERS,
     **CONTROLLER_REGISTERS,
     **SYSTEM_AND_OTHER_REGISTERS,
+    **E7C_ROOM_CONTROLLER_REGISTERS,
 }
 
 # The Z1 settings that every further zone offers with the same metadata (issue #186).
