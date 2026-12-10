@@ -23,6 +23,7 @@ from .hardware_profiles import (
     HMU00_B509_POWER,
     VRC470,
     VRC470_PLAIN_READ_REGISTERS,
+    has_current_unique_scan_identity,
     node_matches,
     profile_owner,
 )
@@ -248,6 +249,23 @@ def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str])
     return _discovered_reads(graph, names, controller.circuit)
 
 
+# Require a complete VRC470 identity and an unambiguous resolved controller before re-read nomination.
+def _vrc470_owner(graph: DeviceGraph) -> str | None:
+    controller = graph.heating_controller_result().node
+    if controller is None or not node_matches(VRC470, controller):
+        return None
+    identities = {
+        (row.scan_sw.casefold(), row.scan_hw.casefold())
+        for row in graph.scan_identities
+        if row.complete and row.scan_type.casefold() == "47000"
+    }
+    if len(identities) != 1:
+        return None
+    if any(not row.complete and row.scan_type.casefold() == "47000" for row in graph.scan_identities):
+        return None
+    return controller.circuit
+
+
 # Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
 # ebusd's `15.e7c.csv`, so the room temperature and the setpoint stood still from the first read on.
 def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
@@ -258,10 +276,10 @@ def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, st
 # heating circuit (`Hc1DayTemp`, `Hc1OPMode`) where `_CONTROLLER_PLAIN_READ` expects CTLV2 zones, so they froze at the
 # first read.
 def _vrc470_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
-    controller = graph.heating_controller_result().node
-    if controller is None or not node_matches(VRC470, controller):
+    owner = _vrc470_owner(graph)
+    if owner is None:
         return []
-    return _discovered_reads(graph, VRC470_PLAIN_READ_REGISTERS, controller.circuit)
+    return _discovered_reads(graph, VRC470_PLAIN_READ_REGISTERS, owner)
 
 
 # Nominate the boiler live values and counters of `BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS` on each BAI node. They
@@ -269,7 +287,7 @@ def _vrc470_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> 
 def _boiler_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     reads: list[Read] = []
     for node in sorted(graph.nodes.values(), key=lambda node: node.circuit.casefold()):
-        if node_matches(BAI, node):
+        if node_matches(BAI, node) and has_current_unique_scan_identity(graph, node):
             reads.extend(_discovered_reads(graph, BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS, node.circuit))
     return reads
 

@@ -264,9 +264,11 @@ def is_hybrid_temporary_read(definition: str) -> bool:
         return False
     return any(parts[2] == name and parts[7] == f"02000000{ident}00" for name, ident, _ in CONTROLLER_HYBRID_SETTINGS)
 
+
 # Scan id prefixes of resolved controllers that do not speak B524 (issue #179 for BAI; VRC 470 `47000` answers
 # `invalid position in decode`). Their B524 runtime definitions are withheld.
 _NO_B524_SCAN_TYPES = ("BAI", "47000")
+
 
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
 # on an HMU00 SW0607, so a stopped compressor still showed as running.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from datetime import datetime
 
 from tests import _component_loader  # noqa: F401 — loads the shared modules once
@@ -73,6 +74,32 @@ def test_vrc470_reads_absent_without_vrc470() -> None:
     assert all(node.scan_type != "47000" for node in graph.nodes.values())
     reads = set(REREAD.plan_rereads(graph, {}, include_energy=True))
     assert not [read for read in reads if read[1] in {"Hc1Pump", "Hc1OPMode", "HwcOPMode", "DisplayedRoomTemp"}]
+
+
+def test_vrc470_reads_fail_closed_without_current_scan() -> None:
+    graph = replace(_graph(VRC470_FIXTURE), scan_identities=())
+
+    assert REREAD._vrc470_plain_reads(graph, {}) == []
+
+
+# Intent: conflicting VRC470 scan rows cannot authorize reads.
+# Why: duplicate or conflicting firmware/hardware evidence must fail closed.
+def test_vrc470_reads_fail_closed_on_conflicting_scan() -> None:
+    graph = _graph(VRC470_FIXTURE)
+    conflicting = tuple(
+        replace(row, scan_sw="9999") if row.address == "scan.26" else row
+        for row in graph.scan_identities
+        if row.scan_type == "47000"
+    )
+    graph = replace(
+        graph,
+        scan_identities=(
+            *tuple(row for row in graph.scan_identities if row.scan_type != "47000"),
+            *conflicting,
+        ),
+    )
+
+    assert REREAD._vrc470_plain_reads(graph, {}) == []
 
 
 # Intent: stale VRC470 node metadata cannot authorize plain-r reads after the current scan disappears.

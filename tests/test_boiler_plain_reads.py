@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 
 from tests import _component_loader  # noqa: F401 — loads the shared modules once
 from tests.fake_ebusd import load_find_lines
@@ -57,3 +58,7 @@ def test_boiler_reads_absent_without_bai() -> None:
 
 # Intent: stale BAI node metadata cannot authorize boiler re-reads after scan evidence disappears.
 # Why: cache merge or rediscovery may retain the BAI node while the current scan no longer proves it.
+def test_boiler_reads_fail_closed_without_current_scan() -> None:
+    graph = replace(_graph(VRC470_FIXTURE), scan_identities=())
+
+    assert REREAD._boiler_plain_reads(graph, {}) == []
