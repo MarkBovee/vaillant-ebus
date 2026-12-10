@@ -297,12 +297,14 @@ def find_dormant(
 
 # Require exclusive ownership on both current and older Home Assistant device registries.
 def _device_owned_by_entry(device: Any, entry_id: str) -> bool:
+    owners = getattr(device, "config_entries", None)
+    if owners is not None:
+        if isinstance(owners, set | frozenset):
+            return owners == {entry_id}
+        return False
     owner = getattr(device, "config_entry_id", None)
     if owner is not None:
         return owner == entry_id
-    owners = getattr(device, "config_entries", None)
-    if isinstance(owners, set | frozenset):
-        return owners == {entry_id}
     return False
 
 

@@ -81,8 +81,10 @@ def test_issue280_definitions_are_read_only_and_survive_rediscovery() -> None:
     persistent = RUNTIME.build_runtime_defines(graph, datetime(2026, 12, 8))
     assert not {definition.split(",")[2] for definition in persistent} & REPLIES.keys()
     excerpt_definitions = (
-        Path(__file__).parent / "fixtures" / "community" / "vrc700_issue280_reported_replies.txt"
-    ).read_text(encoding="utf-8").splitlines()
+        (Path(__file__).parent / "fixtures" / "community" / "vrc700_issue280_reported_replies.txt")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
     assert set(definitions) == set(REPLIES)
     for name, (ident, _, _) in REPLIES.items():
         parts = definitions[name].split(",")
@@ -278,6 +280,7 @@ async def test_issue280_temporary_reads_leave_native_name_untouched() -> None:
         coordinator._ebusd_connected = True
         coordinator.ebus = MagicMock(spec=tc.EbusService)
         coordinator.ebus.is_connected = True
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=True)
         coordinator.ebus.read_temporary_definition = AsyncMock(return_value="2")
         coordinator._temporary_values["700.BackupBoiler"] = "heat"
         coordinator._async_load_yaml_overrides = AsyncMock(return_value={})
@@ -299,6 +302,7 @@ async def test_issue280_temporary_reads_are_limited_and_clear_errors() -> None:
         coordinator.ebus = MagicMock(spec=tc.EbusService)
         coordinator.ebus.is_connected = True
         coordinator.ebus.read_temporary_definition = AsyncMock(return_value="2")
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=True)
         coordinator._async_load_yaml_overrides = AsyncMock(return_value={})
         await coordinator._read_temporary_settings()
         assert coordinator.ebus.read_temporary_definition.await_count == 5
@@ -313,7 +317,7 @@ async def test_issue280_temporary_reads_are_limited_and_clear_errors() -> None:
 
 # Intent: missing scan identity or a paused bus guard prevents all temporary active reads.
 # Why: old cached owner information must not authorize traffic on an unknown or failing bus.
-@pytest.mark.parametrize("reason", ["missing_scan", "guard_paused", "unusable_find"])
+@pytest.mark.parametrize("reason", ["missing_scan", "guard_paused", "unusable_find", "scan_unsettled"])
 async def test_issue280_temporary_reads_fail_closed(reason: str) -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         coordinator = tc.VaillantCoordinator(tc._hass(tmpdir), tc._entry())
@@ -324,6 +328,7 @@ async def test_issue280_temporary_reads_fail_closed(reason: str) -> None:
         coordinator.ebus.is_connected = True
         coordinator.ebus.last_find_usable = reason != "unusable_find"
         coordinator.ebus.read_temporary_definition = AsyncMock()
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=reason != "scan_unsettled")
         if reason == "guard_paused":
             coordinator._bus_guard.allow = MagicMock(return_value=False)
         await coordinator._read_temporary_settings()
@@ -340,6 +345,7 @@ async def test_issue280_scan_changes_during_temporary_read() -> None:
         coordinator._ebusd_connected = True
         coordinator.ebus = MagicMock(spec=tc.EbusService)
         coordinator.ebus.is_connected = True
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=True)
 
         async def change_scan(_definition: str, **_kwargs) -> str:
             coordinator._graph = replace(graph, scan_identities=())

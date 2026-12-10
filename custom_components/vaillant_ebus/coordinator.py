@@ -2003,6 +2003,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if self._graph is None or self.ebus is None or not self._ebusd_connected or not self.ebus.is_connected:
             return
         ebus = self.ebus
+        if not await self._async_bus_scan_settled():
+            self._temporary_values.clear()
+            return
         if getattr(ebus, "last_find_usable", None) is False:
             self._temporary_values.clear()
             return

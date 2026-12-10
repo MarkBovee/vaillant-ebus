@@ -478,6 +478,12 @@ def test_stale_report_lists_empty_devices_only() -> None:
 def test_stale_report_keeps_shared_and_customized_devices() -> None:
     devices = [
         _device("modern", {(DOMAIN, "z2")}),
+        SimpleNamespace(
+            id="modern-shared",
+            identifiers={(DOMAIN, "z9")},
+            config_entry_id=ENTRY_ID,
+            config_entries={ENTRY_ID, "entry-2"},
+        ),
         SimpleNamespace(id="legacy", identifiers={(DOMAIN, "z3")}, config_entries={ENTRY_ID}),
         SimpleNamespace(id="shared", identifiers={(DOMAIN, "z4")}, config_entries={ENTRY_ID, "entry-2"}),
         SimpleNamespace(id="unknown", identifiers={(DOMAIN, "z5")}),
