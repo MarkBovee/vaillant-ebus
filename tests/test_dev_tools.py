@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -90,6 +91,74 @@ def test_validate_baseline_file_is_loadable() -> None:
     assert all(not item.startswith("#") for item in baseline)
 
 
+# Intent: check project YAML while excluding research and environment trees.
+# Why: CI checks source and fixtures, but ignored local captures must not dominate validation.
+def test_yaml_check_covers_project_files_and_skips_scratch(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    tool = load_tool("check_yaml")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / ".research-scratch").mkdir()
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / "tests" / "fixture.yaml").write_text("value: [", encoding="utf-8")
+    (tmp_path / ".research-scratch" / "capture.yaml").write_text("value: [", encoding="utf-8")
+    (tmp_path / ".venv" / "environment.yml").write_text("value: [", encoding="utf-8")
+
+    assert tool.main(tmp_path) == 1
+    output = capsys.readouterr().out
+    assert "fixture.yaml" in output
+    assert "capture.yaml" not in output
+    assert "environment.yml" not in output
+    (tmp_path / "tests" / "fixture.yaml").write_text("value: valid", encoding="utf-8")
+    assert tool.main(tmp_path) == 0
+
+
+# Intent: surface failures to read or enumerate YAML files to validation.
+# Why: an incomplete scan must not look like a successful CI check.
+@pytest.mark.parametrize("failure", ["read", "walk"])
+def test_yaml_check_reports_io_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture, failure: str
+) -> None:
+    tool = load_tool("check_yaml")
+    (tmp_path / "fixture.yaml").write_text("ok: true", encoding="utf-8")
+    if failure == "read":
+        # Intent: simulate a file the YAML checker cannot read.
+        # Why: a failed read must fail validation.
+        def fail_read(*args, **kwargs):
+            raise PermissionError("test read denied")
+
+        monkeypatch.setattr(tool.Path, "read_text", fail_read)
+    else:
+        # Intent: simulate a directory the YAML checker cannot enumerate.
+        # Why: an incomplete traversal must fail validation.
+        def fail_walk(*args, **kwargs):
+            raise PermissionError("test walk denied")
+
+        monkeypatch.setattr(tool.os, "walk", fail_walk)
+
+    assert tool.main(tmp_path) == 1
+    assert "denied" in capsys.readouterr().out
+
+
+# Intent: use the portable safe YAML loader if the C extension is unavailable.
+# Why: local validation must continue to detect invalid YAML without a binary PyYAML wheel.
+def test_yaml_check_falls_back_to_safe_loader(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = load_tool("check_yaml")
+    monkeypatch.delattr(tool.yaml, "CSafeLoader", raising=False)
+    (tmp_path / "bad.yaml").write_text("broken: [", encoding="utf-8")
+    assert tool.main(tmp_path) == 1
+
+
+# Intent: run one YAML check implementation from local validation and the CI workflow.
+# Why: their syntax checks must not silently drift apart.
+def test_yaml_check_is_shared_by_validate_and_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = load_tool("validate")
+    commands: list[list[str]] = []
+    monkeypatch.setattr(tool, "run_step", lambda name, command, results: commands.append(command))
+    tool.check_yaml("python", {})
+    assert commands == [["python", "tools/check_yaml.py"]]
+    workflow = (ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8")
+    assert "python tools/check_yaml.py" in workflow
+
+
 # Intent: attachment URLs are found in text, de-duplicated, and CRLF-insensitive digests match.
 # Why: downloads must not duplicate fixtures that only differ by line endings.
 def test_fetch_attachments_helpers() -> None:
@@ -100,6 +169,27 @@ def test_fetch_attachments_helpers() -> None:
     assert tool.normalized_digest(b"a\r\nb\r\n") == tool.normalized_digest(b"a\nb\n")
     assert tool.inside_fixtures(tool.FIXTURES / "x.yaml") is True
     assert tool.inside_fixtures(ROOT / "docs") is False
+
+
+# Intent: attachments with the same basename remain separate across repeated downloads.
+# Why: discussion #31 has different captures named discovery_dump.txt that otherwise overwrite each other.
+def test_fetch_attachments_preserves_same_named_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = load_tool("fetch_attachments")
+    urls = [
+        "https://github.com/user-attachments/files/123/discovery_dump.txt",
+        "https://github.com/user-attachments/files/456/discovery_dump.txt",
+    ]
+    contents = {urls[0]: b"first capture", urls[1]: b"second capture"}
+    monkeypatch.setattr(sys, "argv", ["fetch_attachments.py", "31", "--discussion", "--out", str(tmp_path)])
+    monkeypatch.setattr(tool, "collect_text", lambda *_args: " ".join(urls))
+    monkeypatch.setattr(tool, "fixture_digests", lambda: {})
+    monkeypatch.setattr(tool.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(contents[url]))
+
+    for _ in range(2):
+        assert tool.main() == 0
+        assert (tmp_path / "123_discovery_dump.txt").read_bytes() == b"first capture"
+        assert (tmp_path / "456_discovery_dump.txt").read_bytes() == b"second capture"
+        assert len(list(tmp_path.iterdir())) == 2
 
 
 # Intent: an accepted SSH host key is written to the user's known_hosts so the next deploy verifies it.

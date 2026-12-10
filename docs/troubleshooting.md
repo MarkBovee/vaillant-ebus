@@ -32,18 +32,23 @@ Home Assistant keeps the entities of a zone or register that the integration no 
 "unavailable" and the entity list can grow with entries that never get a value.
 
 About fifteen minutes after start the integration looks for them. When it finds any, **Settings → System → Repairs**
-shows "Stale Vaillant eBUS entities". Open it to see how many there are and the first names; nothing is removed until
-you select **Submit**. The same list is available under **Settings → Devices & services → Vaillant eBUS → Configure →
-Purge Stale Entities**. Entities you renamed, hid, labelled or placed in an area are kept.
+shows "Stale Vaillant eBUS entities". The same list is available under **Settings → Devices & services → Vaillant eBUS
+→ Configure → Purge Stale Entities**. Choose the individual items to remove; nothing is selected by default. A missing
+entity or device might still be in use, so check the selection before submitting. Devices that become empty after
+entity removal are not removed automatically.
+
+Customized entities are kept unless you explicitly select them. Removing an entity also removes its registry settings,
+including names, labels and Assist settings. The cleanup refuses to run while the bus is scanning, or if a selected
+item changes after the preview.
 
 The same repair also lists enabled entities that have no data and that a new installation would not switch on, for
 example sensors for hardware you do not have (storage temperatures, solar yield) and service or test registers. Older
-releases created them as enabled, and Home Assistant never changes an enabled entity by itself. After you select
-**Submit** they are switched off, not deleted, and each one switches on again by itself when its register returns a
-value. Home Assistant then reloads the integration once, about 30 seconds after the last entity was switched on.
+releases created them as enabled, and Home Assistant never changes an enabled entity by itself. You can select which
+ones to switch off; they are not deleted, and each one switches on again by itself when its register returns a value.
+Home Assistant then reloads the integration once, about 30 seconds after the last entity was switched on.
 Sensors that only fill when the myVAILLANT gateway sends a frame (compressor and heater counters, power consumption)
 are never offered. A sensor you switched on yourself that is not one of those, and that has no data, is still listed:
-check the names in the preview before you select **Submit**. To keep one, give it a name or an area first.
+select only the ones you want to switch off.
 
 Zones that the controller reports as `inactive` (heating circuits 2 and 3 on many systems) get no entities at all. The
 `Circuit Type` sensor of such a circuit is on the controller device. If your system does use that zone, set

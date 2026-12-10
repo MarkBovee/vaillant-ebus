@@ -16,7 +16,17 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
-from .hardware_profiles import FIRMWARE_ENERGY_REREADS, HMU00_B509_HEAT_OUTPUT, HMU00_B509_POWER, profile_owner
+from .hardware_profiles import (
+    BAI,
+    FIRMWARE_ENERGY_REREADS,
+    HMU00_B509_HEAT_OUTPUT,
+    HMU00_B509_POWER,
+    VRC470,
+    VRC470_PLAIN_READ_REGISTERS,
+    has_current_unique_scan_identity,
+    node_matches,
+    profile_owner,
+)
 from .mapping import (
     HMUX0_SW0407_ACTIVE_READ_REGISTERS,
     REGISTER_MAP,
@@ -25,8 +35,10 @@ from .mapping import (
     hmux0_sw0407_circuit,
 )
 from .models import ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
+from .register_map_other import E7C_REREAD_REGISTERS
 from .runtime_definitions import (
     BOILER_FLAME_REGISTERS,
+    BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
     CONTROLLER_SLOW_COUNTERS,
     DISCOVERED_PLAIN_READ_POLLED_REGISTERS,
@@ -237,6 +249,61 @@ def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str])
     return _discovered_reads(graph, names, controller.circuit)
 
 
+# Require a complete VRC470 identity and an unambiguous resolved controller before re-read nomination.
+def _vrc470_owner(graph: DeviceGraph) -> str | None:
+    controller = graph.heating_controller_result().node
+    if controller is None or not node_matches(VRC470, controller):
+        return None
+    identities = [
+        (row.address.casefold(), row.scan_sw.casefold(), row.scan_hw.casefold())
+        for row in graph.scan_identities
+        if row.complete and row.scan_type.casefold() == "47000"
+    ]
+    if not identities:
+        return None
+    firmware_hardware = {(software, hardware) for _, software, hardware in identities}
+    if len(firmware_hardware) != 1:
+        return None
+    if any(not row.complete and row.scan_type.casefold() == "47000" for row in graph.scan_identities):
+        return None
+    if controller.scan_address and not any(
+        address == controller.scan_address.casefold() for address, _, _ in identities
+    ):
+        return None
+    if not any(
+        software == controller.scan_sw.casefold() and hardware == controller.scan_hw.casefold()
+        for _, software, hardware in identities
+    ):
+        return None
+    return controller.circuit
+
+
+# Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
+# ebusd's `15.e7c.csv`, so the room temperature and the setpoint stood still from the first read on.
+def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _discovered_reads(graph, E7C_REREAD_REGISTERS, "e7c")
+
+
+# Nominate the plain-`r` live values of a VRC 470 on the resolved heating controller. `15.470.csv` names them per
+# heating circuit (`Hc1DayTemp`, `Hc1OPMode`) where `_CONTROLLER_PLAIN_READ` expects CTLV2 zones, so they froze at the
+# first read.
+def _vrc470_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    owner = _vrc470_owner(graph)
+    if owner is None:
+        return []
+    return _discovered_reads(graph, VRC470_PLAIN_READ_REGISTERS, owner)
+
+
+# Nominate the boiler live values and counters of `BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS` on each BAI node. They
+# are plain `r` in ebusd's `bai` CSV, so they froze at the first read unless another master happened to read them.
+def _boiler_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    reads: list[Read] = []
+    for node in sorted(graph.nodes.values(), key=lambda node: node.circuit.casefold()):
+        if node_matches(BAI, node) and has_current_unique_scan_identity(graph, node):
+            reads.extend(_discovered_reads(graph, BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS, node.circuit))
+    return reads
+
+
 # Nominate the heat pump run data of `HEAT_PUMP_PLAIN_READ_RUN_DATA` on the discovered heat pump.
 def _heat_pump_run_data_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_PLAIN_READ_RUN_DATA)
@@ -283,13 +350,12 @@ def _heat_pump_every_poll_reads(graph: DeviceGraph, _definitions: Mapping[str, s
     return _heat_pump_reads(graph, HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS)
 
 
-# Nominate the heat pump power and yield of issue #259 for every poll.
+# Nominate heat pump power, yield and the energy integral of issue #259 for every poll.
 def _heat_pump_live_power_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS)
 
 
-# Nominate the slow heat pump live values of issue #259 (flow, weighted supply temperature, energy integral) for the
-# energy interval.
+# Nominate the slow heat pump live values of issue #259 for the energy interval.
 def _heat_pump_live_energy_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_LIVE_ENERGY_REGISTERS)
 
@@ -431,6 +497,9 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#267", Cadence.ENERGY_INTERVAL, _error_slot_reads),
     RereadRule("#227 controller", Cadence.ENERGY_INTERVAL, _controller_plain_reads),
     RereadRule("#227 run data", Cadence.ENERGY_INTERVAL, _heat_pump_run_data_reads),
+    RereadRule("#281", Cadence.ENERGY_INTERVAL, _e7c_room_controller_reads),
+    RereadRule("#227 VRC470", Cadence.ENERGY_INTERVAL, _vrc470_plain_reads),
+    RereadRule("#227 BAI", Cadence.ENERGY_INTERVAL, _boiler_plain_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),
     RereadRule("#205 SW0406", Cadence.EVERY_POLL, _hmux0_sw0406_active_reads),

@@ -639,6 +639,24 @@ class EbusService:
             return raw if raw else None
         return _strip_suffix(raw) if raw else None
 
+    # Read a temporary definition without changing ebusd's registered messages or using its cached value.
+    async def read_temporary_definition(self, definition: str, *, raise_transport_errors: bool = False) -> str | None:
+        if not isinstance(definition, str) or not definition.strip():
+            raise ValueError("ebusd register definition must be a non-empty string")
+        if any(character in definition for character in ('"', "\r", "\n")):
+            raise ValueError("ebusd register definition must not contain quotes or line breaks")
+        result = await self.send_command(f'read -def "{definition}"')
+        if result.error:
+            _LOGGER.debug("Temporary definition read failed: %s", result.error)
+            if raise_transport_errors:
+                await self.disconnect()
+                if result.error == "timeout":
+                    raise TimeoutError(f"ebusd temporary read timed out: {result.error}")
+                raise ConnectionError(f"ebusd temporary read failed: {result.error}")
+            return None
+        raw = result.data.strip()
+        return _strip_suffix(raw) if raw else None
+
     # Write a value to an ebusd register, verify by a forced bus read-back.
     # The read-back bypasses ebusd's cache because ebusd stores the written
     # value in that cache during the write, which would make a cached read

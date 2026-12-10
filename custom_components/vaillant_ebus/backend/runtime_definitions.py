@@ -22,6 +22,7 @@ from .hardware_profiles import (
     HMUX0_B509_MONITORING,
     HMUX0_SW0407_ACTIVE_POWER,
     HMUX0_SW0502,
+    VRC700_SW0614,
     HardwareProfile,
     node_matches,
     profile_owner,
@@ -234,6 +235,41 @@ INTEGRATION_POLLED_CONTROLLER_REGISTERS = frozenset(
     {"z1RoomHumidity", "ManualCoolingStartDate", "ManualCoolingEndDate"}
 )
 
+# Reporter-tested reads on VRC 700 SW0614 (issue #280); meanings remain strong assumptions on this firmware.
+CONTROLLER_HYBRID_SETTINGS = (
+    ("HybridManager", "0f", "value,,UCH,0=trivalence;1=bivalence,,"),
+    ("HcAlternativePoint", "22", "value,,EXP,,°C,"),
+    ("HcBivalencePoint", "23", "value,,EXP,,°C,"),
+    ("BackupBoiler", "24", "value,,UCH,0=off;1=heat;2=water;3=heatandwater,,"),
+    ("HcEmergencyTemp", "26", "value,,EXP,,°C,"),
+)
+CONTROLLER_HYBRID_SETTING_NAMES = frozenset(name for name, _, _ in CONTROLLER_HYBRID_SETTINGS)
+
+
+# Build isolated read definitions only for the currently identified VRC 700 owner.
+def build_hybrid_temporary_reads(graph: DeviceGraph | None) -> dict[str, str]:
+    owner = profile_owner(graph, VRC700_SW0614)
+    if owner is None:
+        return {}
+    return {
+        f"{owner}.{name}": f"r,{owner},{name},{name},31,15,B524,02000000{ident}00,ign,,IGN:4,,,,{fields}"
+        for name, ident, fields in CONTROLLER_HYBRID_SETTINGS
+    }
+
+
+# Recognize the old persistent form so a resend cannot replace an ebusd message.
+def is_hybrid_temporary_read(definition: str) -> bool:
+    parts = definition.split(",", 8)
+    if len(parts) < 8 or parts[0] != "r" or parts[4:7] != ["31", "15", "B524"]:
+        return False
+    return any(parts[2] == name and parts[7] == f"02000000{ident}00" for name, ident, _ in CONTROLLER_HYBRID_SETTINGS)
+
+
+# Scan id prefixes of resolved controllers that do not speak B524 (issue #179 for BAI; VRC 470 `47000` answers
+# `invalid position in decode`). Their B524 runtime definitions are withheld.
+_NO_B524_SCAN_TYPES = ("BAI", "47000")
+
+
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
 # on an HMU00 SW0607, so a stopped compressor still showed as running.
 HEAT_PUMP_PLAIN_READ_RUN_DATA = frozenset(
@@ -317,19 +353,20 @@ BOILER_PLAIN_READ_ENERGY_REGISTERS = frozenset({"StatFuelSum", "StatFuelSumHc", 
 HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS = frozenset({"SourceTempInput", "SourceTempOutput", "SourcePressure"})
 # Heat pump live values that ebusd's HMU CSV defines as plain `r` (`B51A 05ff32xx`, checked with `find -f` on the
 # owner's HMU00): issue #259, they froze after the first read on an aroTHERM without a gateway. Power and yield
-# follow the compressor, so they are read every poll; flow, weighted supply temperature and the energy integral change
-# slowly and follow the energy interval. On a bus with a myVAILLANT gateway its reads keep them fresh as well. The
-# decoding is ebusd's own; each read still passes the planner's gate (error, unreliable and withheld registers).
+# follow the compressor, and the energy integral can change every 30 seconds, so they are read every poll. Flow and
+# weighted supply temperature follow the energy interval. Decoding is ebusd's own; each read still passes the
+# planner's gate (error, unreliable and withheld registers).
 # Issue #259 (HMU00 SW0517 capture): the yields, COPs, compressor utilisation and block time and the total energy are
 # the same plain `r` family (`B51A 05ff32xx`, upstream `08.hmu.HW5103.tsp`); the gateway never reads them, and the
 # capture's `changes` show them frozen while power changed. Utilisation follows the compressor (every poll), the
 # counters and averages follow the energy interval.
-HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS = frozenset({"CurrentConsumedPower", "CurrentYieldPower", "CurrentCompressorUtil"})
+HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS = frozenset(
+    {"CurrentConsumedPower", "CurrentYieldPower", "CurrentCompressorUtil", "EnergyIntegral"}
+)
 HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
     {
         "SupplyTempWeighted",
         "BuildingCircuitFlow",
-        "EnergyIntegral",
         "YieldHc",
         "YieldHcDay",
         "YieldHcMonth",
@@ -352,6 +389,34 @@ HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
 # The boiler's flame state, a plain `r` message in ebusd's BAI configuration (issue #152): nobody re-read it, so it
 # flipped between a stale value and unknown. Only boiler configurations define these names.
 BOILER_FLAME_REGISTERS = frozenset({"Flame", "FlameSensingASIC"})
+# Boiler (BAI) live values and counters that ebusd's `bai` CSV defines as plain `r`. ebusd never polls them, and the
+# integration read them once: on a BAI00 SW0518 with a VRC 470 the state number, fan speed, ionisation voltage and the
+# `PrEnergy*` counters stood still from the first read while the boiler fired (bai00_vrc470 capture). A new ignition
+# failure (`DeactivationsIFC`) would stay invisible the same way. Settings are left out: they change only when written.
+BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
+    {
+        "DeactivationsIFC",
+        "DeactivationsTemplimiter",
+        "FanHours",
+        "FanSpeed",
+        "HcHours",
+        "HcStarts",
+        "HcUnderHundredStarts",
+        "HoursTillService",
+        "HwcDemand",
+        "HwcHours",
+        "HwcStarts",
+        "HwcUnderHundredStarts",
+        "IonisationVoltageLevel",
+        "ModulationDesired",
+        "PrEnergyCountHc1",
+        "PrEnergySumHc1",
+        "PrEnergySumHwc1",
+        "Statenumber",
+        "Storageloadpump",
+        "StorageLoadPumpHours",
+    }
+)
 # Controller hot water circulation pump state, a plain `r` message in ebusd's CTLV2 configuration (issue #233).
 HWC_CIRCULATION_PUMP_STATUS = "HwcCircPumpStatus"
 
@@ -493,17 +558,17 @@ def bass3_timer_definitions(graph: DeviceGraph | None) -> list[str]:
 def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
     if graph is None:
         return frozenset()
-    heat_output = frozenset(
+    strong_keys = frozenset(
         f"{owner}.RunDataHeatOutput".casefold()
         for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_SW0502))
         if owner is not None
     )
     if hmux0_sw0406_owner(graph) is None:
-        return heat_output
+        return strong_keys
     # The full build decides, because the "own CSV" check needs every name the integration defines on the circuit.
     # The date only enters the B516 day/month ids, never a name.
     names = {name.casefold() for name in HMUX0_SW0406_ENERGY_READ_REGISTERS}
-    return heat_output | frozenset(
+    return strong_keys | frozenset(
         ".".join(parts[1:3]).casefold()
         for definition in build_runtime_defines(graph, datetime(2026, 1, 1))
         if (parts := definition.split(",", 3))[0] == "r" and parts[2].casefold() in names
@@ -909,7 +974,8 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
         )
         if resolution.status != ResolutionStatus.UNIQUE:
             return None
-        # B524 belongs to the VRC700-family controllers, never to a BAI boiler interface.
+        # B524 belongs to the VRC700-family controllers, never to a BAI boiler interface or a VRC 470 (`47000`, which
+        # answers B524 with `invalid position in decode`).
         # A BAI that owns control registers is resolved as the heating controller when the real controller
         # (e.g. a VRC350 `35000`) is not typed as one; the `r5` poll definitions then spin on `invalid position`
         # (issue #179). The scan id says what the node is, so no per-model circuit name is needed; the real
@@ -918,7 +984,7 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             is_controller_circuit(parts[1])
             and definition.split(",")[6:7] == ["B524"]
             and resolution.node is not None
-            and resolution.node.scan_type.upper().startswith("BAI")
+            and resolution.node.scan_type.upper().startswith(_NO_B524_SCAN_TYPES)
         ):
             withheld_registers.add((resolution.node.circuit.casefold(), parts[2].casefold()))
             return None

@@ -80,6 +80,7 @@ async def test_arotherm_fixture_loads() -> None:
         ("community/hmux0_sw0502_issue252_2026-11-20_080932_discovery.yaml", 100),
         ("community/ctlv3_sw0808_issue256_2026-11-23_discovery.yaml", 100),
         ("community/hmu00_sw0517_issue259_2026-11-26_091330_discovery.yaml", 100),
+        ("community/vrc700_issue217_2026-11-03_122414_discovery.yaml", 100),
         ("community/saunier_duval_f34_issue152_2026-11-25_v1161_discovery.yaml", 100),
     ],
 )

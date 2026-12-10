@@ -767,6 +767,34 @@ async def test_define_register_returns_done() -> None:
     assert resp == "done"
 
 
+# Intent: an isolated definition is sent with a read command and returns the decoded value.
+# Why: replacing an existing ebusd message would overwrite native configuration.
+async def test_read_temporary_definition_does_not_define_a_message() -> None:
+    s = _service()
+    s._reader.readline = AsyncMock(side_effect=[TimeoutError(), b"heat\n"])
+    definition = "r,700,BackupBoiler,BackupBoiler,31,15,B524,020000002400,value,,UCH"
+    assert await s.read_temporary_definition(definition) == "heat"
+    s._writer.write.assert_called_once_with(f'read -def "{definition}"\n'.encode())
+
+
+# Intent: a temporary read reports a disconnected transport instead of returning a value.
+# Why: coordinator recovery must not mistake a failed read for an unsupported register.
+async def test_read_temporary_definition_propagates_transport_failure() -> None:
+    s = EbusService(host="127.0.0.1", port=8888)
+    with pytest.raises(ConnectionError, match="not_connected"):
+        await s.read_temporary_definition("r,700,BackupBoiler", raise_transport_errors=True)
+
+
+# Intent: temporary definitions reject input that could escape the quoted ebusd command.
+# Why: invalid command input must never result in an unrelated bus request.
+@pytest.mark.parametrize("definition", ["", 'r,700,"bad"', "r,700,bad\nstate", "r,700,bad\rstate"])
+async def test_read_temporary_definition_rejects_unsafe_input(definition: str) -> None:
+    s = _service()
+    with pytest.raises(ValueError):
+        await s.read_temporary_definition(definition)
+    s._writer.write.assert_not_called()
+
+
 # define_register: error propagates
 # Intent: define_register returns an ERR string when the transport fails.
 # Why: callers can detect a failed definition instead of assuming success.

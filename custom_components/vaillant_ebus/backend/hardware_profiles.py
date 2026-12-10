@@ -125,6 +125,16 @@ CTLV2_SW0514 = HardwareProfile(
     hw=frozenset({"1104"}),
     evidence="issue #208 raw grab (slots 0-2, Tuesday); flexocompact_find.txt (same scan, Timeslots layout)",
 )
+# The VRC 700 in issue #280 answered five read-only hybrid settings matching its display.
+VRC700_SW0614 = HardwareProfile(
+    name="vrc700_sw0614",
+    scan_type="70000",
+    device_type="HEATING_CONTROLLER",
+    sw=frozenset({"0614"}),
+    hw=frozenset({"6903"}),
+    scan_address="scan.15",
+    evidence="issue #217 complete scan; issue #280 reporter's B524 reads and display observations",
+)
 # CTLV3 SW0808/HW8004 answers the silent mode slot read `B555 a5 00 04 <day> <slot>` for slots 1 and 2 (issue #256:
 # all seven days read 21:00-24:00 in slot 1, as on the display). Its ebusd configuration decodes slot 0 only. The
 # community CSV (R91g, upstream PR #707) uses the same program byte 04 for the silent mode.
@@ -165,6 +175,49 @@ HMU00_SW0308 = HardwareProfile(
     sw=frozenset({"0308"}),
     hw=frozenset({"0403"}),
     evidence="issue #233 timeline; flexotherm_issue102 and hmu00_issue102 captures",
+)
+
+# VRC 470 (scan id `47000`, circuit `470`). ebusd loads `15.470.csv` for every firmware, and it defines the controller's
+# live values as plain `r` (`OutsideTemp`, `DisplayedRoomTemp`, `Hc1Pump`, ...): ebusd never polls them, so each froze
+# at its first read (bai00_vrc470 capture, SW0128/HW6002: outside temperature held 8.94 degC for a day while a forced
+# read gave 8.25 degC). Not gated on firmware because the CSV is not. ebusd lists the same identity at `scan.15` and
+# `scan.26`, so `profile_owner` (unique scan address) never resolves it; the re-read rule matches the resolved
+# heating controller against this profile instead.
+VRC470 = HardwareProfile(
+    name="vrc470",
+    scan_type="47000",
+    device_type="HEATING_CONTROLLER",
+    evidence="bai00_vrc470_2026-12-10 capture; ebusd-configuration 15.470.csv (plain `r`, no poll priority)",
+)
+# Any BAI boiler interface (`BAI00`, ...). ebusd's `bai` CSV defines the boiler's live values and counters as plain `r`;
+# the re-read rule nominates them on every node this profile matches, so a heat pump that lists the same names
+# (`HcHours`, `HcStarts`) gets no extra reads.
+BAI = HardwareProfile(
+    name="bai",
+    scan_type="bai",
+    device_type="HEATING_CONTROLLER",
+    prefix_match=True,
+    evidence="bai00_vrc470_2026-12-10 capture; ebusd-configuration vaillant/bai.0010006101.inc (plain `r`)",
+)
+# The plain-`r` live values of `15.470.csv` that the energy poll re-reads on a VRC 470 controller.
+VRC470_PLAIN_READ_REGISTERS = frozenset(
+    {
+        "ActualRoomTempDesiredHc1",
+        "DcfIsValid",
+        "DisplayedHc1RoomTempDesired",
+        "DisplayedRoomTemp",
+        "GlobalSystemOff",
+        "Hc1DayTemp",
+        "Hc1NightTemp",
+        "Hc1OPMode",
+        "Hc1PreOrContinuosHeatingActive",
+        "Hc1Pump",
+        "Hc1SFMode",
+        "HwcOPMode",
+        "OutsideTemp",
+        "StatusDcf",
+        "Time",
+    }
 )
 
 # The owner's heat pump: HMU00 SW0522/HW5103. Its installer settings (`B51A 05ff34xx/35xx`) were read live on

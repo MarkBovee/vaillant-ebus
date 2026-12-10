@@ -2,7 +2,33 @@
 
 from __future__ import annotations
 
+from .hardware_profiles import VRC700_SW0614
 from .models import RegisterMeta
+
+# These metadata entries apply only to the discovered owner of the matching hardware profile.
+PROFILE_REGISTER_OVERRIDES = (
+    (
+        VRC700_SW0614,
+        {
+            "HybridManager": RegisterMeta(
+                friendly_name="Hybrid Manager", entity_type="sensor", entity_category="diagnostic", fallback_read=False
+            ),
+            "BackupBoiler": RegisterMeta(
+                friendly_name="Backup Heater For",
+                entity_type="sensor",
+                entity_category="diagnostic",
+                fallback_read=False,
+            ),
+            "HcAlternativePoint": RegisterMeta(
+                friendly_name="Alternative Point",
+                entity_type="sensor",
+                entity_category="diagnostic",
+                value_labels={"-21": "off", "-21.0": "off"},
+                fallback_read=False,
+            ),
+        },
+    ),
+)
 
 CONTROLLER_REGISTERS: dict[str, RegisterMeta] = {
     # ctlv2 (Heating Control)

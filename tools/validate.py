@@ -16,6 +16,7 @@ import argparse
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,28 +60,20 @@ def parse_failures(output: str) -> list[str]:
 # Run one named step and report pass or fail without aborting the remaining steps.
 # A single run should list every problem, not only the first.
 def run_step(name: str, command: list[str], results: dict[str, bool]) -> subprocess.CompletedProcess[str]:
-    print(f"\n== {name}")
+    print(f"\n== {name}", flush=True)
+    started = time.perf_counter()
     completed = subprocess.run(command, cwd=ROOT, text=True, capture_output=True)
     output = (completed.stdout + completed.stderr).strip()
     print(output[-2500:] if output else "(no output)")
+    print(f"Duration: {time.perf_counter() - started:.2f}s")
     results[name] = completed.returncode == 0
     return completed
 
 
-# Run the YAML syntax check CI applies to every *.yml/*.yaml file in the repository.
+# Run the same YAML syntax check as CI.
 # A broken fixture or workflow should fail locally, not in CI.
 def check_yaml(python: str, results: dict[str, bool]) -> None:
-    code = (
-        "import pathlib,yaml,sys\n"
-        "bad=[]\n"
-        "for pat in ('*.yml','*.yaml'):\n"
-        "    for p in pathlib.Path('.').rglob(pat):\n"
-        "        if {'.venv','.git'} & set(p.parts): continue\n"
-        "        try: yaml.safe_load(p.read_text(encoding='utf-8'))\n"
-        "        except Exception as e: bad.append(f'{p}: {str(e)[:80]}')\n"
-        "print('\\n'.join(bad)); sys.exit(1 if bad else 0)\n"
-    )
-    run_step("yaml", [python, "-c", code], results)
+    run_step("yaml", [python, "tools/check_yaml.py"], results)
 
 
 # Orchestrate the CI-equivalent checks.

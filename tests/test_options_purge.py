@@ -16,6 +16,7 @@ from tests.test_cleanup import (
     ENTRY_ID,
     UNKNOWN,
     _coordinator,
+    _device,
     _registry,
     _row,
     _states,
@@ -88,28 +89,100 @@ async def test_purge_step_shows_the_preview_with_both_lists() -> None:
     registry.async_update_entity.assert_not_called()
 
 
-# Intent: confirming removes the orphans, switches the dormant entities off and ends with the purged message.
-# Why: one confirmation covers the whole preview, and the dormant rows are switched off, never deleted.
+# Intent: confirming removes selected orphans and switches selected dormant entities off.
+# Why: a dormant row is switched off, never deleted, and nothing else is selected implicitly.
 async def test_purge_step_confirm_removes_orphans_and_switches_dormant_off() -> None:
     flow, registry = _options_flow(DORMANT_ROWS, DORMANT_STATES, DORMANT_ENTITIES)
 
-    result = await flow.async_step_purge_entities({"confirm": True})
+    await flow.async_step_purge_entities()
+    result = await flow.async_step_purge_entities({"entities": ["sensor.gone"], "dormant": ["sensor.storage_top"]})
 
     assert result == {"type": "abort", "reason": "entities_purged"}
     assert [call.args[0] for call in registry.async_remove.call_args_list] == ["sensor.gone"]
     registry.async_update_entity.assert_called_once_with("sensor.storage_top", disabled_by="integration")
 
 
-# Intent: submitting without the confirmation changes nothing.
-# Why: the checkbox is the confirmation; an unticked submit must not remove or switch off anything.
+# Intent: submitting an empty selection changes nothing.
+# Why: cleanup candidates must never be selected by default.
 async def test_purge_step_without_confirmation_changes_nothing() -> None:
     flow, registry = _options_flow(DORMANT_ROWS, DORMANT_STATES, DORMANT_ENTITIES)
 
-    result = await flow.async_step_purge_entities({"confirm": False})
+    await flow.async_step_purge_entities()
+    result = await flow.async_step_purge_entities({})
 
     assert result == {"type": "abort", "reason": "purge_not_confirmed"}
     registry.async_remove.assert_not_called()
     registry.async_update_entity.assert_not_called()
+
+
+# Intent: an item that appeared after the preview cannot be included in the submitted selection.
+# Why: an old confirmation must never authorize newly discovered candidates.
+async def test_purge_step_refuses_unpreviewed_selection() -> None:
+    flow, registry = _options_flow(
+        [_row("sensor.gone", "ebusd_hmu_gone")], {"sensor.gone": ("unavailable", {"restored": True})}
+    )
+    await flow.async_step_purge_entities()
+
+    result = await flow.async_step_purge_entities({"entities": ["sensor.gone", "sensor.new"]})
+
+    assert result == {"type": "abort", "reason": "purge_selection_changed"}
+    registry.async_remove.assert_not_called()
+
+
+# Intent: changed registry settings invalidate the preview even for an explicitly selected customized entity.
+# Why: a new Assist choice made while the form is open must not be deleted under an earlier confirmation.
+async def test_purge_step_refuses_changed_customized_entity() -> None:
+    row = _row("sensor.custom", "ebusd_hmu_gone", name="My sensor", options={"conversation": {"should_expose": True}})
+    flow, registry = _options_flow([row], {"sensor.custom": ("unavailable", {"restored": True})})
+    await flow.async_step_purge_entities()
+    row.options["conversation"]["should_expose"] = False
+
+    result = await flow.async_step_purge_entities({"customized_entities": ["sensor.custom"]})
+
+    assert result == {"type": "abort", "reason": "purge_selection_changed"}
+    registry.async_remove.assert_not_called()
+
+
+# Intent: the user can explicitly remove an unchanged customized orphan after the warning.
+# Why: user choices are kept by default, but an intentional cleanup should remain possible.
+async def test_purge_step_removes_selected_customized_entity() -> None:
+    row = _row("sensor.custom", "ebusd_hmu_gone", name="My sensor")
+    flow, registry = _options_flow([row], {"sensor.custom": ("unavailable", {"restored": True})})
+    await flow.async_step_purge_entities()
+
+    result = await flow.async_step_purge_entities({"customized_entities": ["sensor.custom"]})
+
+    assert result == {"type": "abort", "reason": "entities_purged"}
+    registry.async_remove.assert_called_once_with("sensor.custom")
+
+
+# Intent: a bus that starts scanning again invalidates a previously shown selection.
+# Why: missing devices and entities are not reliable while a new ebusd scan is in progress.
+async def test_purge_step_refuses_when_scan_restarts() -> None:
+    flow, registry = _options_flow(
+        [_row("sensor.gone", "ebusd_hmu_gone")], {"sensor.gone": ("unavailable", {"restored": True})}
+    )
+    await flow.async_step_purge_entities()
+    flow.hass.data[DOMAIN][ENTRY_ID]._async_bus_scan_settled.return_value = False
+
+    result = await flow.async_step_purge_entities({"entities": ["sensor.gone"]})
+
+    assert result == {"type": "abort", "reason": "purge_unavailable"}
+    registry.async_remove.assert_not_called()
+
+
+# Intent: an uncertain restored zone is available for an explicit manual decision.
+# Why: the absence of a controller is not enough to classify the row as automatically stale.
+async def test_purge_step_offers_ambiguous_zone_for_explicit_selection() -> None:
+    row = _row("climate.zone_2", "climate_z2", name="Guest room")
+    flow, registry = _options_flow([row], {"climate.zone_2": ("unavailable", {"restored": True})})
+
+    shown = await flow.async_step_purge_entities()
+    result = await flow.async_step_purge_entities({"zone_entities": ["climate.zone_2"]})
+
+    assert shown == {"type": "form"}
+    assert result == {"type": "abort", "reason": "entities_purged"}
+    registry.async_remove.assert_called_once_with("climate.zone_2")
 
 
 # Intent: the step aborts with "nothing to purge" when there are no orphans and no dormant entities.
@@ -141,7 +214,7 @@ async def test_purge_step_with_only_dormant_entities_removes_no_row() -> None:
     flow, registry = _options_flow([DORMANT_ROWS[1]], {"sensor.storage_top": UNKNOWN}, DORMANT_ENTITIES)
 
     shown = await flow.async_step_purge_entities()
-    done = await flow.async_step_purge_entities({"confirm": True})
+    done = await flow.async_step_purge_entities({"dormant": ["sensor.storage_top"]})
 
     assert shown == {"type": "form"} and done == {"type": "abort", "reason": "entities_purged"}
     registry.async_remove.assert_not_called()
@@ -156,13 +229,13 @@ async def test_purge_step_removes_an_empty_zone_device_without_stale_entities() 
     flow, registry = _options_flow(rows, {"sensor.fine": ("5", {})})
     devices = sys.modules["homeassistant.helpers.device_registry"].async_get.return_value
     sys.modules["homeassistant.helpers.device_registry"].async_entries_for_config_entry.return_value = [
-        SimpleNamespace(id="dev-hmu", identifiers={(DOMAIN, "hmu")}, name="Heat pump", labels=set()),
-        SimpleNamespace(id="dev-z2", identifiers={(DOMAIN, "z2")}, name="Zone 2", labels=set()),
+        _device("dev-hmu", {(DOMAIN, "hmu")}, name="Heat pump", labels=set()),
+        _device("dev-z2", {(DOMAIN, "z2")}, name="Zone 2", labels=set()),
     ]
 
     shown = await flow.async_step_purge_entities()
     placeholders = flow.async_show_form.call_args.kwargs["description_placeholders"]
-    done = await flow.async_step_purge_entities({"confirm": True})
+    done = await flow.async_step_purge_entities({"devices": ["dev-z2"]})
 
     assert shown == {"type": "form"} and done == {"type": "abort", "reason": "entities_purged"}
     assert (placeholders["count"], placeholders["device_count"]) == ("0", "1") and "Zone 2" in placeholders["devices"]

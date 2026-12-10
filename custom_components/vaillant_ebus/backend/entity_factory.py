@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from copy import copy
 from typing import Any
 
-from .hardware_profiles import unreliable_register_keys
+from .hardware_profiles import profile_owner, unreliable_register_keys
 from .mapping import (
     ELOBLOCK_GAS_REGISTERS,
     REGISTER_MAP,
@@ -31,6 +31,7 @@ from .models import (
     valid_zone_owners,
     zone_reports_room_temperature,
 )
+from .register_map_controller import PROFILE_REGISTER_OVERRIDES
 from .runtime_definitions import calendar_slot_register_keys, strong_assumption_register_keys
 from .writable_settings import WRITABLE_SETTING_NAMES, setting_labels, writable_setting
 
@@ -53,6 +54,7 @@ class EntityDescription:
         raw_value: str | None = None,
         enabled_by_default: bool = True,
         device_circuit: str | None = None,
+        temporary: bool = False,
     ) -> None:
         self.circuit = circuit
         self.name = name
@@ -62,13 +64,15 @@ class EntityDescription:
         self.raw_value = raw_value or ""
         self.enabled_by_default = enabled_by_default
         self._device_circuit = device_circuit
+        self.temporary = temporary
 
     # Globally unique entity id for the Home Assistant registry: circuit, name and, for multi-field registers, the
     # field.
     @property
     def unique_id(self) -> str:
         """Globally unique entity identifier for HA registry."""
-        return description_unique_id(self.circuit, self.name, self.field)
+        unique_id = description_unique_id(self.circuit, self.name, self.field)
+        return f"ebusd-temporary_{unique_id.removeprefix('ebusd_')}" if self.temporary else unique_id
 
     # Dot-separated circuit.name.field key used to look up the entity's data.
     @property
@@ -457,6 +461,7 @@ class EntityFactoryService:
         graph: DeviceGraph,
         yaml_overrides: dict[str, dict[str, Any]] | None = None,
         known_platforms: Mapping[str, str] | None = None,
+        temporary_keys: frozenset[str] = frozenset(),
     ) -> list[EntityDescription]:
         """Generate HA entity descriptions from a device graph.
 
@@ -475,6 +480,12 @@ class EntityFactoryService:
         unreliable_keys = unreliable_register_keys(graph)
         strong_keys = strong_assumption_register_keys(graph)
         calendar_keys = calendar_slot_register_keys(graph)
+        profile_metadata = {
+            (owner.casefold(), name.casefold()): meta
+            for profile, registers in PROFILE_REGISTER_OVERRIDES
+            if (owner := profile_owner(graph, profile)) is not None
+            for name, meta in registers.items()
+        }
 
         reg_to_node: dict[str, DeviceNode] = {}
         for node in graph.nodes.values():
@@ -498,7 +509,9 @@ class EntityFactoryService:
                 # register, not standalone ebusd registers.
                 if is_field_key(rk):
                     continue
-                base_meta = copy(get_meta(circuit, name))
+                temporary = rk.casefold() in temporary_keys
+                specific_meta = profile_metadata.get((circuit.casefold(), name_lower)) if temporary else None
+                base_meta = copy(specific_meta or get_meta(circuit, name))
                 zone_setting_number = secondary_zone_setting_number(name)
                 # Why: a zone whose setting already had its control platform keeps it while the room temperature
                 # reads no data for a moment. Deciding again from that one value turned the zone 2 controls into
@@ -655,7 +668,7 @@ class EntityFactoryService:
                     _determine_enabled_by_default(rk, raw, node.has_data, meta),
                 )
                 # A strong assumption on this firmware starts disabled; an explicit YAML `enabled` still decides.
-                if "enabled" not in override and rk.casefold() in strong_keys:
+                if "enabled" not in override and (temporary or rk.casefold() in strong_keys):
                     entity_enabled = False
                 if (
                     name_lower == "hc1roomtempswitchon"
@@ -697,6 +710,7 @@ class EntityFactoryService:
                     raw_value=raw,
                     enabled_by_default=entity_enabled,
                     device_circuit=dc,
+                    temporary=temporary,
                 )
                 if not skip_composite:
                     entities.append(entity)

@@ -5,7 +5,8 @@
     python tools/fetch_attachments.py 31 --discussion --out <scratchpad>/disc31
 
 Each file is compared (ignoring line endings) with the community fixtures, so an attachment that is already in the
-repository is reported instead of being added twice. Uses the authenticated ``gh`` CLI to list the attachment URLs.
+repository is reported instead of being added twice. Output names include the GitHub attachment ID to keep files
+with the same name separate. Uses the authenticated ``gh`` CLI to list the attachment URLs.
 """
 
 from __future__ import annotations
@@ -101,7 +102,8 @@ def main() -> int:
     urls = extract_attachment_urls(collect_text(args.number, args.discussion).replace("\\/", "/"))
     existing = fixture_digests()
     for url in urls:
-        name = url.rsplit("/", 1)[-1]
+        attachment_id, basename = url.rsplit("/", 2)[-2:]
+        name = f"{attachment_id}_{basename}"
         data = urllib.request.urlopen(url, timeout=60).read()  # noqa: S310 - fixed https github.com host
         target = args.out / name
         target.write_bytes(data)

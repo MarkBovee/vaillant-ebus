@@ -2985,6 +2985,67 @@ async def test_initial_discovery_disables_cached_b524_error_placeholder(monkeypa
         registry.async_update_entity.assert_called_once_with(entity_id, disabled_by="integration")
 
 
+# Intent: reconcile a cached fan counter with the live hardware profile without disturbing supported or user-kept rows.
+# Why: issue #272 - the SW0308 factory withholds the counter, but the coordinator merged its cached entity back.
+@pytest.mark.parametrize(
+    ("case", "keep_description", "disable_row"),
+    [
+        ("withheld", False, True),
+        ("override", True, False),
+        ("other_hardware", True, False),
+        ("unsettled", True, False),
+        ("delayed_unsettled", True, False),
+        ("ambiguous", True, False),
+        ("customized", False, False),
+    ],
+)
+async def test_issue272_cached_fan_counter_reconciled_after_discovery(
+    case: str, keep_description: bool, disable_row: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        entry = _entry()
+        coordinator = VaillantCoordinator(_hass(tmpdir), entry)
+        coordinator._async_load_cache = AsyncMock(
+            return_value={"hmu.RunStatsFan1Starts.value": "11297", "hmu.FlowTemp.value": "38.5"}
+        )
+        overrides = {"hmu.RunStatsFan1Starts": {"enabled": True}} if case == "override" else {}
+        coordinator._async_load_yaml_overrides = AsyncMock(return_value=overrides)
+        await coordinator._async_seed_entities_from_cache()
+        fan = next(entity for entity in coordinator.entities if entity.name == "RunStatsFan1Starts")
+        registry = MagicMock()
+        entity_id = "sensor.fan_1_starts"
+        registry.entities = {
+            entity_id: _plain_registry_row(
+                entity_id=entity_id,
+                unique_id=f"{entry.entry_id}_{fan.unique_id}",
+                config_entry_id=entry.entry_id,
+                name="My fan" if case == "customized" else None,
+            )
+        }
+        from homeassistant.helpers import entity_registry
+
+        monkeypatch.setattr(entity_registry, "async_get", MagicMock(return_value=registry))
+        lines = load_find_lines("community/hmu00_issue102_heating_start_2026-10-25_090329_discovery.yaml", after=True)
+        if case == "other_hardware":
+            lines = [line.replace("HMU00;0308;0403", "HMU00;0522;5103") for line in lines]
+        if case == "ambiguous":
+            lines.append("scan.08 = Vaillant;HMU00;0522;5103")
+        graph = DISCOVERY.DiscoveryService.build_device_graph(lines)
+        coordinator._fallback_read = AsyncMock()
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=case not in ("unsettled", "delayed_unsettled"))
+        if case == "delayed_unsettled":
+            coordinator._bus_scan_settled = True
+
+        await coordinator._apply_discovery_graph(graph, "delayed" if case == "delayed_unsettled" else "initial")
+
+        assert any(entity.name == "RunStatsFan1Starts" for entity in coordinator.entities) is keep_description
+        assert any(entity.name == "FlowTemp" for entity in coordinator.entities)
+        if disable_row:
+            registry.async_update_entity.assert_any_call(entity_id, disabled_by="integration")
+        else:
+            assert not any(call.args[0] == entity_id for call in registry.async_update_entity.call_args_list)
+
+
 # Intent: the DHW storage-temp register's explicit empty/NaN sentinel
 # ("(empty ...7fffffff)") must survive the coordinator pipeline into the data
 # dict so the tank-presence sensor can report "off" (no tank). A generic
@@ -7257,7 +7318,13 @@ async def test_stale_entities_issue_follows_the_registry() -> None:
 
         # A leftover Zone 2 device without any entity row raises the issue on its own (owner, 2026-11-25).
         registry.entities.values.side_effect = lambda: [row]
-        zone2 = types.SimpleNamespace(id="dev-z2", identifiers={("vaillant_ebus", "z2")}, name="Zone 2", labels=set())
+        zone2 = types.SimpleNamespace(
+            id="dev-z2",
+            identifiers={("vaillant_ebus", "z2")},
+            config_entry_id="entry-1",
+            name="Zone 2",
+            labels=set(),
+        )
         device_registry.async_entries_for_config_entry = MagicMock(return_value=[zone2])
         repairs_stub.async_create_stale_entities.reset_mock()
 
@@ -8312,8 +8379,31 @@ def test_issue259_frozen_heat_pump_values_are_re_read() -> None:
     energy = set(plan_rereads(graph, {}, include_energy=True))
 
     assert (heat_pump, "CurrentCompressorUtil") in every_poll
+    assert (heat_pump, "EnergyIntegral") in every_poll
+    assert (heat_pump.casefold(), "energyintegral") in plan_live_reads(graph, {})
     for name in ("YieldHcDay", "YieldHwcDay", "YieldHcMonth", "CopHc", "CompressorBlocktime", "TotalEnergyUsage"):
         assert (heat_pump, name) in energy - every_poll, name
+
+
+# Intent: refresh the reporter's energy integral on the normal coordinator poll.
+# Why: its five-minute cached value misses transitions; the configured interval controls the fresh-read age.
+@pytest.mark.parametrize("scan_interval", [10, 30, 120])
+async def test_issue259_energy_integral_requests_fresh_value(scan_interval: int) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(ISSUE259_FIXTURE))
+        heat_pump = graph.heat_pump_result().node.circuit
+        coordinator = VaillantCoordinator(_hass(tmpdir), _entry(scan=scan_interval))
+        coordinator.ebus = MagicMock(spec=EbusService)
+        coordinator.ebus.is_connected = True
+        coordinator.ebus.read_register = AsyncMock(return_value=None)
+        coordinator._graph = graph
+        coordinator._last_find_keys = set(graph.raw_registers) | set(graph.placeholder_registers)
+
+        await coordinator._fallback_read(include_energy=False)
+
+        calls = {call.args[:2]: call.kwargs for call in coordinator.ebus.read_register.await_args_list}
+        expected_age = max(5, int(coordinator.update_interval.total_seconds()) // 2)
+        assert calls[(heat_pump, "EnergyIntegral")]["max_age"] == expected_age
 
 
 # Intent: the HMU00 HW5103 firmwares with a decoded `B509 5402005b0d` get the electrical power in watts, re-read on

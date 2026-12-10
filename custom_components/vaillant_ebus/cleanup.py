@@ -17,6 +17,33 @@ _LOGGER = logging.getLogger(__name__)
 # Registry rows of internal helper entities that earlier releases created and no release provides any more.
 LEGACY_HELPER_SUFFIXES = ("_tmpb516montheven",)
 PREVIEW_LIMIT = 15
+ENTITY_SNAPSHOT_FIELDS = (
+    "entity_id",
+    "unique_id",
+    "config_entry_id",
+    "platform",
+    "device_id",
+    "disabled_by",
+    "hidden_by",
+    "name",
+    "icon",
+    "area_id",
+    "labels",
+    "categories",
+    "device_class",
+    "options",
+    "aliases",
+)
+DEVICE_SNAPSHOT_FIELDS = (
+    "id",
+    "identifiers",
+    "config_entry_id",
+    "name",
+    "name_by_user",
+    "labels",
+    "area_id",
+    "disabled_by",
+)
 
 # Unique ids of the hand-built zone entities (climate and flow range); a bare flow range row belongs to zone 1.
 _HAND_BUILT_ZONE_ID = re.compile(r"_climate_(?:z(\d+)|flow_temp_range(?:_z(\d+))?)$")
@@ -48,6 +75,8 @@ class OrphanReport:
     kept_customized: tuple[OrphanEntity, ...]
     dormant: tuple[OrphanEntity, ...] = ()
     empty_devices: tuple[EmptyDevice, ...] = ()
+    customized_orphans: tuple[OrphanEntity, ...] = ()
+    ambiguous_zones: tuple[OrphanEntity, ...] = ()
 
     # Report whether the user has anything to confirm: rows to remove, rows to switch off or devices to remove.
     @property
@@ -57,7 +86,12 @@ class OrphanReport:
     # Report whether the confirmation removes registry rows or devices (switching rows off needs no removal).
     @property
     def has_removals(self) -> bool:
-        return bool(self.orphans or self.empty_devices)
+        return bool(self.orphans or self.empty_devices or self.customized_orphans)
+
+    # Ambiguous zone rows are available for a manual decision, not an automatic stale-entity verdict.
+    @property
+    def has_manual_work(self) -> bool:
+        return self.has_work or bool(self.ambiguous_zones or self.customized_orphans)
 
 
 @dataclass(frozen=True)
@@ -74,6 +108,11 @@ def _marker(value: Any) -> str | None:
     if value is None:
         return None
     return str(getattr(value, "value", value)).casefold()
+
+
+# Preserve registry identity and user choices across the preview and confirmation.
+def registry_snapshot(entry: Any, fields: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(repr(getattr(entry, field, None)) for field in fields)
 
 
 # Report whether one alias is text the user typed.
@@ -93,14 +132,24 @@ _DEFAULT_SENSOR_OPTION_KEYS = frozenset({"suggested_display_precision", "suggest
 # `conversation.should_expose: False`; a unit or display precision override or an Assist exposure is user data.
 def _has_user_options(options: Any) -> bool:
     if not isinstance(options, Mapping):
-        return False
+        return bool(options)
     conversation = options.get("conversation")
-    if isinstance(conversation, Mapping) and conversation.get("should_expose") is True:
+    if conversation and not isinstance(conversation, Mapping):
+        return True
+    if isinstance(conversation, Mapping) and any(
+        key != "should_expose" or value is not False for key, value in conversation.items()
+    ):
         return True
     for domain, domain_options in options.items():
-        if domain == "conversation" or not isinstance(domain_options, Mapping):
+        if domain == "conversation":
             continue
-        if any(key not in _DEFAULT_SENSOR_OPTION_KEYS for key in domain_options):
+        if not isinstance(domain_options, Mapping):
+            if domain_options:
+                return True
+            continue
+        if domain_options and (
+            domain != "sensor" or any(key not in _DEFAULT_SENSOR_OPTION_KEYS for key in domain_options)
+        ):
             return True
     return False
 
@@ -175,6 +224,9 @@ def find_orphans(
     for entry in registry.entities.get_entries_for_config_entry_id(entry_id):
         if entry.platform != domain:
             continue
+        # A temporary read can disappear without proving that its sensor or its settings are obsolete.
+        if str(entry.unique_id).startswith(f"{entry_id}_ebusd-temporary_"):
+            continue
         disabled_by = _marker(getattr(entry, "disabled_by", None))
         if disabled_by == "user":
             continue
@@ -191,6 +243,26 @@ def find_orphans(
         item = OrphanEntity(entity_id=entry.entity_id, unique_id=entry.unique_id, label=str(label))
         (kept if is_customized(entry) else orphans).append(item)
     return OrphanReport(orphans=tuple(orphans), kept_customized=tuple(kept))
+
+
+# Offer restored zone controls separately when the controller has not confirmed that the zone is inactive.
+def find_ambiguous_zones(
+    registry: Any, states: Any, entry_id: str, domain: str, unused_zone_numbers: Collection[int]
+) -> tuple[OrphanEntity, ...]:
+    candidates: list[OrphanEntity] = []
+    for entry in registry.entities.get_entries_for_config_entry_id(entry_id):
+        if entry.platform != domain or _marker(getattr(entry, "disabled_by", None)) == "user":
+            continue
+        if _hand_built_zone_number(str(entry.unique_id)) is None or _zone_row_may_go(
+            entry.unique_id, unused_zone_numbers
+        ):
+            continue
+        state = states.get(entry.entity_id)
+        if not _is_restored_placeholder(state):
+            continue
+        label = state.attributes.get("friendly_name") or entry.entity_id
+        candidates.append(OrphanEntity(entry.entity_id, entry.unique_id, str(label)))
+    return tuple(candidates)
 
 
 # List enabled registry entries whose live entity has no value and that the current discovery switches off.
@@ -223,14 +295,30 @@ def find_dormant(
     return tuple(dormant), tuple(kept)
 
 
-# Report whether a device belongs to this integration, has no entity row left and carries no user data.
+# Require exclusive ownership on both current and older Home Assistant device registries.
+def _device_owned_by_entry(device: Any, entry_id: str) -> bool:
+    owners = getattr(device, "config_entries", None)
+    if owners is not None:
+        if isinstance(owners, set | frozenset):
+            return owners == {entry_id}
+        return False
+    owner = getattr(device, "config_entry_id", None)
+    if owner is not None:
+        return owner == entry_id
+    return False
+
+
+# Report whether a device belongs only to this entry, has no entity row left and carries no user data.
 # A device the user renamed or labelled stays, because that is user data like a renamed entity.
-def _device_may_go(device: Any, domain: str, devices_with_entities: Collection[str]) -> bool:
+def _device_may_go(device: Any, domain: str, entry_id: str, devices_with_entities: Collection[str]) -> bool:
     return (
         any(identifier[0] == domain for identifier in device.identifiers)
+        and _device_owned_by_entry(device, entry_id)
         and device.id not in devices_with_entities
         and not getattr(device, "name_by_user", None)
         and not getattr(device, "labels", None)
+        and not getattr(device, "area_id", None)
+        and _marker(getattr(device, "disabled_by", None)) != "user"
     )
 
 
@@ -253,12 +341,13 @@ def find_empty_devices(
     registry: Any,
     devices: Iterable[Any],
     domain: str,
+    entry_id: str,
     live_circuits: Collection[str],
 ) -> tuple[EmptyDevice, ...]:
     with_entities = _devices_with_entities(registry)
     empty: list[EmptyDevice] = []
     for device in devices:
-        if not _device_may_go(device, domain, with_entities):
+        if not _device_may_go(device, domain, entry_id, with_entities):
             continue
         if _device_circuits(device, domain) & set(live_circuits):
             continue
@@ -318,16 +407,19 @@ def stale_report(
         if getattr(entity, "enabled_by_default", True) is False and register_key_fold(entity) not in runtime_defined
     }
     report = find_orphans(registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers())
+    ambiguous_zones = find_ambiguous_zones(registry, states, entry_id, domain, coordinator.unused_zone_numbers())
     dormant, kept = find_dormant(registry, states, entry_id, domain, switched_off)
     live_circuits = {
         str(getattr(entity, "device_circuit", None) or "").casefold() for entity in coordinator.entities
     } - {""}
-    empty_devices = find_empty_devices(registry, devices, domain, live_circuits)
+    empty_devices = find_empty_devices(registry, devices, domain, entry_id, live_circuits)
     return OrphanReport(
         orphans=report.orphans,
         kept_customized=(*report.kept_customized, *kept),
         dormant=dormant,
         empty_devices=empty_devices,
+        customized_orphans=report.kept_customized,
+        ambiguous_zones=ambiguous_zones,
     )
 
 
@@ -335,12 +427,28 @@ def stale_report(
 # Only a row the integration disabled is switched on again by the analysis when its register returns a value; the
 # caller passes the Home Assistant disabler so this module needs no Home Assistant import. Each row is read again, so a
 # row that was removed, switched off or customised after the report was built is left as it is.
-def disable_dormant(registry: Any, entity_ids: Iterable[str], disabler: Any) -> int:
+def disable_dormant(
+    registry: Any,
+    entity_ids: Iterable[str],
+    disabler: Any,
+    *,
+    expected_entities: Mapping[str, tuple[str, ...]] | None = None,
+    states: Any = None,
+) -> int:
     switched = 0
     for entity_id in entity_ids:
         entry = registry.async_get(entity_id)
         # The report was built a moment ago; skip a row that was removed, switched off or customised since then.
         if entry is None or _marker(getattr(entry, "disabled_by", None)) is not None or is_customized(entry):
+            continue
+        if expected_entities is not None and registry_snapshot(entry, ENTITY_SNAPSHOT_FIELDS) != expected_entities.get(
+            entity_id
+        ):
+            _LOGGER.warning("Keeping cleanup entity %s because its registry entry changed", entity_id)
+            continue
+        state = states.get(entity_id) if states is not None else None
+        if states is not None and (state is None or state.state != "unknown"):
+            _LOGGER.warning("Keeping cleanup entity %s because its state changed", entity_id)
             continue
         registry.async_update_entity(entity_id, disabled_by=disabler)
         _LOGGER.debug("Switched off %s because its register has no data", entity_id)
@@ -358,17 +466,28 @@ def remove_orphans(
     registry: Any,
     device_registry: Any,
     domain: str,
+    entry_id: str,
     entity_ids: Iterable[str],
     devices: Iterable[Any],
+    expected_entities: Mapping[str, tuple[str, ...]],
+    expected_devices: Mapping[str, tuple[str, ...]],
 ) -> RemovalResult:
     removed = 0
     for entity_id in entity_ids:
+        entry = registry.async_get(entity_id)
+        if entry is None or registry_snapshot(entry, ENTITY_SNAPSHOT_FIELDS) != expected_entities.get(entity_id):
+            _LOGGER.warning("Keeping cleanup entity %s because its registry entry changed", entity_id)
+            continue
         registry.async_remove(entity_id)
         removed += 1
     devices_with_entities = _devices_with_entities(registry)
     removed_devices = 0
     for device in list(devices):
-        if _device_may_go(device, domain, devices_with_entities):
+        if (
+            device.id in expected_devices
+            and registry_snapshot(device, DEVICE_SNAPSHOT_FIELDS) == expected_devices[device.id]
+            and _device_may_go(device, domain, entry_id, devices_with_entities)
+        ):
             device_registry.async_remove_device(device.id)
             removed_devices += 1
     return RemovalResult(entities=removed, devices=removed_devices)

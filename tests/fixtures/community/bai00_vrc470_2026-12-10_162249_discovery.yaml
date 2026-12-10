@@ -1,0 +1,9838 @@
+# Discovery dump for vaillant_ebus
+# Review this file for sensitive information before sharing
+metadata:
+  timestamp: '2026-12-10T16:22:50.447237'
+  ebusd_version: ebusd 26.1.26.1
+  register_count: 753
+  grab_duration: 0
+  grab_status: not_requested
+  grab_captured_duration: 0.0
+  grab_capture_method: none
+  dump_version: 4
+  integration_version: 1.17.1
+  ebusd_info:
+    version: ebusd 26.1.26.1
+    device: 192.0.2.1:9999
+    access: '*'
+    signal: acquired
+    symbol rate: '14'
+    max symbol rate: '157'
+    min arbitration micros: '0'
+    max arbitration micros: '18'
+    min symbol latency: '4'
+    max symbol latency: '25'
+    scan: finished
+    reconnects: '1'
+    masters: '3'
+    messages: '500'
+    conditional: '0'
+    poll: '1'
+    update: '10'
+    address 03: 'master #11'
+    address 08: 'slave #11'
+    address 10: 'master #2'
+    address 15: 'slave #2'
+    address 26: slave
+    address 31: 'master #8'
+    address 36: 'slave #8'
+    loaded_configs:
+      '03':
+        role: 'master #11'
+      08:
+        scanned: MF=Vaillant;ID=BAI00;SW=0518;HW=7401
+        loaded:
+        - vaillant/bai.0010006101.inc
+        - vaillant/08.bai.csv
+        role: 'slave #11'
+      '10':
+        role: 'master #2'
+      '15':
+        scanned: MF=Vaillant;ID=47000;SW=0128;HW=6002
+        loaded:
+        - vaillant/15.470.csv
+        role: 'slave #2'
+      '26':
+        scanned: MF=Vaillant;ID=47000;SW=0128;HW=6002
+        role: slave
+      '31':
+        role: 'master #8'
+      '36':
+        role: 'slave #8'
+  ebusd_configuration:
+    available: false
+    reason: ebusd info does not expose addon command-line options or seed_mqtt_cfg
+    requested_fields:
+    - seed_mqtt_cfg
+    - commandline_options
+raw_find_lines:
+- 470 ACTOstorDetected = no data stored
+- 470 ActoSTOROPMode = no data stored
+- 470 ActualRoomTempDesiredHc1 = 21.00
+- 470 ActualWeekday = no data stored
+- 470 ADCValueTempbelow = no data stored
+- 470 ASCDetected = no data stored
+- 470 B51000M10HwcFlowSetMon = no data stored
+- 470 B51000M12DisableBitsMon = no data stored
+- 470 B51000M14Monitor = no data stored
+- 470 B51000M7OpModeMonitor = no data stored
+- 470 B51000M8HeatFlowSetMonitor = no data stored
+- 470 B51000M9TappingSetMon = no data stored
+- 470 B51000TempDesiredLoadingPump = no data stored
+- 470 BMUB51101BoilerFlowTemp = no data stored
+- 470 BMUB51101ErrorStatus = no data stored
+- 470 BMUB51101HwcState = no data stored
+- 470 BMUB51101StorageTemp = no data stored
+- 470 BMUFlowTempOrVF1 = no data stored
+- 470 CalculatedKickStopTime = no data stored
+- 470 CcTimer_Friday = no data stored
+- 470 CcTimer_Friday = no data stored
+- 470 CcTimer_Monday = no data stored
+- 470 CcTimer_Monday = no data stored
+- 470 CcTimer_Saturday = no data stored
+- 470 CcTimer_Saturday = no data stored
+- 470 CcTimer_Sunday = no data stored
+- 470 CcTimer_Sunday = no data stored
+- 470 CcTimer_Thursday = no data stored
+- 470 CcTimer_Thursday = no data stored
+- 470 CcTimer_Tuesday = no data stored
+- 470 CcTimer_Tuesday = no data stored
+- 470 CcTimer_Wednesday = no data stored
+- 470 CcTimer_Wednesday = no data stored
+- 470 ChimneySweepModeActive = no data stored
+- 470 CirPump = no data stored
+- 470 Clearerrorhistory = no data stored
+- 470 ClockSwitchSummerWinterDone = no data stored
+- 470 ContactName = no data stored
+- 470 ContactName = no data stored
+- 470 ContinuosHeating = no data stored
+- 470 ContinuosHeating = no data stored
+- 470 CoolingTimer_Friday = no data stored
+- 470 CoolingTimer_Friday = no data stored
+- 470 CoolingTimer_Monday = no data stored
+- 470 CoolingTimer_Monday = no data stored
+- 470 CoolingTimer_Saturday = no data stored
+- 470 CoolingTimer_Saturday = no data stored
+- 470 CoolingTimer_Sunday = no data stored
+- 470 CoolingTimer_Sunday = no data stored
+- 470 CoolingTimer_Thursday = no data stored
+- 470 CoolingTimer_Thursday = no data stored
+- 470 CoolingTimer_Tuesday = no data stored
+- 470 CoolingTimer_Tuesday = no data stored
+- 470 CoolingTimer_Wednesday = no data stored
+- 470 CoolingTimer_Wednesday = no data stored
+- 470 CountryVariant = no data stored
+- 470 CPLPLast24started = no data stored
+- 470 Currenterror = -;-;-;-;-
+- 470 Date = 10.12.2026
+- 470 Date = no data stored
+- 470 DcfIsValid = no
+- 470 DisplayedHc1RoomTempDesired = 21.0
+- 470 DisplayedHwcStorageTemp = no data stored
+- 470 DisplayedRoomTemp = 20.88
+- 470 EepromUpdateActive = no data stored
+- 470 EnermanState = no data stored
+- 470 Errorhistory = 4;0;00:00;-.-.-;-
+- 470 ExcessTemp = no data stored
+- 470 ExcessTemp = no data stored
+- 470 FactoryTestActive = no data stored
+- 470 FrostOverRideTime = 4
+- 470 FrostOverRideTime = no data stored
+- 470 FrostProtectDelayMonitor = no data stored
+- 470 FrostProtectionRequiredMonitor = no data stored
+- 470 FrostProtectStateMonitor = no data stored
+- 470 GlobalSystemOff = off
+- 470 Hc1ActualFlowTempDesired = 42.0
+- 470 Hc1AutoOffMode = eco
+- 470 Hc1AutoOffMode = no data stored
+- 470 Hc1BankHolidayEndPeriod = no data stored
+- 470 Hc1BankHolidayEndPeriod = no data stored
+- 470 Hc1BankHolidayStartPeriod = no data stored
+- 470 Hc1BankHolidayStartPeriod = no data stored
+- 470 Hc1DayTemp = 21.0
+- 470 Hc1DayTemp = no data stored
+- 470 Hc1FloorPavementDryingDay = no data stored
+- 470 Hc1FloorPavementDryingDay = no data stored
+- 470 Hc1FloorPavementDryingTemp = no data stored
+- 470 Hc1HcType = no data stored
+- 470 Hc1HcType = no data stored
+- 470 Hc1HeatCurve = 1.20
+- 470 Hc1HeatCurve = no data stored
+- 470 Hc1HolidayEndPeriod = no data stored
+- 470 Hc1HolidayEndPeriod = no data stored
+- 470 Hc1HolidayRoomTemp = no data stored
+- 470 Hc1HolidayRoomTemp = no data stored
+- 470 Hc1HolidayStartPeriod = no data stored
+- 470 Hc1HolidayStartPeriod = no data stored
+- 470 Hc1MinimalFlowTempDesired = no data stored
+- 470 Hc1MinimalFlowTempDesired = no data stored
+- 470 Hc1NightTemp = 20.0
+- 470 Hc1NightTemp = no data stored
+- 470 Hc1OPMode = auto
+- 470 Hc1OPMode = no data stored
+- 470 Hc1PreCutOffActive = no data stored
+- 470 Hc1PreOrContinuosHeatingActive = no
+- 470 Hc1Pump = on
+- 470 Hc1PumpLast24started = yes
+- 470 Hc1QuickVetoTemp = no data stored
+- 470 Hc1RoomTempSwitchOn = thermostat
+- 470 Hc1RoomTempSwitchOn = no data stored
+- 470 Hc1SFMode = none
+- 470 Hc1SummerOffset = no data stored
+- 470 Hc1SummerOffset = no data stored
+- 470 Hc2BankHolidayEndPeriod = no data stored
+- 470 Hc2BankHolidayEndPeriod = no data stored
+- 470 Hc2BankHolidayPeriodIsActive = no data stored
+- 470 Hc2BankHolidayStartPeriod = no data stored
+- 470 Hc2BankHolidayStartPeriod = no data stored
+- 470 Hc2HcType = no data stored
+- 470 Hc2HcType = no data stored
+- 470 Hc2HolidayEndPeriod = no data stored
+- 470 Hc2HolidayEndPeriod = no data stored
+- 470 Hc2HolidayPeriodIsActive = no data stored
+- 470 Hc2HolidayStartPeriod = no data stored
+- 470 Hc2HolidayStartPeriod = no data stored
+- 470 Hc2OPMode = no data stored
+- 470 Hc2SFMode = no data stored
+- 470 Hc2TempDesiredB50418 = no data stored
+- 470 HcMc1ConfigCPLP = no data stored
+- 470 HcMc1ConfigCPLP = no data stored
+- 470 HcMc1CPLPState = no data stored
+- 470 HcMc1Detected = no data stored
+- 470 HcName1 = no data stored
+- 470 HcName1 = no data stored
+- 470 HcName2 = no data stored
+- 470 HcName2 = no data stored
+- 470 HcTimer_Friday = no data stored
+- 470 HcTimer_Friday = no data stored
+- 470 HcTimer_Monday = no data stored
+- 470 HcTimer_Monday = no data stored
+- 470 HcTimer_Saturday = no data stored
+- 470 HcTimer_Saturday = no data stored
+- 470 HcTimer_Sunday = no data stored
+- 470 HcTimer_Sunday = no data stored
+- 470 HcTimer_Thursday = 06:00;21:30;-:-;-:-;-:-;-:-;Mo_Fr
+- 470 HcTimer_Thursday = no data stored
+- 470 HcTimer_Tuesday = no data stored
+- 470 HcTimer_Tuesday = no data stored
+- 470 HcTimer_Wednesday = no data stored
+- 470 HcTimer_Wednesday = no data stored
+- 470 HwcActualTempDesired = no data stored
+- 470 HwcCircuitActive = no data stored
+- 470 HwcCircuitActive = no data stored
+- 470 HwcLegioStartDay = no data stored
+- 470 HwcLegioStartDay = no data stored
+- 470 HwcLegioStartTime = no data stored
+- 470 HwcLegioStartTime = no data stored
+- 470 HwcLoadingIn430Active = no data stored
+- 470 HwcLoadingOffset = no data stored
+- 470 HwcLoadingOffset = no data stored
+- 470 HwcOPMode = auto
+- 470 HwcParallelLoading = off
+- 470 HwcPressLowpostrunningtime = no data stored
+- 470 HwcPressLowpostrunningtime = no data stored
+- 470 HwcTempDesired = 50.0
+- 470 HwcTempDesired = no data stored
+- 470 HwcTimer_Friday = no data stored
+- 470 HwcTimer_Friday = no data stored
+- 470 HwcTimer_Monday = no data stored
+- 470 HwcTimer_Monday = no data stored
+- 470 HwcTimer_Saturday = no data stored
+- 470 HwcTimer_Saturday = no data stored
+- 470 HwcTimer_Sunday = no data stored
+- 470 HwcTimer_Sunday = no data stored
+- 470 HwcTimer_Thursday = no data stored
+- 470 HwcTimer_Thursday = no data stored
+- 470 HwcTimer_Tuesday = no data stored
+- 470 HwcTimer_Tuesday = no data stored
+- 470 HwcTimer_Wednesday = no data stored
+- 470 HwcTimer_Wednesday = no data stored
+- 470 HydraulicMap = no data stored
+- 470 HydraulicSwitch = no data stored
+- 470 HydraulicSwitch = no data stored
+- 470 InstallAssistant = no data stored
+- 470 KeyCodeforConfigMenu = no data stored
+- 470 KeyCodeforConfigMenu = no data stored
+- 470 LanguageVariant = no data stored
+- 470 LanguageVariant = no data stored
+- 470 LcdContrastValue = no data stored
+- 470 LcdContrastValue = no data stored
+- 470 LegioProtectActive = no data stored
+- 470 MaintenanceDate = no data stored
+- 470 MaintenanceDate = no data stored
+- 470 MenuTestingCurrParameterTextId = no data stored
+- 470 MenuTestingCurrPid = no data stored
+- 470 MenuTestingCurrScreenCount = no data stored
+- 470 MenuTestingCurrValue = no data stored
+- 470 MenuTestingSymAddrFromCurrValue = no data stored
+- 470 MonitorCurrentIPart = no data stored
+- 470 MonitorEEpromInconsCnt = no data stored
+- 470 OpModeEffect = no data stored
+- 470 OpModeEffect = no data stored
+- 470 OutsideTemp = 7.62;ok
+- 470 OutsideTempOffset = no data stored
+- 470 OutsideTempOffset = no data stored
+- 470 PhoneNumber = no data stored
+- 470 PhoneNumber = no data stored
+- 470 PreheatingTime = no data stored
+- 470 PreheatingTime = no data stored
+- 470 PreStopTime = no data stored
+- 470 PreStopTime = no data stored
+- 470 PumpBlockingTimeMax = no data stored
+- 470 PumpBlockingTimeMax = no data stored
+- 470 PumpEnergySaveCalculatedTimeMonitor = no data stored
+- 470 PumpEnergySaveStateMonitor = no data stored
+- 470 RoomTemp = 22.62;ok
+- 470 RoomTempCorrection = no data stored
+- 470 RoomTempCorrection = no data stored
+- 470 RoomTempLower = no data stored
+- 470 RoomTempOffsetSelfWarming = no data stored
+- 470 SolModuleDetected = no data stored
+- 470 StartEepromUpdate = no data stored
+- 470 StatusDcf = nosignal
+- 470 SummerWinterTimeAdjust = no data stored
+- 470 SummerWinterTimeAdjust = no data stored
+- 470 TariffTimer_Friday = no data stored
+- 470 TariffTimer_Friday = no data stored
+- 470 TariffTimer_Monday = no data stored
+- 470 TariffTimer_Monday = no data stored
+- 470 TariffTimer_Saturday = no data stored
+- 470 TariffTimer_Saturday = no data stored
+- 470 TariffTimer_Sunday = no data stored
+- 470 TariffTimer_Sunday = no data stored
+- 470 TariffTimer_Thursday = no data stored
+- 470 TariffTimer_Thursday = no data stored
+- 470 TariffTimer_Tuesday = no data stored
+- 470 TariffTimer_Tuesday = no data stored
+- 470 TariffTimer_Wednesday = no data stored
+- 470 TariffTimer_Wednesday = no data stored
+- 470 TestVarActivateFunction = no data stored
+- 470 Time = 16:17:44
+- 470 Time = no data stored
+- 470 V430PluggedIn = no data stored
+- 470 VF1 = no data stored
+- 470 VR81ActiveForHc1 = no data stored
+- 470 VR81ActiveForHc2 = no data stored
+- 470 VR81Detected = no data stored
+- 470 YieldLastYear = no data stored
+- 470 YieldThisYear = 0;0;0;0;0;0;0;0;0;0;0;0
+- bai AATemp = no data stored
+- bai AccessoriesOne = no data stored
+- bai AccessoriesOne = no data stored
+- bai AccessoriesTwo = no data stored
+- bai AccessoriesTwo = no data stored
+- bai ACRoomthermostat = no data stored
+- bai AircontrolOk = no data stored
+- bai AITemp = no data stored
+- bai AntiCondensValue = no data stored
+- bai AntiCondensValue = no data stored
+- bai AverageIgnitiontime = no data stored
+- bai BlockTimeHcMax = no data stored
+- bai BlockTimeHcMax = no data stored
+- bai BoilerType2 = no data stored
+- bai BoilerType = no data stored
+- bai ChangesDSN = no data stored
+- bai CirPump = no data stored
+- bai Clearerrorhistory = no data stored
+- bai CounterStartattempts1 = no data stored
+- bai CounterStartattempts2 = no data stored
+- bai CounterStartAttempts3 = no data stored
+- bai Currenterror = -;-;-;-;-
+- bai DateTime = nosignal;14:54:38;-.-.-;8.375
+- bai DcfState = no data stored
+- bai DCFTimeDate = no data stored
+- bai DCRoomthermostat = no data stored
+- bai DeactivationsIFC = 2
+- bai DeactivationsTemplimiter = 0
+- bai DeltaFlowReturnMax = no data stored
+- bai DisplayMode = no data stored
+- bai DSN = no data stored
+- bai DSNOffset = no data stored
+- bai DSNOffset = no data stored
+- bai DSNStart = no data stored
+- bai EBusHeatcontrol = no data stored
+- bai EbusSourceOn = no data stored
+- bai EbusVoltage = on
+- bai Errorhistory = 9;1;-:-;-.-.-;76
+- bai ExhaustCurve = no data stored
+- bai ExhaustCurve = no data stored
+- bai ExhaustWayBlockCounter = no data stored
+- bai Expertlevel_ReturnTemp = no data stored
+- bai ExternalFaultmessage = no data stored
+- bai ExternalFlowTempDesired = no data stored
+- bai ExternalHwcSwitch = no data stored
+- bai ExternGasvalve = no data stored
+- bai ExtFlowTempDesiredMin = no data stored
+- bai ExtWP = no data stored
+- bai FanHours = 5212
+- bai FanMaxSpeedOperation = no data stored
+- bai FanMinSpeedOperation = no data stored
+- bai FanPWMSum = no data stored
+- bai FanPWMTest = no data stored
+- bai FanSpeed = 0
+- bai FanStarts = no data stored
+- bai Flame = off
+- bai FlameSensingASIC = 589
+- bai FloorHeatingContact = no data stored
+- bai FlowsetHcMax = no data stored
+- bai FlowsetHcMax = no data stored
+- bai FlowsetHwcMax = no data stored
+- bai FlowsetHwcMax = no data stored
+- bai FlowSetPotmeter = no data stored
+- bai FlowTemp = 33.25;ok
+- bai FlowTempDesired = 43.00
+- bai Fluegasvalve = no data stored
+- bai Gasvalve3UC = no data stored
+- bai Gasvalve = no data stored
+- bai GasvalveASICFeedback = no data stored
+- bai GasvalveUC = no data stored
+- bai GasvalveUCFeedback = no data stored
+- bai GVStepOffsetMax = no data stored
+- bai GVStepOffsetMax = no data stored
+- bai GVStepOffsetMin = no data stored
+- bai GVStepOffsetMin = no data stored
+- bai HcHours = 3677
+- bai HcPumpMode = no data stored
+- bai HcPumpMode = no data stored
+- bai HcPumpStarts = no data stored
+- bai HcStarts = 29000
+- bai HcUnderHundredStarts = 2
+- bai HeatingSwitch = on
+- bai HeatingSwitch = no data stored
+- bai HoursTillService = 1169
+- bai HoursTillService = no data stored
+- bai HwcDemand = no
+- bai HwcHours = 1419
+- bai HwcImpellorSwitch = no data stored
+- bai HwcPostrunTime = no data stored
+- bai HwcPostrunTime = no data stored
+- bai HwcSetPotmeter = no data stored
+- bai HwcStarts = 14600
+- bai HwcSwitch = on
+- bai HwcSwitch = no data stored
+- bai HwcTemp = no data stored
+- bai HwcTempDesired = 0.00
+- bai HwcTempMax = no data stored
+- bai HwcTempMax = no data stored
+- bai HwcTypes = no data stored
+- bai HwcUnderHundredStarts = 2
+- bai HwcWaterflow = 0.19
+- bai HwcWaterflowMax = no data stored
+- bai Ignitor = no data stored
+- bai IonisationVoltageLevel = 77.4
+- bai Maintenancedata_HwcTempMax = no data stored
+- bai MaxIgnitiontime = no data stored
+- bai MinIgnitiontime = no data stored
+- bai ModulationDesired = 36.0
+- bai OutdoorstempSensor = 9.25;ok
+- bai OverflowCounter = no data stored
+- bai ParamToken = no data stored
+- bai PartloadHcKW = 25
+- bai PartloadHcKW = no data stored
+- bai PartloadHwcKW = no data stored
+- bai PartloadHwcKW = no data stored
+- bai PartnumberBox = no data stored
+- bai PositionValveSet = no data stored
+- bai PowerValue = 24 09 64 19 64 19
+- bai PrAPSCounter = no data stored
+- bai PrAPSSum = no data stored
+- bai PredCombustionDecrementTime = no data stored
+- bai PredCombustionPredCounter = no data stored
+- bai PredCombustionSwitchingPoint = no data stored
+- bai PredFanPWMDevThreshold = no data stored
+- bai PredFanPWMPredCounter = no data stored
+- bai PredFanPWMRefPWMcounter = no data stored
+- bai PredFanPWMRefPWMsum = no data stored
+- bai PredFanPWMSwitchingPoint = no data stored
+- bai PredIgnitionPredCounter = no data stored
+- bai PredIgnitionSwitchingPoint = no data stored
+- bai PredSourcePressureDevThreshold = no data stored
+- bai PredSourcePressurePredCounter = no data stored
+- bai PredSourcePressureSwitchingPoint = no data stored
+- bai PredWaterflowDevThreshold = no data stored
+- bai PredWaterflowSwitchingPoint = no data stored
+- bai PredWaterpressureMaxPressure = no data stored
+- bai PredWaterpressureMinPressure = no data stored
+- bai PredWaterpressureSwitchingPoint = no data stored
+- bai PrEnergyCountHc1 = 13305974
+- bai PrEnergyCountHc1 = no data stored
+- bai PrEnergyCountHc2 = no data stored
+- bai PrEnergyCountHc2 = no data stored
+- bai PrEnergyCountHc3 = no data stored
+- bai PrEnergyCountHc3 = no data stored
+- bai PrEnergyCountHwc1 = no data stored
+- bai PrEnergyCountHwc1 = no data stored
+- bai PrEnergyCountHwc2 = no data stored
+- bai PrEnergyCountHwc2 = no data stored
+- bai PrEnergyCountHwc3 = no data stored
+- bai PrEnergyCountHwc3 = no data stored
+- bai PrEnergySumHc1 = 2365000167
+- bai PrEnergySumHc1 = no data stored
+- bai PrEnergySumHc2 = no data stored
+- bai PrEnergySumHc2 = no data stored
+- bai PrEnergySumHc3 = no data stored
+- bai PrEnergySumHc3 = no data stored
+- bai PrEnergySumHwc1 = 1201241247
+- bai PrEnergySumHwc1 = no data stored
+- bai PrEnergySumHwc2 = no data stored
+- bai PrEnergySumHwc2 = no data stored
+- bai PrEnergySumHwc3 = no data stored
+- bai PrEnergySumHwc3 = no data stored
+- bai PumpHours = 7893
+- bai PumpHwcFlowNumber = no data stored
+- bai PumpHwcFlowSum = no data stored
+- bai ReduceModulationBlocktime = no data stored
+- bai ReduceModulationBlocktime = no data stored
+- bai RemainingBoilerblocktime = no data stored
+- bai ReturnRegulation = no data stored
+- bai ReturnRegulation = no data stored
+- bai ReturnTemp = 33.12;65005;ok
+- bai ReturnTempMax = 0.00
+- bai SecondPumpMode = no data stored
+- bai SecondPumpMode = no data stored
+- bai SerialNumber = no data stored
+- bai SetFactoryValues = no data stored
+- bai SetFactoryValues = no data stored
+- bai SetMode = auto;43.0;50.0;-;0;0;0;0;0;0
+- bai SetModeOverride = no data stored
+- bai SHEMaxDeltaHwcFlow = no data stored
+- bai SHEMaxFlowTemp = no data stored
+- bai SolPostHeat = no data stored
+- bai SpecialAdj = no data stored
+- bai SpecialAdj = no data stored
+- bai Statenumber = 31
+- bai Status01 = 33.0;33.0;8.375;-;46.0;off
+- bai Status02 = auto;60;69.0;80;52.0
+- bai Status16 = no data stored
+- 'bai Status =  (ERR: invalid position for 3108b5110103 / 00)'
+- bai StatusCirPump = on
+- bai Storageloadpump = 0
+- bai StorageLoadPumpHours = 1864
+- bai StorageloadPumpStarts = no data stored
+- bai StorageLoadTimeMax = no data stored
+- bai StorageLoadTimeMax = no data stored
+- bai StoragereleaseClock = no data stored
+- bai StorageTemp = 46.88;ok
+- bai StorageTempDesired = 50.00
+- bai StorageTempMax = no data stored
+- bai TargetFanSpeed = no data stored
+- bai TargetFanSpeedOutput = no data stored
+- bai TempDiffBlock = no data stored
+- bai TempDiffFailure = no data stored
+- bai TempGradientFailure = no data stored
+- bai Templimiter = no data stored
+- bai TemplimiterWithNTC = no data stored
+- bai TempMaxDiffExtTFT = no data stored
+- bai TimerInputHc = no data stored
+- bai ValveMode = no data stored
+- bai ValveMode = no data stored
+- bai ValveStarts = no data stored
+- bai VolatileLockout = no data stored
+- bai WarmstartDemand = no data stored
+- bai WarmstartOffset = no data stored
+- bai WaterHcFlowMax = no data stored
+- bai WaterPressure = 1.311;ok
+- bai WaterpressureBranchControlOff = no data stored
+- bai WaterpressureMeasureCounter = no data stored
+- bai WaterpressureVariantSum = no data stored
+- bai WP = no data stored
+- bai WPPostrunTime = no data stored
+- bai WPPostrunTime = no data stored
+- bai WPPWMPower = no data stored
+- bai WPPWMPowerDia = no data stored
+- bai WPPWMPowerDia = no data stored
+- bai WPSecondStage = no data stored
+- Broadcast Datetime = no data stored
+- Broadcast Error = no data stored
+- Broadcast HwcStatus = no data stored
+- Broadcast Id = no data stored
+- Broadcast IdAnswer = no data stored
+- Broadcast IdQuery = no data stored
+- Broadcast Load = no data stored
+- Broadcast Outsidetemp = 7.375
+- Broadcast Queryexistence = no data stored
+- Broadcast Signoflife = no data stored
+- Broadcast Vdatetime = 16:21:29;10.12.2026
+- Broadcast Vdatetime = no data stored
+- General Valuerange = no data stored
+- Memory Eeprom = no data stored
+- Memory Eeprom = no data stored
+- Memory Ram = no data stored
+- Memory Ram = no data stored
+- Scan Id = no data stored
+- scan.08  = Vaillant;BAI00;0518;7401
+- Scan.08 Id = ;;;;;;
+- scan.15  = Vaillant;47000;0128;6002
+- Scan.15 Id = 21;11;46;0020108131;0000;000000;N1
+- scan.26  = Vaillant;47000;0128;6002
+- Scan.26 Id = 21;11;46;0020108131;0000;000000;N1
+- ''
+before_registers:
+- &id001
+  circuit: '470'
+  name: ACTOstorDetected
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id002
+  circuit: '470'
+  name: ADCValueTempbelow
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id003
+  circuit: '470'
+  name: ASCDetected
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id004
+  circuit: '470'
+  name: ActoSTOROPMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id005
+  circuit: '470'
+  name: ActualRoomTempDesiredHc1
+  fields:
+  - value
+  values:
+  - '21.00'
+  writable: false
+  has_data: true
+- &id006
+  circuit: '470'
+  name: ActualWeekday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id007
+  circuit: '470'
+  name: B51000M10HwcFlowSetMon
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id008
+  circuit: '470'
+  name: B51000M12DisableBitsMon
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id009
+  circuit: '470'
+  name: B51000M14Monitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id010
+  circuit: '470'
+  name: B51000M7OpModeMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id011
+  circuit: '470'
+  name: B51000M8HeatFlowSetMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id012
+  circuit: '470'
+  name: B51000M9TappingSetMon
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id013
+  circuit: '470'
+  name: B51000TempDesiredLoadingPump
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id014
+  circuit: '470'
+  name: BMUB51101BoilerFlowTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id015
+  circuit: '470'
+  name: BMUB51101ErrorStatus
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id016
+  circuit: '470'
+  name: BMUB51101HwcState
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id017
+  circuit: '470'
+  name: BMUB51101StorageTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id018
+  circuit: '470'
+  name: BMUFlowTempOrVF1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id019
+  circuit: '470'
+  name: CPLPLast24started
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id020
+  circuit: '470'
+  name: CalculatedKickStopTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id021
+  circuit: '470'
+  name: CcTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id022
+  circuit: '470'
+  name: CcTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id023
+  circuit: '470'
+  name: CcTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id024
+  circuit: '470'
+  name: CcTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id025
+  circuit: '470'
+  name: CcTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id026
+  circuit: '470'
+  name: CcTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id027
+  circuit: '470'
+  name: CcTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id028
+  circuit: '470'
+  name: CcTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id029
+  circuit: '470'
+  name: CcTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id030
+  circuit: '470'
+  name: CcTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id031
+  circuit: '470'
+  name: CcTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id032
+  circuit: '470'
+  name: CcTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id033
+  circuit: '470'
+  name: CcTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id034
+  circuit: '470'
+  name: CcTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id035
+  circuit: '470'
+  name: ChimneySweepModeActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id036
+  circuit: '470'
+  name: CirPump
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id037
+  circuit: '470'
+  name: Clearerrorhistory
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id038
+  circuit: '470'
+  name: ClockSwitchSummerWinterDone
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id039
+  circuit: '470'
+  name: ContactName
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id040
+  circuit: '470'
+  name: ContactName
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id041
+  circuit: '470'
+  name: ContinuosHeating
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id042
+  circuit: '470'
+  name: ContinuosHeating
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id043
+  circuit: '470'
+  name: CoolingTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id044
+  circuit: '470'
+  name: CoolingTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id045
+  circuit: '470'
+  name: CoolingTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id046
+  circuit: '470'
+  name: CoolingTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id047
+  circuit: '470'
+  name: CoolingTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id048
+  circuit: '470'
+  name: CoolingTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id049
+  circuit: '470'
+  name: CoolingTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id050
+  circuit: '470'
+  name: CoolingTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id051
+  circuit: '470'
+  name: CoolingTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id052
+  circuit: '470'
+  name: CoolingTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id053
+  circuit: '470'
+  name: CoolingTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id054
+  circuit: '470'
+  name: CoolingTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id055
+  circuit: '470'
+  name: CoolingTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id056
+  circuit: '470'
+  name: CoolingTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id057
+  circuit: '470'
+  name: CountryVariant
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id058
+  circuit: '470'
+  name: Currenterror
+  fields:
+  - value
+  values:
+  - -;-;-;-;-
+  writable: false
+  has_data: false
+- &id059
+  circuit: '470'
+  name: Date
+  fields:
+  - value
+  values:
+  - 10.12.2026
+  writable: false
+  has_data: true
+- &id060
+  circuit: '470'
+  name: Date
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id061
+  circuit: '470'
+  name: DcfIsValid
+  fields:
+  - value
+  values:
+  - 'no'
+  writable: false
+  has_data: true
+- &id062
+  circuit: '470'
+  name: DisplayedHc1RoomTempDesired
+  fields:
+  - value
+  values:
+  - '21.0'
+  writable: false
+  has_data: true
+- &id063
+  circuit: '470'
+  name: DisplayedHwcStorageTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id064
+  circuit: '470'
+  name: DisplayedRoomTemp
+  fields:
+  - value
+  values:
+  - '20.88'
+  writable: false
+  has_data: true
+- &id065
+  circuit: '470'
+  name: EepromUpdateActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id066
+  circuit: '470'
+  name: EnermanState
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id067
+  circuit: '470'
+  name: Errorhistory
+  fields:
+  - value
+  values:
+  - 4;0;00:00;-.-.-;-
+  writable: false
+  has_data: true
+- &id068
+  circuit: '470'
+  name: ExcessTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id069
+  circuit: '470'
+  name: ExcessTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id070
+  circuit: '470'
+  name: FactoryTestActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id071
+  circuit: '470'
+  name: FrostOverRideTime
+  fields:
+  - value
+  values:
+  - '4'
+  writable: false
+  has_data: true
+- &id072
+  circuit: '470'
+  name: FrostOverRideTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id073
+  circuit: '470'
+  name: FrostProtectDelayMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id074
+  circuit: '470'
+  name: FrostProtectStateMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id075
+  circuit: '470'
+  name: FrostProtectionRequiredMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id076
+  circuit: '470'
+  name: GlobalSystemOff
+  fields:
+  - value
+  values:
+  - 'off'
+  writable: false
+  has_data: true
+- &id077
+  circuit: '470'
+  name: Hc1ActualFlowTempDesired
+  fields:
+  - value
+  values:
+  - '42.0'
+  writable: false
+  has_data: true
+- &id078
+  circuit: '470'
+  name: Hc1AutoOffMode
+  fields:
+  - value
+  values:
+  - eco
+  writable: false
+  has_data: true
+- &id079
+  circuit: '470'
+  name: Hc1AutoOffMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id080
+  circuit: '470'
+  name: Hc1BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id081
+  circuit: '470'
+  name: Hc1BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id082
+  circuit: '470'
+  name: Hc1BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id083
+  circuit: '470'
+  name: Hc1BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id084
+  circuit: '470'
+  name: Hc1DayTemp
+  fields:
+  - value
+  values:
+  - '21.0'
+  writable: false
+  has_data: true
+- &id085
+  circuit: '470'
+  name: Hc1DayTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id086
+  circuit: '470'
+  name: Hc1FloorPavementDryingDay
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id087
+  circuit: '470'
+  name: Hc1FloorPavementDryingDay
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id088
+  circuit: '470'
+  name: Hc1FloorPavementDryingTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id089
+  circuit: '470'
+  name: Hc1HcType
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id090
+  circuit: '470'
+  name: Hc1HcType
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id091
+  circuit: '470'
+  name: Hc1HeatCurve
+  fields:
+  - value
+  values:
+  - '1.20'
+  writable: false
+  has_data: true
+- &id092
+  circuit: '470'
+  name: Hc1HeatCurve
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id093
+  circuit: '470'
+  name: Hc1HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id094
+  circuit: '470'
+  name: Hc1HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id095
+  circuit: '470'
+  name: Hc1HolidayRoomTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id096
+  circuit: '470'
+  name: Hc1HolidayRoomTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id097
+  circuit: '470'
+  name: Hc1HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id098
+  circuit: '470'
+  name: Hc1HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id099
+  circuit: '470'
+  name: Hc1MinimalFlowTempDesired
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id100
+  circuit: '470'
+  name: Hc1MinimalFlowTempDesired
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id101
+  circuit: '470'
+  name: Hc1NightTemp
+  fields:
+  - value
+  values:
+  - '20.0'
+  writable: false
+  has_data: true
+- &id102
+  circuit: '470'
+  name: Hc1NightTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id103
+  circuit: '470'
+  name: Hc1OPMode
+  fields:
+  - value
+  values:
+  - auto
+  writable: false
+  has_data: true
+- &id104
+  circuit: '470'
+  name: Hc1OPMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id105
+  circuit: '470'
+  name: Hc1PreCutOffActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id106
+  circuit: '470'
+  name: Hc1PreOrContinuosHeatingActive
+  fields:
+  - value
+  values:
+  - 'no'
+  writable: false
+  has_data: true
+- &id107
+  circuit: '470'
+  name: Hc1Pump
+  fields:
+  - value
+  values:
+  - 'on'
+  writable: false
+  has_data: true
+- &id108
+  circuit: '470'
+  name: Hc1PumpLast24started
+  fields:
+  - value
+  values:
+  - 'yes'
+  writable: false
+  has_data: true
+- &id109
+  circuit: '470'
+  name: Hc1QuickVetoTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id110
+  circuit: '470'
+  name: Hc1RoomTempSwitchOn
+  fields:
+  - value
+  values:
+  - thermostat
+  writable: false
+  has_data: true
+- &id111
+  circuit: '470'
+  name: Hc1RoomTempSwitchOn
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id112
+  circuit: '470'
+  name: Hc1SFMode
+  fields:
+  - value
+  values:
+  - none
+  writable: false
+  has_data: true
+- &id113
+  circuit: '470'
+  name: Hc1SummerOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id114
+  circuit: '470'
+  name: Hc1SummerOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id115
+  circuit: '470'
+  name: Hc2BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id116
+  circuit: '470'
+  name: Hc2BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id117
+  circuit: '470'
+  name: Hc2BankHolidayPeriodIsActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id118
+  circuit: '470'
+  name: Hc2BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id119
+  circuit: '470'
+  name: Hc2BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id120
+  circuit: '470'
+  name: Hc2HcType
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id121
+  circuit: '470'
+  name: Hc2HcType
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id122
+  circuit: '470'
+  name: Hc2HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id123
+  circuit: '470'
+  name: Hc2HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id124
+  circuit: '470'
+  name: Hc2HolidayPeriodIsActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id125
+  circuit: '470'
+  name: Hc2HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id126
+  circuit: '470'
+  name: Hc2HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id127
+  circuit: '470'
+  name: Hc2OPMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id128
+  circuit: '470'
+  name: Hc2SFMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id129
+  circuit: '470'
+  name: Hc2TempDesiredB50418
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id130
+  circuit: '470'
+  name: HcMc1CPLPState
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id131
+  circuit: '470'
+  name: HcMc1ConfigCPLP
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id132
+  circuit: '470'
+  name: HcMc1ConfigCPLP
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id133
+  circuit: '470'
+  name: HcMc1Detected
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id134
+  circuit: '470'
+  name: HcName1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id135
+  circuit: '470'
+  name: HcName1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id136
+  circuit: '470'
+  name: HcName2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id137
+  circuit: '470'
+  name: HcName2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id138
+  circuit: '470'
+  name: HcTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id139
+  circuit: '470'
+  name: HcTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id140
+  circuit: '470'
+  name: HcTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id141
+  circuit: '470'
+  name: HcTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id142
+  circuit: '470'
+  name: HcTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id143
+  circuit: '470'
+  name: HcTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id144
+  circuit: '470'
+  name: HcTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id145
+  circuit: '470'
+  name: HcTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id146
+  circuit: '470'
+  name: HcTimer_Thursday
+  fields:
+  - value
+  values:
+  - 06:00;21:30;-:-;-:-;-:-;-:-;Mo_Fr
+  writable: false
+  has_data: true
+- &id147
+  circuit: '470'
+  name: HcTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id148
+  circuit: '470'
+  name: HcTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id149
+  circuit: '470'
+  name: HcTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id150
+  circuit: '470'
+  name: HcTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id151
+  circuit: '470'
+  name: HcTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id152
+  circuit: '470'
+  name: HwcActualTempDesired
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id153
+  circuit: '470'
+  name: HwcCircuitActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id154
+  circuit: '470'
+  name: HwcCircuitActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id155
+  circuit: '470'
+  name: HwcLegioStartDay
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id156
+  circuit: '470'
+  name: HwcLegioStartDay
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id157
+  circuit: '470'
+  name: HwcLegioStartTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id158
+  circuit: '470'
+  name: HwcLegioStartTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id159
+  circuit: '470'
+  name: HwcLoadingIn430Active
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id160
+  circuit: '470'
+  name: HwcLoadingOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id161
+  circuit: '470'
+  name: HwcLoadingOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id162
+  circuit: '470'
+  name: HwcOPMode
+  fields:
+  - value
+  values:
+  - auto
+  writable: false
+  has_data: true
+- &id163
+  circuit: '470'
+  name: HwcParallelLoading
+  fields:
+  - value
+  values:
+  - 'off'
+  writable: false
+  has_data: true
+- &id164
+  circuit: '470'
+  name: HwcPressLowpostrunningtime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id165
+  circuit: '470'
+  name: HwcPressLowpostrunningtime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id166
+  circuit: '470'
+  name: HwcTempDesired
+  fields:
+  - value
+  values:
+  - '50.0'
+  writable: false
+  has_data: true
+- &id167
+  circuit: '470'
+  name: HwcTempDesired
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id168
+  circuit: '470'
+  name: HwcTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id169
+  circuit: '470'
+  name: HwcTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id170
+  circuit: '470'
+  name: HwcTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id171
+  circuit: '470'
+  name: HwcTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id172
+  circuit: '470'
+  name: HwcTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id173
+  circuit: '470'
+  name: HwcTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id174
+  circuit: '470'
+  name: HwcTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id175
+  circuit: '470'
+  name: HwcTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id176
+  circuit: '470'
+  name: HwcTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id177
+  circuit: '470'
+  name: HwcTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id178
+  circuit: '470'
+  name: HwcTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id179
+  circuit: '470'
+  name: HwcTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id180
+  circuit: '470'
+  name: HwcTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id181
+  circuit: '470'
+  name: HwcTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id182
+  circuit: '470'
+  name: HydraulicMap
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id183
+  circuit: '470'
+  name: HydraulicSwitch
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id184
+  circuit: '470'
+  name: HydraulicSwitch
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id185
+  circuit: '470'
+  name: InstallAssistant
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id186
+  circuit: '470'
+  name: KeyCodeforConfigMenu
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id187
+  circuit: '470'
+  name: KeyCodeforConfigMenu
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id188
+  circuit: '470'
+  name: LanguageVariant
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id189
+  circuit: '470'
+  name: LanguageVariant
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id190
+  circuit: '470'
+  name: LcdContrastValue
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id191
+  circuit: '470'
+  name: LcdContrastValue
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id192
+  circuit: '470'
+  name: LegioProtectActive
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id193
+  circuit: '470'
+  name: MaintenanceDate
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id194
+  circuit: '470'
+  name: MaintenanceDate
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id195
+  circuit: '470'
+  name: MenuTestingCurrParameterTextId
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id196
+  circuit: '470'
+  name: MenuTestingCurrPid
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id197
+  circuit: '470'
+  name: MenuTestingCurrScreenCount
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id198
+  circuit: '470'
+  name: MenuTestingCurrValue
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id199
+  circuit: '470'
+  name: MenuTestingSymAddrFromCurrValue
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id200
+  circuit: '470'
+  name: MonitorCurrentIPart
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id201
+  circuit: '470'
+  name: MonitorEEpromInconsCnt
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id202
+  circuit: '470'
+  name: OpModeEffect
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id203
+  circuit: '470'
+  name: OpModeEffect
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id204
+  circuit: '470'
+  name: OutsideTemp
+  fields:
+  - value
+  values:
+  - 7.62;ok
+  writable: false
+  has_data: true
+- &id205
+  circuit: '470'
+  name: OutsideTempOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id206
+  circuit: '470'
+  name: OutsideTempOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id207
+  circuit: '470'
+  name: PhoneNumber
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id208
+  circuit: '470'
+  name: PhoneNumber
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id209
+  circuit: '470'
+  name: PreStopTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id210
+  circuit: '470'
+  name: PreStopTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id211
+  circuit: '470'
+  name: PreheatingTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id212
+  circuit: '470'
+  name: PreheatingTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id213
+  circuit: '470'
+  name: PumpBlockingTimeMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id214
+  circuit: '470'
+  name: PumpBlockingTimeMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id215
+  circuit: '470'
+  name: PumpEnergySaveCalculatedTimeMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id216
+  circuit: '470'
+  name: PumpEnergySaveStateMonitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id217
+  circuit: '470'
+  name: RoomTemp
+  fields:
+  - value
+  values:
+  - 22.62;ok
+  writable: false
+  has_data: true
+- &id218
+  circuit: '470'
+  name: RoomTempCorrection
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id219
+  circuit: '470'
+  name: RoomTempCorrection
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id220
+  circuit: '470'
+  name: RoomTempLower
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id221
+  circuit: '470'
+  name: RoomTempOffsetSelfWarming
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id222
+  circuit: '470'
+  name: SolModuleDetected
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id223
+  circuit: '470'
+  name: StartEepromUpdate
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id224
+  circuit: '470'
+  name: StatusDcf
+  fields:
+  - value
+  values:
+  - nosignal
+  writable: false
+  has_data: true
+- &id225
+  circuit: '470'
+  name: SummerWinterTimeAdjust
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id226
+  circuit: '470'
+  name: SummerWinterTimeAdjust
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id227
+  circuit: '470'
+  name: TariffTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id228
+  circuit: '470'
+  name: TariffTimer_Friday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id229
+  circuit: '470'
+  name: TariffTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id230
+  circuit: '470'
+  name: TariffTimer_Monday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id231
+  circuit: '470'
+  name: TariffTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id232
+  circuit: '470'
+  name: TariffTimer_Saturday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id233
+  circuit: '470'
+  name: TariffTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id234
+  circuit: '470'
+  name: TariffTimer_Sunday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id235
+  circuit: '470'
+  name: TariffTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id236
+  circuit: '470'
+  name: TariffTimer_Thursday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id237
+  circuit: '470'
+  name: TariffTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id238
+  circuit: '470'
+  name: TariffTimer_Tuesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id239
+  circuit: '470'
+  name: TariffTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id240
+  circuit: '470'
+  name: TariffTimer_Wednesday
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id241
+  circuit: '470'
+  name: TestVarActivateFunction
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id242
+  circuit: '470'
+  name: Time
+  fields:
+  - value
+  values:
+  - '16:17:44'
+  writable: false
+  has_data: true
+- &id243
+  circuit: '470'
+  name: Time
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id244
+  circuit: '470'
+  name: V430PluggedIn
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id245
+  circuit: '470'
+  name: VF1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id246
+  circuit: '470'
+  name: VR81ActiveForHc1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id247
+  circuit: '470'
+  name: VR81ActiveForHc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id248
+  circuit: '470'
+  name: VR81Detected
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id249
+  circuit: '470'
+  name: YieldLastYear
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id250
+  circuit: '470'
+  name: YieldThisYear
+  fields:
+  - value
+  values:
+  - 0;0;0;0;0;0;0;0;0;0;0;0
+  writable: false
+  has_data: true
+- &id251
+  circuit: Broadcast
+  name: Datetime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id252
+  circuit: Broadcast
+  name: Error
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id253
+  circuit: Broadcast
+  name: FlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id254
+  circuit: Broadcast
+  name: HwcStatus
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id255
+  circuit: Broadcast
+  name: Id
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id256
+  circuit: Broadcast
+  name: IdAnswer
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id257
+  circuit: Broadcast
+  name: IdQuery
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id258
+  circuit: Broadcast
+  name: Load
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id259
+  circuit: Broadcast
+  name: Outsidetemp
+  fields:
+  - value
+  values:
+  - '7.375'
+  writable: false
+  has_data: true
+- &id260
+  circuit: Broadcast
+  name: Queryexistence
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id261
+  circuit: Broadcast
+  name: Signoflife
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id262
+  circuit: Broadcast
+  name: Vdatetime
+  fields:
+  - value
+  values:
+  - 16:21:29;10.12.2026
+  writable: false
+  has_data: true
+- &id263
+  circuit: Broadcast
+  name: Vdatetime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id264
+  circuit: Broadcast
+  name: WaterPressure
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id265
+  circuit: General
+  name: Valuerange
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id266
+  circuit: Memory
+  name: Eeprom
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id267
+  circuit: Memory
+  name: Eeprom
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id268
+  circuit: Memory
+  name: Ram
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id269
+  circuit: Memory
+  name: Ram
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id270
+  circuit: Scan
+  name: Id
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id271
+  circuit: Scan.08
+  name: Id
+  fields:
+  - value
+  values:
+  - ;;;;;;
+  writable: false
+  has_data: false
+- &id272
+  circuit: Scan.15
+  name: Id
+  fields:
+  - value
+  values:
+  - 21;11;46;0020108131;0000;000000;N1
+  writable: false
+  has_data: true
+- &id273
+  circuit: Scan.26
+  name: Id
+  fields:
+  - value
+  values:
+  - 21;11;46;0020108131;0000;000000;N1
+  writable: false
+  has_data: true
+- &id274
+  circuit: b7v
+  name: PrFuelSum
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id275
+  circuit: b7v
+  name: PrFuelSumHc
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id276
+  circuit: b7v
+  name: PrFuelSumHcLastMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id277
+  circuit: b7v
+  name: PrFuelSumHcThisMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id278
+  circuit: b7v
+  name: PrFuelSumHwc
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id279
+  circuit: b7v
+  name: PrFuelSumHwcLastMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id280
+  circuit: b7v
+  name: PrFuelSumHwcThisMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id281
+  circuit: bai
+  name: AATemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id282
+  circuit: bai
+  name: ACRoomthermostat
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id283
+  circuit: bai
+  name: AITemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id284
+  circuit: bai
+  name: AccessoriesOne
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id285
+  circuit: bai
+  name: AccessoriesOne
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id286
+  circuit: bai
+  name: AccessoriesTwo
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id287
+  circuit: bai
+  name: AccessoriesTwo
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id288
+  circuit: bai
+  name: ActiveStages
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id289
+  circuit: bai
+  name: AdaptHeatCurve
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id290
+  circuit: bai
+  name: AircontrolOk
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id291
+  circuit: bai
+  name: AntiCondensValue
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id292
+  circuit: bai
+  name: AntiCondensValue
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id293
+  circuit: bai
+  name: AverageIgnitiontime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id294
+  circuit: bai
+  name: BlockTimeHcMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id295
+  circuit: bai
+  name: BlockTimeHcMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id296
+  circuit: bai
+  name: BoilerType
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id297
+  circuit: bai
+  name: BoilerType2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id298
+  circuit: bai
+  name: CcTimer_Config
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id299
+  circuit: bai
+  name: CcTimer_Timeframes
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id300
+  circuit: bai
+  name: ChangesDSN
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id301
+  circuit: bai
+  name: CirPump
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id302
+  circuit: bai
+  name: Clearerrorhistory
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id303
+  circuit: bai
+  name: ContinuousHeating
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id304
+  circuit: bai
+  name: CounterStartAttempts3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id305
+  circuit: bai
+  name: CounterStartattempts1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id306
+  circuit: bai
+  name: CounterStartattempts2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id307
+  circuit: bai
+  name: Currenterror
+  fields:
+  - value
+  values:
+  - -;-;-;-;-
+  writable: false
+  has_data: false
+- &id308
+  circuit: bai
+  name: CylinderChargeHyst
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id309
+  circuit: bai
+  name: CylinderChargeOffset
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id310
+  circuit: bai
+  name: DCFTimeDate
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id311
+  circuit: bai
+  name: DCRoomthermostat
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id312
+  circuit: bai
+  name: DSN
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id313
+  circuit: bai
+  name: DSNOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id314
+  circuit: bai
+  name: DSNOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id315
+  circuit: bai
+  name: DSNStart
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id316
+  circuit: bai
+  name: Date
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id317
+  circuit: bai
+  name: DateTime
+  fields:
+  - value
+  values:
+  - nosignal;14:54:38;-.-.-;8.375
+  writable: false
+  has_data: true
+- &id318
+  circuit: bai
+  name: DcfState
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id319
+  circuit: bai
+  name: DeactivationsIFC
+  fields:
+  - value
+  values:
+  - '2'
+  writable: false
+  has_data: true
+- &id320
+  circuit: bai
+  name: DeactivationsTemplimiter
+  fields:
+  - value
+  values:
+  - '0'
+  writable: false
+  has_data: true
+- &id321
+  circuit: bai
+  name: DeltaFlowReturnMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id322
+  circuit: bai
+  name: DisplayMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id323
+  circuit: bai
+  name: DisplayedOutsideTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id324
+  circuit: bai
+  name: EBusHeatcontrol
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id325
+  circuit: bai
+  name: EbusSourceOn
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id326
+  circuit: bai
+  name: EbusVoltage
+  fields:
+  - value
+  values:
+  - 'on'
+  writable: false
+  has_data: true
+- &id327
+  circuit: bai
+  name: Errorhistory
+  fields:
+  - value
+  values:
+  - 9;1;-:-;-.-.-;76
+  writable: false
+  has_data: true
+- &id328
+  circuit: bai
+  name: ExhaustCurve
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id329
+  circuit: bai
+  name: ExhaustCurve
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id330
+  circuit: bai
+  name: ExhaustWayBlockCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id331
+  circuit: bai
+  name: Expertlevel_ReturnTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id332
+  circuit: bai
+  name: ExtFlowTempDesiredMin
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id333
+  circuit: bai
+  name: ExtWP
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id334
+  circuit: bai
+  name: ExternGasvalve
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id335
+  circuit: bai
+  name: ExternalFaultmessage
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id336
+  circuit: bai
+  name: ExternalFlowTempDesired
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id337
+  circuit: bai
+  name: ExternalHwcSwitch
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id338
+  circuit: bai
+  name: FanHours
+  fields:
+  - value
+  values:
+  - '5212'
+  writable: false
+  has_data: true
+- &id339
+  circuit: bai
+  name: FanMaxSpeedOperation
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id340
+  circuit: bai
+  name: FanMinSpeedOperation
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id341
+  circuit: bai
+  name: FanPWMSum
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id342
+  circuit: bai
+  name: FanPWMTest
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id343
+  circuit: bai
+  name: FanSpeed
+  fields:
+  - value
+  values:
+  - '0'
+  writable: false
+  has_data: true
+- &id344
+  circuit: bai
+  name: FanStarts
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id345
+  circuit: bai
+  name: Flame
+  fields:
+  - value
+  values:
+  - 'off'
+  writable: false
+  has_data: true
+- &id346
+  circuit: bai
+  name: FlameSensingASIC
+  fields:
+  - value
+  values:
+  - '589'
+  writable: false
+  has_data: true
+- &id347
+  circuit: bai
+  name: FloorHeatingContact
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id348
+  circuit: bai
+  name: FlowSetPotmeter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id349
+  circuit: bai
+  name: FlowTemp
+  fields:
+  - value
+  values:
+  - 33.25;ok
+  writable: false
+  has_data: true
+- &id350
+  circuit: bai
+  name: FlowTempDesired
+  fields:
+  - value
+  values:
+  - '43.00'
+  writable: false
+  has_data: true
+- &id351
+  circuit: bai
+  name: FlowsetHcMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id352
+  circuit: bai
+  name: FlowsetHcMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id353
+  circuit: bai
+  name: FlowsetHwcMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id354
+  circuit: bai
+  name: FlowsetHwcMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id355
+  circuit: bai
+  name: Fluegasvalve
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id356
+  circuit: bai
+  name: FrostOverRideTime
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id357
+  circuit: bai
+  name: GVStepOffsetMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id358
+  circuit: bai
+  name: GVStepOffsetMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id359
+  circuit: bai
+  name: GVStepOffsetMin
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id360
+  circuit: bai
+  name: GVStepOffsetMin
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id361
+  circuit: bai
+  name: Gasvalve
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id362
+  circuit: bai
+  name: Gasvalve3UC
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id363
+  circuit: bai
+  name: GasvalveASICFeedback
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id364
+  circuit: bai
+  name: GasvalveUC
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id365
+  circuit: bai
+  name: GasvalveUCFeedback
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id366
+  circuit: bai
+  name: Hc1ActualFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id367
+  circuit: bai
+  name: Hc1AutoOffMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id368
+  circuit: bai
+  name: Hc1CircuitType
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id369
+  circuit: bai
+  name: Hc1CoolingEnabled
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id370
+  circuit: bai
+  name: Hc1CoolingFlowTempMin
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id371
+  circuit: bai
+  name: Hc1DewPointMonitoring
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id372
+  circuit: bai
+  name: Hc1DewPointOffset
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id373
+  circuit: bai
+  name: Hc1DewPointTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id374
+  circuit: bai
+  name: Hc1ExcessTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id375
+  circuit: bai
+  name: Hc1FlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id376
+  circuit: bai
+  name: Hc1FlowTempCalc
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id377
+  circuit: bai
+  name: Hc1FlowTempDesired
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id378
+  circuit: bai
+  name: Hc1HeatCurve
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id379
+  circuit: bai
+  name: Hc1HeatCurveAdaption
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id380
+  circuit: bai
+  name: Hc1HeatingFlowTempMax
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id381
+  circuit: bai
+  name: Hc1HeatingFlowTempMin
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id382
+  circuit: bai
+  name: Hc1Humidity
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id383
+  circuit: bai
+  name: Hc1MaxFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id384
+  circuit: bai
+  name: Hc1MinCoolingTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id385
+  circuit: bai
+  name: Hc1MinFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id386
+  circuit: bai
+  name: Hc1MixerMovement
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id387
+  circuit: bai
+  name: Hc1MixerPosition
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id388
+  circuit: bai
+  name: Hc1PumpHours
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id389
+  circuit: bai
+  name: Hc1PumpStarts
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id390
+  circuit: bai
+  name: Hc1PumpStatus
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id391
+  circuit: bai
+  name: Hc1RoomTempModulation
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id392
+  circuit: bai
+  name: Hc1RoomTempSwitchOn
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id393
+  circuit: bai
+  name: Hc1SetbackMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id394
+  circuit: bai
+  name: Hc1Status
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id395
+  circuit: bai
+  name: Hc1SummerTempLimit
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id396
+  circuit: bai
+  name: Hc2ActualFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id397
+  circuit: bai
+  name: Hc2AutoOffMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id398
+  circuit: bai
+  name: Hc2CircuitType
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id399
+  circuit: bai
+  name: Hc2DewPointTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id400
+  circuit: bai
+  name: Hc2ExcessTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id401
+  circuit: bai
+  name: Hc2FlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id402
+  circuit: bai
+  name: Hc2FlowTempCalc
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id403
+  circuit: bai
+  name: Hc2FlowTempDesired
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id404
+  circuit: bai
+  name: Hc2HeatCurve
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id405
+  circuit: bai
+  name: Hc2HeatCurveAdaption
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id406
+  circuit: bai
+  name: Hc2HeatingFlowTempMax
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id407
+  circuit: bai
+  name: Hc2HeatingFlowTempMin
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id408
+  circuit: bai
+  name: Hc2Humidity
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id409
+  circuit: bai
+  name: Hc2MaxFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id410
+  circuit: bai
+  name: Hc2MinCoolingTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id411
+  circuit: bai
+  name: Hc2MinFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id412
+  circuit: bai
+  name: Hc2MixerMovement
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id413
+  circuit: bai
+  name: Hc2MixerPosition
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id414
+  circuit: bai
+  name: Hc2PumpHours
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id415
+  circuit: bai
+  name: Hc2PumpStarts
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id416
+  circuit: bai
+  name: Hc2PumpStatus
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id417
+  circuit: bai
+  name: Hc2RoomTempSwitchOn
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id418
+  circuit: bai
+  name: Hc2Status
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id419
+  circuit: bai
+  name: Hc2SummerTempLimit
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id420
+  circuit: bai
+  name: Hc3ActualFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id421
+  circuit: bai
+  name: Hc3AutoOffMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id422
+  circuit: bai
+  name: Hc3CircuitType
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id423
+  circuit: bai
+  name: Hc3ExcessTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id424
+  circuit: bai
+  name: Hc3FlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id425
+  circuit: bai
+  name: Hc3FlowTempDesired
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id426
+  circuit: bai
+  name: Hc3HeatCurve
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id427
+  circuit: bai
+  name: Hc3HeatCurveAdaption
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id428
+  circuit: bai
+  name: Hc3HeatingFlowTempMax
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id429
+  circuit: bai
+  name: Hc3HeatingFlowTempMin
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id430
+  circuit: bai
+  name: Hc3MaxFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id431
+  circuit: bai
+  name: Hc3MinCoolingTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id432
+  circuit: bai
+  name: Hc3MinFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id433
+  circuit: bai
+  name: Hc3MixerMovement
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id434
+  circuit: bai
+  name: Hc3PumpStatus
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id435
+  circuit: bai
+  name: Hc3RoomTempSwitchOn
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id436
+  circuit: bai
+  name: Hc3Status
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id437
+  circuit: bai
+  name: Hc3SummerTempLimit
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id438
+  circuit: bai
+  name: HcBivalencePoint
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id439
+  circuit: bai
+  name: HcEmergencyTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id440
+  circuit: bai
+  name: HcHours
+  fields:
+  - value
+  values:
+  - '3677'
+  writable: false
+  has_data: true
+- &id441
+  circuit: bai
+  name: HcPumpMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id442
+  circuit: bai
+  name: HcPumpMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id443
+  circuit: bai
+  name: HcPumpStarts
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id444
+  circuit: bai
+  name: HcStarts
+  fields:
+  - value
+  values:
+  - '29000'
+  writable: false
+  has_data: true
+- &id445
+  circuit: bai
+  name: HcStorageTempBottom
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id446
+  circuit: bai
+  name: HcStorageTempTop
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id447
+  circuit: bai
+  name: HcUnderHundredStarts
+  fields:
+  - value
+  values:
+  - '2'
+  writable: false
+  has_data: true
+- &id448
+  circuit: bai
+  name: HeatingStage1
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id449
+  circuit: bai
+  name: HeatingStage3
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id450
+  circuit: bai
+  name: HeatingSwitch
+  fields:
+  - value
+  values:
+  - 'on'
+  writable: false
+  has_data: true
+- &id451
+  circuit: bai
+  name: HeatingSwitch
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id452
+  circuit: bai
+  name: HoursTillService
+  fields:
+  - value
+  values:
+  - '1169'
+  writable: false
+  has_data: true
+- &id453
+  circuit: bai
+  name: HoursTillService
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id454
+  circuit: bai
+  name: HwcBankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id455
+  circuit: bai
+  name: HwcBankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id456
+  circuit: bai
+  name: HwcDemand
+  fields:
+  - value
+  values:
+  - 'no'
+  writable: false
+  has_data: true
+- &id457
+  circuit: bai
+  name: HwcFlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id458
+  circuit: bai
+  name: HwcHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id459
+  circuit: bai
+  name: HwcHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id460
+  circuit: bai
+  name: HwcHours
+  fields:
+  - value
+  values:
+  - '1419'
+  writable: false
+  has_data: true
+- &id461
+  circuit: bai
+  name: HwcImpellorSwitch
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id462
+  circuit: bai
+  name: HwcLockTime
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id463
+  circuit: bai
+  name: HwcMaxFlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id464
+  circuit: bai
+  name: HwcOpMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id465
+  circuit: bai
+  name: HwcParallelLoading
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id466
+  circuit: bai
+  name: HwcPostrunTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id467
+  circuit: bai
+  name: HwcPostrunTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id468
+  circuit: bai
+  name: HwcSFMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id469
+  circuit: bai
+  name: HwcSetPotmeter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id470
+  circuit: bai
+  name: HwcSfMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id471
+  circuit: bai
+  name: HwcStarts
+  fields:
+  - value
+  values:
+  - '14600'
+  writable: false
+  has_data: true
+- &id472
+  circuit: bai
+  name: HwcStorageTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id473
+  circuit: bai
+  name: HwcStorageTempBottom
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id474
+  circuit: bai
+  name: HwcStorageTempTop
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id475
+  circuit: bai
+  name: HwcSwitch
+  fields:
+  - value
+  values:
+  - 'on'
+  writable: false
+  has_data: true
+- &id476
+  circuit: bai
+  name: HwcSwitch
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id477
+  circuit: bai
+  name: HwcTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id478
+  circuit: bai
+  name: HwcTempDesired
+  fields:
+  - value
+  values:
+  - '0.00'
+  writable: false
+  has_data: true
+- &id479
+  circuit: bai
+  name: HwcTempMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id480
+  circuit: bai
+  name: HwcTempMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id481
+  circuit: bai
+  name: HwcTypes
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id482
+  circuit: bai
+  name: HwcUnderHundredStarts
+  fields:
+  - value
+  values:
+  - '2'
+  writable: false
+  has_data: true
+- &id483
+  circuit: bai
+  name: HwcWaterflow
+  fields:
+  - value
+  values:
+  - '0.19'
+  writable: false
+  has_data: true
+- &id484
+  circuit: bai
+  name: HwcWaterflowMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id485
+  circuit: bai
+  name: HydraulicScheme
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id486
+  circuit: bai
+  name: Ignitor
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id487
+  circuit: bai
+  name: IonisationVoltageLevel
+  fields:
+  - value
+  values:
+  - '77.4'
+  writable: false
+  has_data: true
+- &id488
+  circuit: bai
+  name: Maintenancedata_HwcTempMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id489
+  circuit: bai
+  name: ManualCoolingEndDate
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id490
+  circuit: bai
+  name: ManualCoolingStartDate
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id491
+  circuit: bai
+  name: MaxCylinderChargeTime
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id492
+  circuit: bai
+  name: MaxIgnitiontime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id493
+  circuit: bai
+  name: MaxRoomHumidity
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id494
+  circuit: bai
+  name: MinIgnitiontime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id495
+  circuit: bai
+  name: ModulationDesired
+  fields:
+  - value
+  values:
+  - '36.0'
+  writable: false
+  has_data: true
+- &id496
+  circuit: bai
+  name: MultiRelaySetting
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id497
+  circuit: bai
+  name: OffsetOutsideTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id498
+  circuit: bai
+  name: OutdoorstempSensor
+  fields:
+  - value
+  values:
+  - 9.25;ok
+  writable: false
+  has_data: true
+- &id499
+  circuit: bai
+  name: OutsideTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id500
+  circuit: bai
+  name: OutsideTempAvg
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id501
+  circuit: bai
+  name: OverflowCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id502
+  circuit: bai
+  name: ParamToken
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id503
+  circuit: bai
+  name: PartloadHcKW
+  fields:
+  - value
+  values:
+  - '25'
+  writable: false
+  has_data: true
+- &id504
+  circuit: bai
+  name: PartloadHcKW
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id505
+  circuit: bai
+  name: PartloadHwcKW
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id506
+  circuit: bai
+  name: PartloadHwcKW
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id507
+  circuit: bai
+  name: PartnumberBox
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id508
+  circuit: bai
+  name: PositionValveSet
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id509
+  circuit: bai
+  name: PowerValue
+  fields:
+  - value
+  values:
+  - 24 09 64 19 64 19
+  writable: false
+  has_data: true
+- &id510
+  circuit: bai
+  name: PrAPSCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id511
+  circuit: bai
+  name: PrAPSSum
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id512
+  circuit: bai
+  name: PrEnergyCountHc1
+  fields:
+  - value
+  values:
+  - '13305974'
+  writable: false
+  has_data: true
+- &id513
+  circuit: bai
+  name: PrEnergyCountHc1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id514
+  circuit: bai
+  name: PrEnergyCountHc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id515
+  circuit: bai
+  name: PrEnergyCountHc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id516
+  circuit: bai
+  name: PrEnergyCountHc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id517
+  circuit: bai
+  name: PrEnergyCountHc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id518
+  circuit: bai
+  name: PrEnergyCountHwc1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id519
+  circuit: bai
+  name: PrEnergyCountHwc1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id520
+  circuit: bai
+  name: PrEnergyCountHwc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id521
+  circuit: bai
+  name: PrEnergyCountHwc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id522
+  circuit: bai
+  name: PrEnergyCountHwc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id523
+  circuit: bai
+  name: PrEnergyCountHwc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id524
+  circuit: bai
+  name: PrEnergySum
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id525
+  circuit: bai
+  name: PrEnergySumHc
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id526
+  circuit: bai
+  name: PrEnergySumHc1
+  fields:
+  - value
+  values:
+  - '2365000167'
+  writable: false
+  has_data: true
+- &id527
+  circuit: bai
+  name: PrEnergySumHc1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id528
+  circuit: bai
+  name: PrEnergySumHc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id529
+  circuit: bai
+  name: PrEnergySumHc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id530
+  circuit: bai
+  name: PrEnergySumHc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id531
+  circuit: bai
+  name: PrEnergySumHc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id532
+  circuit: bai
+  name: PrEnergySumHcLastMonth
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id533
+  circuit: bai
+  name: PrEnergySumHcThisMonth
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id534
+  circuit: bai
+  name: PrEnergySumHwc
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id535
+  circuit: bai
+  name: PrEnergySumHwc1
+  fields:
+  - value
+  values:
+  - '1201241247'
+  writable: false
+  has_data: true
+- &id536
+  circuit: bai
+  name: PrEnergySumHwc1
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id537
+  circuit: bai
+  name: PrEnergySumHwc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id538
+  circuit: bai
+  name: PrEnergySumHwc2
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id539
+  circuit: bai
+  name: PrEnergySumHwc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id540
+  circuit: bai
+  name: PrEnergySumHwc3
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id541
+  circuit: bai
+  name: PrEnergySumHwcLastMonth
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id542
+  circuit: bai
+  name: PrEnergySumHwcThisMonth
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id543
+  circuit: bai
+  name: PrFuelSum
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id544
+  circuit: bai
+  name: PrFuelSumHc
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id545
+  circuit: bai
+  name: PrFuelSumHcLastMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id546
+  circuit: bai
+  name: PrFuelSumHcThisMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id547
+  circuit: bai
+  name: PrFuelSumHwc
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id548
+  circuit: bai
+  name: PrFuelSumHwcLastMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id549
+  circuit: bai
+  name: PrFuelSumHwcThisMonth
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id550
+  circuit: bai
+  name: PredCombustionDecrementTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id551
+  circuit: bai
+  name: PredCombustionPredCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id552
+  circuit: bai
+  name: PredCombustionSwitchingPoint
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id553
+  circuit: bai
+  name: PredFanPWMDevThreshold
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id554
+  circuit: bai
+  name: PredFanPWMPredCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id555
+  circuit: bai
+  name: PredFanPWMRefPWMcounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id556
+  circuit: bai
+  name: PredFanPWMRefPWMsum
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id557
+  circuit: bai
+  name: PredFanPWMSwitchingPoint
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id558
+  circuit: bai
+  name: PredIgnitionPredCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id559
+  circuit: bai
+  name: PredIgnitionSwitchingPoint
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id560
+  circuit: bai
+  name: PredSourcePressureDevThreshold
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id561
+  circuit: bai
+  name: PredSourcePressurePredCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id562
+  circuit: bai
+  name: PredSourcePressureSwitchingPoint
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id563
+  circuit: bai
+  name: PredWaterflowDevThreshold
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id564
+  circuit: bai
+  name: PredWaterflowSwitchingPoint
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id565
+  circuit: bai
+  name: PredWaterpressureMaxPressure
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id566
+  circuit: bai
+  name: PredWaterpressureMinPressure
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id567
+  circuit: bai
+  name: PredWaterpressureSwitchingPoint
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id568
+  circuit: bai
+  name: PrimaryCircuitFlowrate
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id569
+  circuit: bai
+  name: PumpAdditionalTime
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id570
+  circuit: bai
+  name: PumpHours
+  fields:
+  - value
+  values:
+  - '7893'
+  writable: false
+  has_data: true
+- &id571
+  circuit: bai
+  name: PumpHwcFlowNumber
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id572
+  circuit: bai
+  name: PumpHwcFlowSum
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id573
+  circuit: bai
+  name: ReduceModulationBlocktime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id574
+  circuit: bai
+  name: ReduceModulationBlocktime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id575
+  circuit: bai
+  name: RemainingBoilerblocktime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id576
+  circuit: bai
+  name: ReturnRegulation
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id577
+  circuit: bai
+  name: ReturnRegulation
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id578
+  circuit: bai
+  name: ReturnTemp
+  fields:
+  - value
+  values:
+  - 33.12;65005;ok
+  writable: false
+  has_data: true
+- &id579
+  circuit: bai
+  name: ReturnTempMax
+  fields:
+  - value
+  values:
+  - '0.00'
+  writable: false
+  has_data: true
+- &id580
+  circuit: bai
+  name: SHEMaxDeltaHwcFlow
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id581
+  circuit: bai
+  name: SHEMaxFlowTemp
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id582
+  circuit: bai
+  name: SecondPumpMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id583
+  circuit: bai
+  name: SecondPumpMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id584
+  circuit: bai
+  name: SerialNumber
+  fields:
+  - value
+  values:
+  - <redacted>
+  writable: false
+  has_data: false
+- &id585
+  circuit: bai
+  name: SetFactoryValues
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id586
+  circuit: bai
+  name: SetFactoryValues
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id587
+  circuit: bai
+  name: SetMode
+  fields:
+  - value
+  values:
+  - auto;43.0;50.0;-;0;0;0;0;0;0
+  writable: false
+  has_data: true
+- &id588
+  circuit: bai
+  name: SetModeOverride
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id589
+  circuit: bai
+  name: SolPostHeat
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id590
+  circuit: bai
+  name: SolarYieldTotal
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id591
+  circuit: bai
+  name: SpecialAdj
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id592
+  circuit: bai
+  name: SpecialAdj
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id593
+  circuit: bai
+  name: StatFuelSum
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id594
+  circuit: bai
+  name: StatFuelSumHc
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id595
+  circuit: bai
+  name: StatFuelSumHwc
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id596
+  circuit: bai
+  name: Statenumber
+  fields:
+  - value
+  values:
+  - '31'
+  writable: false
+  has_data: true
+- &id597
+  circuit: bai
+  name: Status
+  fields:
+  - value
+  values:
+  - '(ERR: invalid position for 3108b5110103 / 00)'
+  writable: false
+  has_data: false
+- &id598
+  circuit: bai
+  name: Status01
+  fields:
+  - value
+  values:
+  - 33.0;33.0;8.375;-;46.0;off
+  writable: false
+  has_data: true
+- &id599
+  circuit: bai
+  name: Status02
+  fields:
+  - value
+  values:
+  - auto;60;69.0;80;52.0
+  writable: false
+  has_data: true
+- &id600
+  circuit: bai
+  name: Status16
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id601
+  circuit: bai
+  name: StatusCirPump
+  fields:
+  - value
+  values:
+  - 'on'
+  writable: false
+  has_data: true
+- &id602
+  circuit: bai
+  name: StorageLoadPumpHours
+  fields:
+  - value
+  values:
+  - '1864'
+  writable: false
+  has_data: true
+- &id603
+  circuit: bai
+  name: StorageLoadTimeMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id604
+  circuit: bai
+  name: StorageLoadTimeMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id605
+  circuit: bai
+  name: StorageTemp
+  fields:
+  - value
+  values:
+  - 46.88;ok
+  writable: false
+  has_data: true
+- &id606
+  circuit: bai
+  name: StorageTempDesired
+  fields:
+  - value
+  values:
+  - '50.00'
+  writable: false
+  has_data: true
+- &id607
+  circuit: bai
+  name: StorageTempMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id608
+  circuit: bai
+  name: StorageloadPumpStarts
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id609
+  circuit: bai
+  name: Storageloadpump
+  fields:
+  - value
+  values:
+  - '0'
+  writable: false
+  has_data: true
+- &id610
+  circuit: bai
+  name: StoragereleaseClock
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id611
+  circuit: bai
+  name: SystemFlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id612
+  circuit: bai
+  name: TargetFanSpeed
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id613
+  circuit: bai
+  name: TargetFanSpeedOutput
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id614
+  circuit: bai
+  name: TempDiffBlock
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id615
+  circuit: bai
+  name: TempDiffFailure
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id616
+  circuit: bai
+  name: TempGradientFailure
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id617
+  circuit: bai
+  name: TempMaxDiffExtTFT
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id618
+  circuit: bai
+  name: Templimiter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id619
+  circuit: bai
+  name: TemplimiterWithNTC
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id620
+  circuit: bai
+  name: Time
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id621
+  circuit: bai
+  name: TimerInputHc
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id622
+  circuit: bai
+  name: ValveMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id623
+  circuit: bai
+  name: ValveMode
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id624
+  circuit: bai
+  name: ValveStarts
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id625
+  circuit: bai
+  name: VolatileLockout
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id626
+  circuit: bai
+  name: WP
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id627
+  circuit: bai
+  name: WPPWMPower
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id628
+  circuit: bai
+  name: WPPWMPowerDia
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id629
+  circuit: bai
+  name: WPPWMPowerDia
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id630
+  circuit: bai
+  name: WPPostrunTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id631
+  circuit: bai
+  name: WPPostrunTime
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id632
+  circuit: bai
+  name: WPSecondStage
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id633
+  circuit: bai
+  name: WarmstartDemand
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id634
+  circuit: bai
+  name: WarmstartOffset
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id635
+  circuit: bai
+  name: WaterHcFlowMax
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id636
+  circuit: bai
+  name: WaterPressure
+  fields:
+  - value
+  values:
+  - 1.311;ok
+  writable: false
+  has_data: true
+- &id637
+  circuit: bai
+  name: WaterpressureBranchControlOff
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id638
+  circuit: bai
+  name: WaterpressureMeasureCounter
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id639
+  circuit: bai
+  name: WaterpressureVariantSum
+  fields:
+  - value
+  values:
+  - no data stored
+  writable: false
+  has_data: false
+- &id640
+  circuit: bai
+  name: YieldTotal
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id641
+  circuit: bai
+  name: Z1ActualRoomTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id642
+  circuit: bai
+  name: Z1BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id643
+  circuit: bai
+  name: Z1BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id644
+  circuit: bai
+  name: Z1CoolingManualTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id645
+  circuit: bai
+  name: Z1CoolingOpMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id646
+  circuit: bai
+  name: Z1CoolingSetbackTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id647
+  circuit: bai
+  name: Z1CoolingTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id648
+  circuit: bai
+  name: Z1CoolingTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id649
+  circuit: bai
+  name: Z1DayTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id650
+  circuit: bai
+  name: Z1HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id651
+  circuit: bai
+  name: Z1HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id652
+  circuit: bai
+  name: Z1HolidayTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id653
+  circuit: bai
+  name: Z1Name1
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id654
+  circuit: bai
+  name: Z1Name2
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id655
+  circuit: bai
+  name: Z1NightTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id656
+  circuit: bai
+  name: Z1OpMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id657
+  circuit: bai
+  name: Z1OpModeCooling
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id658
+  circuit: bai
+  name: Z1QuickVetoDuration
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id659
+  circuit: bai
+  name: Z1QuickVetoEndDate
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id660
+  circuit: bai
+  name: Z1QuickVetoEndTime
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id661
+  circuit: bai
+  name: Z1QuickVetoTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id662
+  circuit: bai
+  name: Z1RoomTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id663
+  circuit: bai
+  name: Z1RoomZoneMapping
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id664
+  circuit: bai
+  name: Z1SFMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id665
+  circuit: bai
+  name: Z1Shortname
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id666
+  circuit: bai
+  name: Z1ValveStatus
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id667
+  circuit: bai
+  name: Z2BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id668
+  circuit: bai
+  name: Z2BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id669
+  circuit: bai
+  name: Z2DayTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id670
+  circuit: bai
+  name: Z2HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id671
+  circuit: bai
+  name: Z2HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id672
+  circuit: bai
+  name: Z2HolidayTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id673
+  circuit: bai
+  name: Z2Name1
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id674
+  circuit: bai
+  name: Z2Name2
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id675
+  circuit: bai
+  name: Z2NightTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id676
+  circuit: bai
+  name: Z2OpMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id677
+  circuit: bai
+  name: Z2OpModeCooling
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id678
+  circuit: bai
+  name: Z2QuickVetoDuration
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id679
+  circuit: bai
+  name: Z2QuickVetoEndDate
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id680
+  circuit: bai
+  name: Z2QuickVetoEndTime
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id681
+  circuit: bai
+  name: Z2QuickVetoTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id682
+  circuit: bai
+  name: Z2RoomTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id683
+  circuit: bai
+  name: Z2RoomZoneMapping
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id684
+  circuit: bai
+  name: Z2SFMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id685
+  circuit: bai
+  name: Z2Shortname
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id686
+  circuit: bai
+  name: Z2ValveStatus
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id687
+  circuit: bai
+  name: Z3BankHolidayEndPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id688
+  circuit: bai
+  name: Z3BankHolidayStartPeriod
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id689
+  circuit: bai
+  name: Z3HolidayEndPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id690
+  circuit: bai
+  name: Z3HolidayStartPeriod
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id691
+  circuit: bai
+  name: Z3HolidayTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id692
+  circuit: bai
+  name: Z3Name1
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id693
+  circuit: bai
+  name: Z3Name2
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id694
+  circuit: bai
+  name: Z3NightTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id695
+  circuit: bai
+  name: Z3OpMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id696
+  circuit: bai
+  name: Z3OpModeCooling
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id697
+  circuit: bai
+  name: Z3QuickVetoDuration
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id698
+  circuit: bai
+  name: Z3QuickVetoEndDate
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id699
+  circuit: bai
+  name: Z3QuickVetoEndTime
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id700
+  circuit: bai
+  name: Z3QuickVetoTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: true
+  has_data: false
+  from_map: true
+- &id701
+  circuit: bai
+  name: Z3RoomZoneMapping
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id702
+  circuit: bai
+  name: Z3SFMode
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id703
+  circuit: bai
+  name: Z3Shortname
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id704
+  circuit: bai
+  name: Z3ValveStatus
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id705
+  circuit: bai
+  name: z1RoomHumidity
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id706
+  circuit: ctlv3
+  name: YieldTotal
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id707
+  circuit: hmux0
+  name: EEVAuslassTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id708
+  circuit: hmux0
+  name: KmKreisHochdruck
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id709
+  circuit: hmux0
+  name: KmKreisKompAuslTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id710
+  circuit: hmux0
+  name: KmKreisKompEinlTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id711
+  circuit: hmux0
+  name: KmKreisVerflTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id712
+  circuit: hmux0
+  name: RunDataFlowTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id713
+  circuit: hmux0
+  name: Status01
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id714
+  circuit: hmux0
+  name: UnterkuehlungIst
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id715
+  circuit: hmux0
+  name: UnterkuehlungSoll
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id716
+  circuit: v32
+  name: BypassPosition
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id717
+  circuit: v32
+  name: ExhaustAirHumidity
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id718
+  circuit: v32
+  name: ExhaustAirTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id719
+  circuit: v32
+  name: ExitAirTemp
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id720
+  circuit: v32
+  name: FanHours
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id721
+  circuit: v32
+  name: FlowTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id722
+  circuit: v32
+  name: FlowTempMax
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id723
+  circuit: v32
+  name: HcHours
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id724
+  circuit: v32
+  name: HoursTillService
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id725
+  circuit: v32
+  name: HwcHours
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id726
+  circuit: v32
+  name: HwcTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id727
+  circuit: v32
+  name: Maintenancedata_HwcTempMax
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id728
+  circuit: v32
+  name: MaxAirHumidity
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id729
+  circuit: v32
+  name: MinAirHumidity
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id730
+  circuit: v32
+  name: OutdoorstempSensor
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+  disabled: true
+- &id731
+  circuit: v32
+  name: OutsideAirTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id732
+  circuit: v32
+  name: PumpHours
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id733
+  circuit: v32
+  name: PumpPower
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id734
+  circuit: v32
+  name: ReturnTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id735
+  circuit: v32
+  name: ReturnTempMax
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id736
+  circuit: v32
+  name: StorageLoadPumpHours
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id737
+  circuit: v32
+  name: StorageTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id738
+  circuit: v32
+  name: StorageTempDesired
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id739
+  circuit: v32
+  name: SupplyAirTemp
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id740
+  circuit: v32
+  name: VentilationLevelDay
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id741
+  circuit: v32
+  name: VentilationLevelNight
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id742
+  circuit: v32
+  name: YieldMonth
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id743
+  circuit: v32
+  name: YieldToday
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id744
+  circuit: v32
+  name: YieldTotal
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id745
+  circuit: v32
+  name: YieldYear
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id746
+  circuit: vr_71
+  name: Currenterror
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id747
+  circuit: vr_71
+  name: Errorhistory
+  fields:
+  - value
+  values:
+  - null
+  writable: false
+  has_data: false
+  from_map: true
+- &id748
+  circuit: vr_71
+  name: Mc1Operation
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id749
+  circuit: vr_71
+  name: Mc2Operation
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id750
+  circuit: vr_71
+  name: Mc3Operation
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id751
+  circuit: vr_71
+  name: SensorData1
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id752
+  circuit: vr_71
+  name: SensorData2
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+- &id753
+  circuit: vr_71
+  name: SetActorState
+  fields:
+  - value
+  values:
+  - 'ERR: element not found'
+  writable: false
+  has_data: false
+  from_map: true
+runtime_definitions:
+  accepted:
+  - wi,bai,HeatingSwitch,Heating Switch,,08,B509,0ef203,value,,UCH,0=off;1=on,,
+  - wi,bai,HwcSwitch,DHW Switch,,08,B509,0ef303,value,,UCH,0=off;1=on,,
+  - wi,bai,SetModeOverride,Operation Mode,,08,B510,00,hcmode,,UCH,,,,flowtempdesired,,D1C,,,,hwctempdesired,,D1C,,,,hwcflowtempdesired,,UCH,,,,setmode1,,UCH,,,,disablehc,,BI0,,,,disablehwctapping,,BI1,,,,disablehwcload,,BI2,,,,setmode2,,UCH,,,,remoteControlHcPump,,BI0,,,,releaseBackup,,BI1,,,,releaseCooling,,BI2
+  results:
+    wi.bai.HeatingSwitch: ok
+    wi.bai.HwcSwitch: ok
+    wi.bai.SetModeOverride: ok
+registers:
+  discovered:
+  - 470.ACTOstorDetected
+  - 470.ADCValueTempbelow
+  - 470.ASCDetected
+  - 470.ActoSTOROPMode
+  - 470.ActualRoomTempDesiredHc1
+  - 470.ActualWeekday
+  - 470.B51000M10HwcFlowSetMon
+  - 470.B51000M12DisableBitsMon
+  - 470.B51000M14Monitor
+  - 470.B51000M7OpModeMonitor
+  - 470.B51000M8HeatFlowSetMonitor
+  - 470.B51000M9TappingSetMon
+  - 470.B51000TempDesiredLoadingPump
+  - 470.BMUB51101BoilerFlowTemp
+  - 470.BMUB51101ErrorStatus
+  - 470.BMUB51101HwcState
+  - 470.BMUB51101StorageTemp
+  - 470.BMUFlowTempOrVF1
+  - 470.CPLPLast24started
+  - 470.CalculatedKickStopTime
+  - 470.CcTimer_Friday
+  - 470.CcTimer_Friday
+  - 470.CcTimer_Monday
+  - 470.CcTimer_Monday
+  - 470.CcTimer_Saturday
+  - 470.CcTimer_Saturday
+  - 470.CcTimer_Sunday
+  - 470.CcTimer_Sunday
+  - 470.CcTimer_Thursday
+  - 470.CcTimer_Thursday
+  - 470.CcTimer_Tuesday
+  - 470.CcTimer_Tuesday
+  - 470.CcTimer_Wednesday
+  - 470.CcTimer_Wednesday
+  - 470.ChimneySweepModeActive
+  - 470.CirPump
+  - 470.Clearerrorhistory
+  - 470.ClockSwitchSummerWinterDone
+  - 470.ContactName
+  - 470.ContactName
+  - 470.ContinuosHeating
+  - 470.ContinuosHeating
+  - 470.CoolingTimer_Friday
+  - 470.CoolingTimer_Friday
+  - 470.CoolingTimer_Monday
+  - 470.CoolingTimer_Monday
+  - 470.CoolingTimer_Saturday
+  - 470.CoolingTimer_Saturday
+  - 470.CoolingTimer_Sunday
+  - 470.CoolingTimer_Sunday
+  - 470.CoolingTimer_Thursday
+  - 470.CoolingTimer_Thursday
+  - 470.CoolingTimer_Tuesday
+  - 470.CoolingTimer_Tuesday
+  - 470.CoolingTimer_Wednesday
+  - 470.CoolingTimer_Wednesday
+  - 470.CountryVariant
+  - 470.Currenterror
+  - 470.Date
+  - 470.Date
+  - 470.DcfIsValid
+  - 470.DisplayedHc1RoomTempDesired
+  - 470.DisplayedHwcStorageTemp
+  - 470.DisplayedRoomTemp
+  - 470.EepromUpdateActive
+  - 470.EnermanState
+  - 470.Errorhistory
+  - 470.ExcessTemp
+  - 470.ExcessTemp
+  - 470.FactoryTestActive
+  - 470.FrostOverRideTime
+  - 470.FrostOverRideTime
+  - 470.FrostProtectDelayMonitor
+  - 470.FrostProtectStateMonitor
+  - 470.FrostProtectionRequiredMonitor
+  - 470.GlobalSystemOff
+  - 470.Hc1ActualFlowTempDesired
+  - 470.Hc1AutoOffMode
+  - 470.Hc1AutoOffMode
+  - 470.Hc1BankHolidayEndPeriod
+  - 470.Hc1BankHolidayEndPeriod
+  - 470.Hc1BankHolidayStartPeriod
+  - 470.Hc1BankHolidayStartPeriod
+  - 470.Hc1DayTemp
+  - 470.Hc1DayTemp
+  - 470.Hc1FloorPavementDryingDay
+  - 470.Hc1FloorPavementDryingDay
+  - 470.Hc1FloorPavementDryingTemp
+  - 470.Hc1HcType
+  - 470.Hc1HcType
+  - 470.Hc1HeatCurve
+  - 470.Hc1HeatCurve
+  - 470.Hc1HolidayEndPeriod
+  - 470.Hc1HolidayEndPeriod
+  - 470.Hc1HolidayRoomTemp
+  - 470.Hc1HolidayRoomTemp
+  - 470.Hc1HolidayStartPeriod
+  - 470.Hc1HolidayStartPeriod
+  - 470.Hc1MinimalFlowTempDesired
+  - 470.Hc1MinimalFlowTempDesired
+  - 470.Hc1NightTemp
+  - 470.Hc1NightTemp
+  - 470.Hc1OPMode
+  - 470.Hc1OPMode
+  - 470.Hc1PreCutOffActive
+  - 470.Hc1PreOrContinuosHeatingActive
+  - 470.Hc1Pump
+  - 470.Hc1PumpLast24started
+  - 470.Hc1QuickVetoTemp
+  - 470.Hc1RoomTempSwitchOn
+  - 470.Hc1RoomTempSwitchOn
+  - 470.Hc1SFMode
+  - 470.Hc1SummerOffset
+  - 470.Hc1SummerOffset
+  - 470.Hc2BankHolidayEndPeriod
+  - 470.Hc2BankHolidayEndPeriod
+  - 470.Hc2BankHolidayPeriodIsActive
+  - 470.Hc2BankHolidayStartPeriod
+  - 470.Hc2BankHolidayStartPeriod
+  - 470.Hc2HcType
+  - 470.Hc2HcType
+  - 470.Hc2HolidayEndPeriod
+  - 470.Hc2HolidayEndPeriod
+  - 470.Hc2HolidayPeriodIsActive
+  - 470.Hc2HolidayStartPeriod
+  - 470.Hc2HolidayStartPeriod
+  - 470.Hc2OPMode
+  - 470.Hc2SFMode
+  - 470.Hc2TempDesiredB50418
+  - 470.HcMc1CPLPState
+  - 470.HcMc1ConfigCPLP
+  - 470.HcMc1ConfigCPLP
+  - 470.HcMc1Detected
+  - 470.HcName1
+  - 470.HcName1
+  - 470.HcName2
+  - 470.HcName2
+  - 470.HcTimer_Friday
+  - 470.HcTimer_Friday
+  - 470.HcTimer_Monday
+  - 470.HcTimer_Monday
+  - 470.HcTimer_Saturday
+  - 470.HcTimer_Saturday
+  - 470.HcTimer_Sunday
+  - 470.HcTimer_Sunday
+  - 470.HcTimer_Thursday
+  - 470.HcTimer_Thursday
+  - 470.HcTimer_Tuesday
+  - 470.HcTimer_Tuesday
+  - 470.HcTimer_Wednesday
+  - 470.HcTimer_Wednesday
+  - 470.HwcActualTempDesired
+  - 470.HwcCircuitActive
+  - 470.HwcCircuitActive
+  - 470.HwcLegioStartDay
+  - 470.HwcLegioStartDay
+  - 470.HwcLegioStartTime
+  - 470.HwcLegioStartTime
+  - 470.HwcLoadingIn430Active
+  - 470.HwcLoadingOffset
+  - 470.HwcLoadingOffset
+  - 470.HwcOPMode
+  - 470.HwcParallelLoading
+  - 470.HwcPressLowpostrunningtime
+  - 470.HwcPressLowpostrunningtime
+  - 470.HwcTempDesired
+  - 470.HwcTempDesired
+  - 470.HwcTimer_Friday
+  - 470.HwcTimer_Friday
+  - 470.HwcTimer_Monday
+  - 470.HwcTimer_Monday
+  - 470.HwcTimer_Saturday
+  - 470.HwcTimer_Saturday
+  - 470.HwcTimer_Sunday
+  - 470.HwcTimer_Sunday
+  - 470.HwcTimer_Thursday
+  - 470.HwcTimer_Thursday
+  - 470.HwcTimer_Tuesday
+  - 470.HwcTimer_Tuesday
+  - 470.HwcTimer_Wednesday
+  - 470.HwcTimer_Wednesday
+  - 470.HydraulicMap
+  - 470.HydraulicSwitch
+  - 470.HydraulicSwitch
+  - 470.InstallAssistant
+  - 470.KeyCodeforConfigMenu
+  - 470.KeyCodeforConfigMenu
+  - 470.LanguageVariant
+  - 470.LanguageVariant
+  - 470.LcdContrastValue
+  - 470.LcdContrastValue
+  - 470.LegioProtectActive
+  - 470.MaintenanceDate
+  - 470.MaintenanceDate
+  - 470.MenuTestingCurrParameterTextId
+  - 470.MenuTestingCurrPid
+  - 470.MenuTestingCurrScreenCount
+  - 470.MenuTestingCurrValue
+  - 470.MenuTestingSymAddrFromCurrValue
+  - 470.MonitorCurrentIPart
+  - 470.MonitorEEpromInconsCnt
+  - 470.OpModeEffect
+  - 470.OpModeEffect
+  - 470.OutsideTemp
+  - 470.OutsideTempOffset
+  - 470.OutsideTempOffset
+  - 470.PhoneNumber
+  - 470.PhoneNumber
+  - 470.PreStopTime
+  - 470.PreStopTime
+  - 470.PreheatingTime
+  - 470.PreheatingTime
+  - 470.PumpBlockingTimeMax
+  - 470.PumpBlockingTimeMax
+  - 470.PumpEnergySaveCalculatedTimeMonitor
+  - 470.PumpEnergySaveStateMonitor
+  - 470.RoomTemp
+  - 470.RoomTempCorrection
+  - 470.RoomTempCorrection
+  - 470.RoomTempLower
+  - 470.RoomTempOffsetSelfWarming
+  - 470.SolModuleDetected
+  - 470.StartEepromUpdate
+  - 470.StatusDcf
+  - 470.SummerWinterTimeAdjust
+  - 470.SummerWinterTimeAdjust
+  - 470.TariffTimer_Friday
+  - 470.TariffTimer_Friday
+  - 470.TariffTimer_Monday
+  - 470.TariffTimer_Monday
+  - 470.TariffTimer_Saturday
+  - 470.TariffTimer_Saturday
+  - 470.TariffTimer_Sunday
+  - 470.TariffTimer_Sunday
+  - 470.TariffTimer_Thursday
+  - 470.TariffTimer_Thursday
+  - 470.TariffTimer_Tuesday
+  - 470.TariffTimer_Tuesday
+  - 470.TariffTimer_Wednesday
+  - 470.TariffTimer_Wednesday
+  - 470.TestVarActivateFunction
+  - 470.Time
+  - 470.Time
+  - 470.V430PluggedIn
+  - 470.VF1
+  - 470.VR81ActiveForHc1
+  - 470.VR81ActiveForHc2
+  - 470.VR81Detected
+  - 470.YieldLastYear
+  - 470.YieldThisYear
+  - Broadcast.Datetime
+  - Broadcast.Error
+  - Broadcast.HwcStatus
+  - Broadcast.Id
+  - Broadcast.IdAnswer
+  - Broadcast.IdQuery
+  - Broadcast.Load
+  - Broadcast.Outsidetemp
+  - Broadcast.Queryexistence
+  - Broadcast.Signoflife
+  - Broadcast.Vdatetime
+  - Broadcast.Vdatetime
+  - General.Valuerange
+  - Memory.Eeprom
+  - Memory.Eeprom
+  - Memory.Ram
+  - Memory.Ram
+  - Scan.08.Id
+  - Scan.15.Id
+  - Scan.26.Id
+  - Scan.Id
+  - bai.AATemp
+  - bai.ACRoomthermostat
+  - bai.AITemp
+  - bai.AccessoriesOne
+  - bai.AccessoriesOne
+  - bai.AccessoriesTwo
+  - bai.AccessoriesTwo
+  - bai.AircontrolOk
+  - bai.AntiCondensValue
+  - bai.AntiCondensValue
+  - bai.AverageIgnitiontime
+  - bai.BlockTimeHcMax
+  - bai.BlockTimeHcMax
+  - bai.BoilerType
+  - bai.BoilerType2
+  - bai.ChangesDSN
+  - bai.CirPump
+  - bai.Clearerrorhistory
+  - bai.CounterStartAttempts3
+  - bai.CounterStartattempts1
+  - bai.CounterStartattempts2
+  - bai.Currenterror
+  - bai.DCFTimeDate
+  - bai.DCRoomthermostat
+  - bai.DSN
+  - bai.DSNOffset
+  - bai.DSNOffset
+  - bai.DSNStart
+  - bai.DateTime
+  - bai.DcfState
+  - bai.DeactivationsIFC
+  - bai.DeactivationsTemplimiter
+  - bai.DeltaFlowReturnMax
+  - bai.DisplayMode
+  - bai.EBusHeatcontrol
+  - bai.EbusSourceOn
+  - bai.EbusVoltage
+  - bai.Errorhistory
+  - bai.ExhaustCurve
+  - bai.ExhaustCurve
+  - bai.ExhaustWayBlockCounter
+  - bai.Expertlevel_ReturnTemp
+  - bai.ExtFlowTempDesiredMin
+  - bai.ExtWP
+  - bai.ExternGasvalve
+  - bai.ExternalFaultmessage
+  - bai.ExternalFlowTempDesired
+  - bai.ExternalHwcSwitch
+  - bai.FanHours
+  - bai.FanMaxSpeedOperation
+  - bai.FanMinSpeedOperation
+  - bai.FanPWMSum
+  - bai.FanPWMTest
+  - bai.FanSpeed
+  - bai.FanStarts
+  - bai.Flame
+  - bai.FlameSensingASIC
+  - bai.FloorHeatingContact
+  - bai.FlowSetPotmeter
+  - bai.FlowTemp
+  - bai.FlowTempDesired
+  - bai.FlowsetHcMax
+  - bai.FlowsetHcMax
+  - bai.FlowsetHwcMax
+  - bai.FlowsetHwcMax
+  - bai.Fluegasvalve
+  - bai.GVStepOffsetMax
+  - bai.GVStepOffsetMax
+  - bai.GVStepOffsetMin
+  - bai.GVStepOffsetMin
+  - bai.Gasvalve
+  - bai.Gasvalve3UC
+  - bai.GasvalveASICFeedback
+  - bai.GasvalveUC
+  - bai.GasvalveUCFeedback
+  - bai.HcHours
+  - bai.HcPumpMode
+  - bai.HcPumpMode
+  - bai.HcPumpStarts
+  - bai.HcStarts
+  - bai.HcUnderHundredStarts
+  - bai.HeatingSwitch
+  - bai.HeatingSwitch
+  - bai.HoursTillService
+  - bai.HoursTillService
+  - bai.HwcDemand
+  - bai.HwcHours
+  - bai.HwcImpellorSwitch
+  - bai.HwcPostrunTime
+  - bai.HwcPostrunTime
+  - bai.HwcSetPotmeter
+  - bai.HwcStarts
+  - bai.HwcSwitch
+  - bai.HwcSwitch
+  - bai.HwcTemp
+  - bai.HwcTempDesired
+  - bai.HwcTempMax
+  - bai.HwcTempMax
+  - bai.HwcTypes
+  - bai.HwcUnderHundredStarts
+  - bai.HwcWaterflow
+  - bai.HwcWaterflowMax
+  - bai.Ignitor
+  - bai.IonisationVoltageLevel
+  - bai.Maintenancedata_HwcTempMax
+  - bai.MaxIgnitiontime
+  - bai.MinIgnitiontime
+  - bai.ModulationDesired
+  - bai.OutdoorstempSensor
+  - bai.OverflowCounter
+  - bai.ParamToken
+  - bai.PartloadHcKW
+  - bai.PartloadHcKW
+  - bai.PartloadHwcKW
+  - bai.PartloadHwcKW
+  - bai.PartnumberBox
+  - bai.PositionValveSet
+  - bai.PowerValue
+  - bai.PrAPSCounter
+  - bai.PrAPSSum
+  - bai.PrEnergyCountHc1
+  - bai.PrEnergyCountHc1
+  - bai.PrEnergyCountHc2
+  - bai.PrEnergyCountHc2
+  - bai.PrEnergyCountHc3
+  - bai.PrEnergyCountHc3
+  - bai.PrEnergyCountHwc1
+  - bai.PrEnergyCountHwc1
+  - bai.PrEnergyCountHwc2
+  - bai.PrEnergyCountHwc2
+  - bai.PrEnergyCountHwc3
+  - bai.PrEnergyCountHwc3
+  - bai.PrEnergySumHc1
+  - bai.PrEnergySumHc1
+  - bai.PrEnergySumHc2
+  - bai.PrEnergySumHc2
+  - bai.PrEnergySumHc3
+  - bai.PrEnergySumHc3
+  - bai.PrEnergySumHwc1
+  - bai.PrEnergySumHwc1
+  - bai.PrEnergySumHwc2
+  - bai.PrEnergySumHwc2
+  - bai.PrEnergySumHwc3
+  - bai.PrEnergySumHwc3
+  - bai.PredCombustionDecrementTime
+  - bai.PredCombustionPredCounter
+  - bai.PredCombustionSwitchingPoint
+  - bai.PredFanPWMDevThreshold
+  - bai.PredFanPWMPredCounter
+  - bai.PredFanPWMRefPWMcounter
+  - bai.PredFanPWMRefPWMsum
+  - bai.PredFanPWMSwitchingPoint
+  - bai.PredIgnitionPredCounter
+  - bai.PredIgnitionSwitchingPoint
+  - bai.PredSourcePressureDevThreshold
+  - bai.PredSourcePressurePredCounter
+  - bai.PredSourcePressureSwitchingPoint
+  - bai.PredWaterflowDevThreshold
+  - bai.PredWaterflowSwitchingPoint
+  - bai.PredWaterpressureMaxPressure
+  - bai.PredWaterpressureMinPressure
+  - bai.PredWaterpressureSwitchingPoint
+  - bai.PumpHours
+  - bai.PumpHwcFlowNumber
+  - bai.PumpHwcFlowSum
+  - bai.ReduceModulationBlocktime
+  - bai.ReduceModulationBlocktime
+  - bai.RemainingBoilerblocktime
+  - bai.ReturnRegulation
+  - bai.ReturnRegulation
+  - bai.ReturnTemp
+  - bai.ReturnTempMax
+  - bai.SHEMaxDeltaHwcFlow
+  - bai.SHEMaxFlowTemp
+  - bai.SecondPumpMode
+  - bai.SecondPumpMode
+  - bai.SerialNumber
+  - bai.SetFactoryValues
+  - bai.SetFactoryValues
+  - bai.SetMode
+  - bai.SetModeOverride
+  - bai.SolPostHeat
+  - bai.SpecialAdj
+  - bai.SpecialAdj
+  - bai.Statenumber
+  - bai.Status
+  - bai.Status01
+  - bai.Status02
+  - bai.Status16
+  - bai.StatusCirPump
+  - bai.StorageLoadPumpHours
+  - bai.StorageLoadTimeMax
+  - bai.StorageLoadTimeMax
+  - bai.StorageTemp
+  - bai.StorageTempDesired
+  - bai.StorageTempMax
+  - bai.StorageloadPumpStarts
+  - bai.Storageloadpump
+  - bai.StoragereleaseClock
+  - bai.TargetFanSpeed
+  - bai.TargetFanSpeedOutput
+  - bai.TempDiffBlock
+  - bai.TempDiffFailure
+  - bai.TempGradientFailure
+  - bai.TempMaxDiffExtTFT
+  - bai.Templimiter
+  - bai.TemplimiterWithNTC
+  - bai.TimerInputHc
+  - bai.ValveMode
+  - bai.ValveMode
+  - bai.ValveStarts
+  - bai.VolatileLockout
+  - bai.WP
+  - bai.WPPWMPower
+  - bai.WPPWMPowerDia
+  - bai.WPPWMPowerDia
+  - bai.WPPostrunTime
+  - bai.WPPostrunTime
+  - bai.WPSecondStage
+  - bai.WarmstartDemand
+  - bai.WarmstartOffset
+  - bai.WaterHcFlowMax
+  - bai.WaterPressure
+  - bai.WaterpressureBranchControlOff
+  - bai.WaterpressureMeasureCounter
+  - bai.WaterpressureVariantSum
+  mapped:
+  - Broadcast.FlowTemp
+  - Broadcast.WaterPressure
+  - b7v.PrFuelSum
+  - b7v.PrFuelSumHc
+  - b7v.PrFuelSumHcLastMonth
+  - b7v.PrFuelSumHcThisMonth
+  - b7v.PrFuelSumHwc
+  - b7v.PrFuelSumHwcLastMonth
+  - b7v.PrFuelSumHwcThisMonth
+  - bai.ActiveStages
+  - bai.AdaptHeatCurve
+  - bai.CcTimer_Config
+  - bai.CcTimer_Timeframes
+  - bai.ContinuousHeating
+  - bai.CylinderChargeHyst
+  - bai.CylinderChargeOffset
+  - bai.Date
+  - bai.DisplayedOutsideTemp
+  - bai.FrostOverRideTime
+  - bai.Hc1ActualFlowTempDesired
+  - bai.Hc1AutoOffMode
+  - bai.Hc1CircuitType
+  - bai.Hc1CoolingEnabled
+  - bai.Hc1CoolingFlowTempMin
+  - bai.Hc1DewPointMonitoring
+  - bai.Hc1DewPointOffset
+  - bai.Hc1DewPointTemp
+  - bai.Hc1ExcessTemp
+  - bai.Hc1FlowTemp
+  - bai.Hc1FlowTempCalc
+  - bai.Hc1FlowTempDesired
+  - bai.Hc1HeatCurve
+  - bai.Hc1HeatCurveAdaption
+  - bai.Hc1HeatingFlowTempMax
+  - bai.Hc1HeatingFlowTempMin
+  - bai.Hc1Humidity
+  - bai.Hc1MaxFlowTempDesired
+  - bai.Hc1MinCoolingTempDesired
+  - bai.Hc1MinFlowTempDesired
+  - bai.Hc1MixerMovement
+  - bai.Hc1MixerPosition
+  - bai.Hc1PumpHours
+  - bai.Hc1PumpStarts
+  - bai.Hc1PumpStatus
+  - bai.Hc1RoomTempModulation
+  - bai.Hc1RoomTempSwitchOn
+  - bai.Hc1SetbackMode
+  - bai.Hc1Status
+  - bai.Hc1SummerTempLimit
+  - bai.Hc2ActualFlowTempDesired
+  - bai.Hc2AutoOffMode
+  - bai.Hc2CircuitType
+  - bai.Hc2DewPointTemp
+  - bai.Hc2ExcessTemp
+  - bai.Hc2FlowTemp
+  - bai.Hc2FlowTempCalc
+  - bai.Hc2FlowTempDesired
+  - bai.Hc2HeatCurve
+  - bai.Hc2HeatCurveAdaption
+  - bai.Hc2HeatingFlowTempMax
+  - bai.Hc2HeatingFlowTempMin
+  - bai.Hc2Humidity
+  - bai.Hc2MaxFlowTempDesired
+  - bai.Hc2MinCoolingTempDesired
+  - bai.Hc2MinFlowTempDesired
+  - bai.Hc2MixerMovement
+  - bai.Hc2MixerPosition
+  - bai.Hc2PumpHours
+  - bai.Hc2PumpStarts
+  - bai.Hc2PumpStatus
+  - bai.Hc2RoomTempSwitchOn
+  - bai.Hc2Status
+  - bai.Hc2SummerTempLimit
+  - bai.Hc3ActualFlowTempDesired
+  - bai.Hc3AutoOffMode
+  - bai.Hc3CircuitType
+  - bai.Hc3ExcessTemp
+  - bai.Hc3FlowTemp
+  - bai.Hc3FlowTempDesired
+  - bai.Hc3HeatCurve
+  - bai.Hc3HeatCurveAdaption
+  - bai.Hc3HeatingFlowTempMax
+  - bai.Hc3HeatingFlowTempMin
+  - bai.Hc3MaxFlowTempDesired
+  - bai.Hc3MinCoolingTempDesired
+  - bai.Hc3MinFlowTempDesired
+  - bai.Hc3MixerMovement
+  - bai.Hc3PumpStatus
+  - bai.Hc3RoomTempSwitchOn
+  - bai.Hc3Status
+  - bai.Hc3SummerTempLimit
+  - bai.HcBivalencePoint
+  - bai.HcEmergencyTemp
+  - bai.HcStorageTempBottom
+  - bai.HcStorageTempTop
+  - bai.HeatingStage1
+  - bai.HeatingStage3
+  - bai.HwcBankHolidayEndPeriod
+  - bai.HwcBankHolidayStartPeriod
+  - bai.HwcFlowTemp
+  - bai.HwcHolidayEndPeriod
+  - bai.HwcHolidayStartPeriod
+  - bai.HwcLockTime
+  - bai.HwcMaxFlowTempDesired
+  - bai.HwcOpMode
+  - bai.HwcParallelLoading
+  - bai.HwcSFMode
+  - bai.HwcSfMode
+  - bai.HwcStorageTemp
+  - bai.HwcStorageTempBottom
+  - bai.HwcStorageTempTop
+  - bai.HydraulicScheme
+  - bai.ManualCoolingEndDate
+  - bai.ManualCoolingStartDate
+  - bai.MaxCylinderChargeTime
+  - bai.MaxRoomHumidity
+  - bai.MultiRelaySetting
+  - bai.OffsetOutsideTemp
+  - bai.OutsideTemp
+  - bai.OutsideTempAvg
+  - bai.PrEnergySum
+  - bai.PrEnergySumHc
+  - bai.PrEnergySumHcLastMonth
+  - bai.PrEnergySumHcThisMonth
+  - bai.PrEnergySumHwc
+  - bai.PrEnergySumHwcLastMonth
+  - bai.PrEnergySumHwcThisMonth
+  - bai.PrFuelSum
+  - bai.PrFuelSumHc
+  - bai.PrFuelSumHcLastMonth
+  - bai.PrFuelSumHcThisMonth
+  - bai.PrFuelSumHwc
+  - bai.PrFuelSumHwcLastMonth
+  - bai.PrFuelSumHwcThisMonth
+  - bai.PrimaryCircuitFlowrate
+  - bai.PumpAdditionalTime
+  - bai.SolarYieldTotal
+  - bai.StatFuelSum
+  - bai.StatFuelSumHc
+  - bai.StatFuelSumHwc
+  - bai.SystemFlowTemp
+  - bai.Time
+  - bai.YieldTotal
+  - bai.Z1ActualRoomTempDesired
+  - bai.Z1BankHolidayEndPeriod
+  - bai.Z1BankHolidayStartPeriod
+  - bai.Z1CoolingManualTemp
+  - bai.Z1CoolingOpMode
+  - bai.Z1CoolingSetbackTemp
+  - bai.Z1CoolingTemp
+  - bai.Z1CoolingTempDesired
+  - bai.Z1DayTemp
+  - bai.Z1HolidayEndPeriod
+  - bai.Z1HolidayStartPeriod
+  - bai.Z1HolidayTemp
+  - bai.Z1Name1
+  - bai.Z1Name2
+  - bai.Z1NightTemp
+  - bai.Z1OpMode
+  - bai.Z1OpModeCooling
+  - bai.Z1QuickVetoDuration
+  - bai.Z1QuickVetoEndDate
+  - bai.Z1QuickVetoEndTime
+  - bai.Z1QuickVetoTemp
+  - bai.Z1RoomTemp
+  - bai.Z1RoomZoneMapping
+  - bai.Z1SFMode
+  - bai.Z1Shortname
+  - bai.Z1ValveStatus
+  - bai.Z2BankHolidayEndPeriod
+  - bai.Z2BankHolidayStartPeriod
+  - bai.Z2DayTemp
+  - bai.Z2HolidayEndPeriod
+  - bai.Z2HolidayStartPeriod
+  - bai.Z2HolidayTemp
+  - bai.Z2Name1
+  - bai.Z2Name2
+  - bai.Z2NightTemp
+  - bai.Z2OpMode
+  - bai.Z2OpModeCooling
+  - bai.Z2QuickVetoDuration
+  - bai.Z2QuickVetoEndDate
+  - bai.Z2QuickVetoEndTime
+  - bai.Z2QuickVetoTemp
+  - bai.Z2RoomTemp
+  - bai.Z2RoomZoneMapping
+  - bai.Z2SFMode
+  - bai.Z2Shortname
+  - bai.Z2ValveStatus
+  - bai.Z3BankHolidayEndPeriod
+  - bai.Z3BankHolidayStartPeriod
+  - bai.Z3HolidayEndPeriod
+  - bai.Z3HolidayStartPeriod
+  - bai.Z3HolidayTemp
+  - bai.Z3Name1
+  - bai.Z3Name2
+  - bai.Z3NightTemp
+  - bai.Z3OpMode
+  - bai.Z3OpModeCooling
+  - bai.Z3QuickVetoDuration
+  - bai.Z3QuickVetoEndDate
+  - bai.Z3QuickVetoEndTime
+  - bai.Z3QuickVetoTemp
+  - bai.Z3RoomZoneMapping
+  - bai.Z3SFMode
+  - bai.Z3Shortname
+  - bai.Z3ValveStatus
+  - bai.z1RoomHumidity
+  - ctlv3.YieldTotal
+  - hmux0.EEVAuslassTemp
+  - hmux0.KmKreisHochdruck
+  - hmux0.KmKreisKompAuslTemp
+  - hmux0.KmKreisKompEinlTemp
+  - hmux0.KmKreisVerflTemp
+  - hmux0.RunDataFlowTemp
+  - hmux0.Status01
+  - hmux0.UnterkuehlungIst
+  - hmux0.UnterkuehlungSoll
+  - v32.BypassPosition
+  - v32.ExhaustAirHumidity
+  - v32.ExhaustAirTemp
+  - v32.ExitAirTemp
+  - v32.FanHours
+  - v32.FlowTempDesired
+  - v32.FlowTempMax
+  - v32.HcHours
+  - v32.HoursTillService
+  - v32.HwcHours
+  - v32.HwcTemp
+  - v32.Maintenancedata_HwcTempMax
+  - v32.MaxAirHumidity
+  - v32.MinAirHumidity
+  - v32.OutdoorstempSensor
+  - v32.OutsideAirTemp
+  - v32.PumpHours
+  - v32.PumpPower
+  - v32.ReturnTemp
+  - v32.ReturnTempMax
+  - v32.StorageLoadPumpHours
+  - v32.StorageTemp
+  - v32.StorageTempDesired
+  - v32.SupplyAirTemp
+  - v32.VentilationLevelDay
+  - v32.VentilationLevelNight
+  - v32.YieldMonth
+  - v32.YieldToday
+  - v32.YieldTotal
+  - v32.YieldYear
+  - vr_71.Currenterror
+  - vr_71.Errorhistory
+  - vr_71.Mc1Operation
+  - vr_71.Mc2Operation
+  - vr_71.Mc3Operation
+  - vr_71.SensorData1
+  - vr_71.SensorData2
+  - vr_71.SetActorState
+  unavailable:
+  - 470.ACTOstorDetected
+  - 470.ADCValueTempbelow
+  - 470.ASCDetected
+  - 470.ActoSTOROPMode
+  - 470.ActualWeekday
+  - 470.B51000M10HwcFlowSetMon
+  - 470.B51000M12DisableBitsMon
+  - 470.B51000M14Monitor
+  - 470.B51000M7OpModeMonitor
+  - 470.B51000M8HeatFlowSetMonitor
+  - 470.B51000M9TappingSetMon
+  - 470.B51000TempDesiredLoadingPump
+  - 470.BMUB51101BoilerFlowTemp
+  - 470.BMUB51101ErrorStatus
+  - 470.BMUB51101HwcState
+  - 470.BMUB51101StorageTemp
+  - 470.BMUFlowTempOrVF1
+  - 470.CPLPLast24started
+  - 470.CalculatedKickStopTime
+  - 470.CcTimer_Friday
+  - 470.CcTimer_Friday
+  - 470.CcTimer_Monday
+  - 470.CcTimer_Monday
+  - 470.CcTimer_Saturday
+  - 470.CcTimer_Saturday
+  - 470.CcTimer_Sunday
+  - 470.CcTimer_Sunday
+  - 470.CcTimer_Thursday
+  - 470.CcTimer_Thursday
+  - 470.CcTimer_Tuesday
+  - 470.CcTimer_Tuesday
+  - 470.CcTimer_Wednesday
+  - 470.CcTimer_Wednesday
+  - 470.ChimneySweepModeActive
+  - 470.CirPump
+  - 470.Clearerrorhistory
+  - 470.ClockSwitchSummerWinterDone
+  - 470.ContactName
+  - 470.ContactName
+  - 470.ContinuosHeating
+  - 470.ContinuosHeating
+  - 470.CoolingTimer_Friday
+  - 470.CoolingTimer_Friday
+  - 470.CoolingTimer_Monday
+  - 470.CoolingTimer_Monday
+  - 470.CoolingTimer_Saturday
+  - 470.CoolingTimer_Saturday
+  - 470.CoolingTimer_Sunday
+  - 470.CoolingTimer_Sunday
+  - 470.CoolingTimer_Thursday
+  - 470.CoolingTimer_Thursday
+  - 470.CoolingTimer_Tuesday
+  - 470.CoolingTimer_Tuesday
+  - 470.CoolingTimer_Wednesday
+  - 470.CoolingTimer_Wednesday
+  - 470.CountryVariant
+  - 470.Currenterror
+  - 470.Date
+  - 470.DisplayedHwcStorageTemp
+  - 470.EepromUpdateActive
+  - 470.EnermanState
+  - 470.ExcessTemp
+  - 470.ExcessTemp
+  - 470.FactoryTestActive
+  - 470.FrostOverRideTime
+  - 470.FrostProtectDelayMonitor
+  - 470.FrostProtectStateMonitor
+  - 470.FrostProtectionRequiredMonitor
+  - 470.Hc1AutoOffMode
+  - 470.Hc1BankHolidayEndPeriod
+  - 470.Hc1BankHolidayEndPeriod
+  - 470.Hc1BankHolidayStartPeriod
+  - 470.Hc1BankHolidayStartPeriod
+  - 470.Hc1DayTemp
+  - 470.Hc1FloorPavementDryingDay
+  - 470.Hc1FloorPavementDryingDay
+  - 470.Hc1FloorPavementDryingTemp
+  - 470.Hc1HcType
+  - 470.Hc1HcType
+  - 470.Hc1HeatCurve
+  - 470.Hc1HolidayEndPeriod
+  - 470.Hc1HolidayEndPeriod
+  - 470.Hc1HolidayRoomTemp
+  - 470.Hc1HolidayRoomTemp
+  - 470.Hc1HolidayStartPeriod
+  - 470.Hc1HolidayStartPeriod
+  - 470.Hc1MinimalFlowTempDesired
+  - 470.Hc1MinimalFlowTempDesired
+  - 470.Hc1NightTemp
+  - 470.Hc1OPMode
+  - 470.Hc1PreCutOffActive
+  - 470.Hc1QuickVetoTemp
+  - 470.Hc1RoomTempSwitchOn
+  - 470.Hc1SummerOffset
+  - 470.Hc1SummerOffset
+  - 470.Hc2BankHolidayEndPeriod
+  - 470.Hc2BankHolidayEndPeriod
+  - 470.Hc2BankHolidayPeriodIsActive
+  - 470.Hc2BankHolidayStartPeriod
+  - 470.Hc2BankHolidayStartPeriod
+  - 470.Hc2HcType
+  - 470.Hc2HcType
+  - 470.Hc2HolidayEndPeriod
+  - 470.Hc2HolidayEndPeriod
+  - 470.Hc2HolidayPeriodIsActive
+  - 470.Hc2HolidayStartPeriod
+  - 470.Hc2HolidayStartPeriod
+  - 470.Hc2OPMode
+  - 470.Hc2SFMode
+  - 470.Hc2TempDesiredB50418
+  - 470.HcMc1CPLPState
+  - 470.HcMc1ConfigCPLP
+  - 470.HcMc1ConfigCPLP
+  - 470.HcMc1Detected
+  - 470.HcName1
+  - 470.HcName1
+  - 470.HcName2
+  - 470.HcName2
+  - 470.HcTimer_Friday
+  - 470.HcTimer_Friday
+  - 470.HcTimer_Monday
+  - 470.HcTimer_Monday
+  - 470.HcTimer_Saturday
+  - 470.HcTimer_Saturday
+  - 470.HcTimer_Sunday
+  - 470.HcTimer_Sunday
+  - 470.HcTimer_Thursday
+  - 470.HcTimer_Tuesday
+  - 470.HcTimer_Tuesday
+  - 470.HcTimer_Wednesday
+  - 470.HcTimer_Wednesday
+  - 470.HwcActualTempDesired
+  - 470.HwcCircuitActive
+  - 470.HwcCircuitActive
+  - 470.HwcLegioStartDay
+  - 470.HwcLegioStartDay
+  - 470.HwcLegioStartTime
+  - 470.HwcLegioStartTime
+  - 470.HwcLoadingIn430Active
+  - 470.HwcLoadingOffset
+  - 470.HwcLoadingOffset
+  - 470.HwcPressLowpostrunningtime
+  - 470.HwcPressLowpostrunningtime
+  - 470.HwcTempDesired
+  - 470.HwcTimer_Friday
+  - 470.HwcTimer_Friday
+  - 470.HwcTimer_Monday
+  - 470.HwcTimer_Monday
+  - 470.HwcTimer_Saturday
+  - 470.HwcTimer_Saturday
+  - 470.HwcTimer_Sunday
+  - 470.HwcTimer_Sunday
+  - 470.HwcTimer_Thursday
+  - 470.HwcTimer_Thursday
+  - 470.HwcTimer_Tuesday
+  - 470.HwcTimer_Tuesday
+  - 470.HwcTimer_Wednesday
+  - 470.HwcTimer_Wednesday
+  - 470.HydraulicMap
+  - 470.HydraulicSwitch
+  - 470.HydraulicSwitch
+  - 470.InstallAssistant
+  - 470.KeyCodeforConfigMenu
+  - 470.KeyCodeforConfigMenu
+  - 470.LanguageVariant
+  - 470.LanguageVariant
+  - 470.LcdContrastValue
+  - 470.LcdContrastValue
+  - 470.LegioProtectActive
+  - 470.MaintenanceDate
+  - 470.MaintenanceDate
+  - 470.MenuTestingCurrParameterTextId
+  - 470.MenuTestingCurrPid
+  - 470.MenuTestingCurrScreenCount
+  - 470.MenuTestingCurrValue
+  - 470.MenuTestingSymAddrFromCurrValue
+  - 470.MonitorCurrentIPart
+  - 470.MonitorEEpromInconsCnt
+  - 470.OpModeEffect
+  - 470.OpModeEffect
+  - 470.OutsideTempOffset
+  - 470.OutsideTempOffset
+  - 470.PhoneNumber
+  - 470.PhoneNumber
+  - 470.PreStopTime
+  - 470.PreStopTime
+  - 470.PreheatingTime
+  - 470.PreheatingTime
+  - 470.PumpBlockingTimeMax
+  - 470.PumpBlockingTimeMax
+  - 470.PumpEnergySaveCalculatedTimeMonitor
+  - 470.PumpEnergySaveStateMonitor
+  - 470.RoomTempCorrection
+  - 470.RoomTempCorrection
+  - 470.RoomTempLower
+  - 470.RoomTempOffsetSelfWarming
+  - 470.SolModuleDetected
+  - 470.StartEepromUpdate
+  - 470.SummerWinterTimeAdjust
+  - 470.SummerWinterTimeAdjust
+  - 470.TariffTimer_Friday
+  - 470.TariffTimer_Friday
+  - 470.TariffTimer_Monday
+  - 470.TariffTimer_Monday
+  - 470.TariffTimer_Saturday
+  - 470.TariffTimer_Saturday
+  - 470.TariffTimer_Sunday
+  - 470.TariffTimer_Sunday
+  - 470.TariffTimer_Thursday
+  - 470.TariffTimer_Thursday
+  - 470.TariffTimer_Tuesday
+  - 470.TariffTimer_Tuesday
+  - 470.TariffTimer_Wednesday
+  - 470.TariffTimer_Wednesday
+  - 470.TestVarActivateFunction
+  - 470.Time
+  - 470.V430PluggedIn
+  - 470.VF1
+  - 470.VR81ActiveForHc1
+  - 470.VR81ActiveForHc2
+  - 470.VR81Detected
+  - 470.YieldLastYear
+  - Broadcast.Datetime
+  - Broadcast.Error
+  - Broadcast.FlowTemp
+  - Broadcast.HwcStatus
+  - Broadcast.Id
+  - Broadcast.IdAnswer
+  - Broadcast.IdQuery
+  - Broadcast.Load
+  - Broadcast.Queryexistence
+  - Broadcast.Signoflife
+  - Broadcast.Vdatetime
+  - Broadcast.WaterPressure
+  - General.Valuerange
+  - Memory.Eeprom
+  - Memory.Eeprom
+  - Memory.Ram
+  - Memory.Ram
+  - Scan.08.Id
+  - Scan.Id
+  - b7v.PrFuelSum
+  - b7v.PrFuelSumHc
+  - b7v.PrFuelSumHcLastMonth
+  - b7v.PrFuelSumHcThisMonth
+  - b7v.PrFuelSumHwc
+  - b7v.PrFuelSumHwcLastMonth
+  - b7v.PrFuelSumHwcThisMonth
+  - bai.AATemp
+  - bai.ACRoomthermostat
+  - bai.AITemp
+  - bai.AccessoriesOne
+  - bai.AccessoriesOne
+  - bai.AccessoriesTwo
+  - bai.AccessoriesTwo
+  - bai.ActiveStages
+  - bai.AdaptHeatCurve
+  - bai.AircontrolOk
+  - bai.AntiCondensValue
+  - bai.AntiCondensValue
+  - bai.AverageIgnitiontime
+  - bai.BlockTimeHcMax
+  - bai.BlockTimeHcMax
+  - bai.BoilerType
+  - bai.BoilerType2
+  - bai.CcTimer_Config
+  - bai.CcTimer_Timeframes
+  - bai.ChangesDSN
+  - bai.CirPump
+  - bai.Clearerrorhistory
+  - bai.ContinuousHeating
+  - bai.CounterStartAttempts3
+  - bai.CounterStartattempts1
+  - bai.CounterStartattempts2
+  - bai.Currenterror
+  - bai.CylinderChargeHyst
+  - bai.CylinderChargeOffset
+  - bai.DCFTimeDate
+  - bai.DCRoomthermostat
+  - bai.DSN
+  - bai.DSNOffset
+  - bai.DSNOffset
+  - bai.DSNStart
+  - bai.Date
+  - bai.DcfState
+  - bai.DeltaFlowReturnMax
+  - bai.DisplayMode
+  - bai.DisplayedOutsideTemp
+  - bai.EBusHeatcontrol
+  - bai.EbusSourceOn
+  - bai.ExhaustCurve
+  - bai.ExhaustCurve
+  - bai.ExhaustWayBlockCounter
+  - bai.Expertlevel_ReturnTemp
+  - bai.ExtFlowTempDesiredMin
+  - bai.ExtWP
+  - bai.ExternGasvalve
+  - bai.ExternalFaultmessage
+  - bai.ExternalFlowTempDesired
+  - bai.ExternalHwcSwitch
+  - bai.FanMaxSpeedOperation
+  - bai.FanMinSpeedOperation
+  - bai.FanPWMSum
+  - bai.FanPWMTest
+  - bai.FanStarts
+  - bai.FloorHeatingContact
+  - bai.FlowSetPotmeter
+  - bai.FlowsetHcMax
+  - bai.FlowsetHcMax
+  - bai.FlowsetHwcMax
+  - bai.FlowsetHwcMax
+  - bai.Fluegasvalve
+  - bai.FrostOverRideTime
+  - bai.GVStepOffsetMax
+  - bai.GVStepOffsetMax
+  - bai.GVStepOffsetMin
+  - bai.GVStepOffsetMin
+  - bai.Gasvalve
+  - bai.Gasvalve3UC
+  - bai.GasvalveASICFeedback
+  - bai.GasvalveUC
+  - bai.GasvalveUCFeedback
+  - bai.Hc1ActualFlowTempDesired
+  - bai.Hc1AutoOffMode
+  - bai.Hc1CircuitType
+  - bai.Hc1CoolingEnabled
+  - bai.Hc1CoolingFlowTempMin
+  - bai.Hc1DewPointMonitoring
+  - bai.Hc1DewPointOffset
+  - bai.Hc1DewPointTemp
+  - bai.Hc1ExcessTemp
+  - bai.Hc1FlowTemp
+  - bai.Hc1FlowTempCalc
+  - bai.Hc1FlowTempDesired
+  - bai.Hc1HeatCurve
+  - bai.Hc1HeatCurveAdaption
+  - bai.Hc1HeatingFlowTempMax
+  - bai.Hc1HeatingFlowTempMin
+  - bai.Hc1Humidity
+  - bai.Hc1MaxFlowTempDesired
+  - bai.Hc1MinCoolingTempDesired
+  - bai.Hc1MinFlowTempDesired
+  - bai.Hc1MixerMovement
+  - bai.Hc1MixerPosition
+  - bai.Hc1PumpHours
+  - bai.Hc1PumpStarts
+  - bai.Hc1PumpStatus
+  - bai.Hc1RoomTempModulation
+  - bai.Hc1RoomTempSwitchOn
+  - bai.Hc1SetbackMode
+  - bai.Hc1Status
+  - bai.Hc1SummerTempLimit
+  - bai.Hc2ActualFlowTempDesired
+  - bai.Hc2AutoOffMode
+  - bai.Hc2CircuitType
+  - bai.Hc2DewPointTemp
+  - bai.Hc2ExcessTemp
+  - bai.Hc2FlowTemp
+  - bai.Hc2FlowTempCalc
+  - bai.Hc2FlowTempDesired
+  - bai.Hc2HeatCurve
+  - bai.Hc2HeatCurveAdaption
+  - bai.Hc2HeatingFlowTempMax
+  - bai.Hc2HeatingFlowTempMin
+  - bai.Hc2Humidity
+  - bai.Hc2MaxFlowTempDesired
+  - bai.Hc2MinCoolingTempDesired
+  - bai.Hc2MinFlowTempDesired
+  - bai.Hc2MixerMovement
+  - bai.Hc2MixerPosition
+  - bai.Hc2PumpHours
+  - bai.Hc2PumpStarts
+  - bai.Hc2PumpStatus
+  - bai.Hc2RoomTempSwitchOn
+  - bai.Hc2Status
+  - bai.Hc2SummerTempLimit
+  - bai.Hc3ActualFlowTempDesired
+  - bai.Hc3AutoOffMode
+  - bai.Hc3CircuitType
+  - bai.Hc3ExcessTemp
+  - bai.Hc3FlowTemp
+  - bai.Hc3FlowTempDesired
+  - bai.Hc3HeatCurve
+  - bai.Hc3HeatCurveAdaption
+  - bai.Hc3HeatingFlowTempMax
+  - bai.Hc3HeatingFlowTempMin
+  - bai.Hc3MaxFlowTempDesired
+  - bai.Hc3MinCoolingTempDesired
+  - bai.Hc3MinFlowTempDesired
+  - bai.Hc3MixerMovement
+  - bai.Hc3PumpStatus
+  - bai.Hc3RoomTempSwitchOn
+  - bai.Hc3Status
+  - bai.Hc3SummerTempLimit
+  - bai.HcBivalencePoint
+  - bai.HcEmergencyTemp
+  - bai.HcPumpMode
+  - bai.HcPumpMode
+  - bai.HcPumpStarts
+  - bai.HcStorageTempBottom
+  - bai.HcStorageTempTop
+  - bai.HeatingStage1
+  - bai.HeatingStage3
+  - bai.HeatingSwitch
+  - bai.HoursTillService
+  - bai.HwcBankHolidayEndPeriod
+  - bai.HwcBankHolidayStartPeriod
+  - bai.HwcFlowTemp
+  - bai.HwcHolidayEndPeriod
+  - bai.HwcHolidayStartPeriod
+  - bai.HwcImpellorSwitch
+  - bai.HwcLockTime
+  - bai.HwcMaxFlowTempDesired
+  - bai.HwcOpMode
+  - bai.HwcParallelLoading
+  - bai.HwcPostrunTime
+  - bai.HwcPostrunTime
+  - bai.HwcSFMode
+  - bai.HwcSetPotmeter
+  - bai.HwcSfMode
+  - bai.HwcStorageTemp
+  - bai.HwcStorageTempBottom
+  - bai.HwcStorageTempTop
+  - bai.HwcSwitch
+  - bai.HwcTemp
+  - bai.HwcTempMax
+  - bai.HwcTempMax
+  - bai.HwcTypes
+  - bai.HwcWaterflowMax
+  - bai.HydraulicScheme
+  - bai.Ignitor
+  - bai.Maintenancedata_HwcTempMax
+  - bai.ManualCoolingEndDate
+  - bai.ManualCoolingStartDate
+  - bai.MaxCylinderChargeTime
+  - bai.MaxIgnitiontime
+  - bai.MaxRoomHumidity
+  - bai.MinIgnitiontime
+  - bai.MultiRelaySetting
+  - bai.OffsetOutsideTemp
+  - bai.OutsideTemp
+  - bai.OutsideTempAvg
+  - bai.OverflowCounter
+  - bai.ParamToken
+  - bai.PartloadHcKW
+  - bai.PartloadHwcKW
+  - bai.PartloadHwcKW
+  - bai.PartnumberBox
+  - bai.PositionValveSet
+  - bai.PrAPSCounter
+  - bai.PrAPSSum
+  - bai.PrEnergyCountHc1
+  - bai.PrEnergyCountHc2
+  - bai.PrEnergyCountHc2
+  - bai.PrEnergyCountHc3
+  - bai.PrEnergyCountHc3
+  - bai.PrEnergyCountHwc1
+  - bai.PrEnergyCountHwc1
+  - bai.PrEnergyCountHwc2
+  - bai.PrEnergyCountHwc2
+  - bai.PrEnergyCountHwc3
+  - bai.PrEnergyCountHwc3
+  - bai.PrEnergySum
+  - bai.PrEnergySumHc
+  - bai.PrEnergySumHc1
+  - bai.PrEnergySumHc2
+  - bai.PrEnergySumHc2
+  - bai.PrEnergySumHc3
+  - bai.PrEnergySumHc3
+  - bai.PrEnergySumHcLastMonth
+  - bai.PrEnergySumHcThisMonth
+  - bai.PrEnergySumHwc
+  - bai.PrEnergySumHwc1
+  - bai.PrEnergySumHwc2
+  - bai.PrEnergySumHwc2
+  - bai.PrEnergySumHwc3
+  - bai.PrEnergySumHwc3
+  - bai.PrEnergySumHwcLastMonth
+  - bai.PrEnergySumHwcThisMonth
+  - bai.PrFuelSum
+  - bai.PrFuelSumHc
+  - bai.PrFuelSumHcLastMonth
+  - bai.PrFuelSumHcThisMonth
+  - bai.PrFuelSumHwc
+  - bai.PrFuelSumHwcLastMonth
+  - bai.PrFuelSumHwcThisMonth
+  - bai.PredCombustionDecrementTime
+  - bai.PredCombustionPredCounter
+  - bai.PredCombustionSwitchingPoint
+  - bai.PredFanPWMDevThreshold
+  - bai.PredFanPWMPredCounter
+  - bai.PredFanPWMRefPWMcounter
+  - bai.PredFanPWMRefPWMsum
+  - bai.PredFanPWMSwitchingPoint
+  - bai.PredIgnitionPredCounter
+  - bai.PredIgnitionSwitchingPoint
+  - bai.PredSourcePressureDevThreshold
+  - bai.PredSourcePressurePredCounter
+  - bai.PredSourcePressureSwitchingPoint
+  - bai.PredWaterflowDevThreshold
+  - bai.PredWaterflowSwitchingPoint
+  - bai.PredWaterpressureMaxPressure
+  - bai.PredWaterpressureMinPressure
+  - bai.PredWaterpressureSwitchingPoint
+  - bai.PrimaryCircuitFlowrate
+  - bai.PumpAdditionalTime
+  - bai.PumpHwcFlowNumber
+  - bai.PumpHwcFlowSum
+  - bai.ReduceModulationBlocktime
+  - bai.ReduceModulationBlocktime
+  - bai.RemainingBoilerblocktime
+  - bai.ReturnRegulation
+  - bai.ReturnRegulation
+  - bai.SHEMaxDeltaHwcFlow
+  - bai.SHEMaxFlowTemp
+  - bai.SecondPumpMode
+  - bai.SecondPumpMode
+  - bai.SerialNumber
+  - bai.SetFactoryValues
+  - bai.SetFactoryValues
+  - bai.SetModeOverride
+  - bai.SolPostHeat
+  - bai.SolarYieldTotal
+  - bai.SpecialAdj
+  - bai.SpecialAdj
+  - bai.StatFuelSum
+  - bai.StatFuelSumHc
+  - bai.StatFuelSumHwc
+  - bai.Status
+  - bai.Status16
+  - bai.StorageLoadTimeMax
+  - bai.StorageLoadTimeMax
+  - bai.StorageTempMax
+  - bai.StorageloadPumpStarts
+  - bai.StoragereleaseClock
+  - bai.SystemFlowTemp
+  - bai.TargetFanSpeed
+  - bai.TargetFanSpeedOutput
+  - bai.TempDiffBlock
+  - bai.TempDiffFailure
+  - bai.TempGradientFailure
+  - bai.TempMaxDiffExtTFT
+  - bai.Templimiter
+  - bai.TemplimiterWithNTC
+  - bai.Time
+  - bai.TimerInputHc
+  - bai.ValveMode
+  - bai.ValveMode
+  - bai.ValveStarts
+  - bai.VolatileLockout
+  - bai.WP
+  - bai.WPPWMPower
+  - bai.WPPWMPowerDia
+  - bai.WPPWMPowerDia
+  - bai.WPPostrunTime
+  - bai.WPPostrunTime
+  - bai.WPSecondStage
+  - bai.WarmstartDemand
+  - bai.WarmstartOffset
+  - bai.WaterHcFlowMax
+  - bai.WaterpressureBranchControlOff
+  - bai.WaterpressureMeasureCounter
+  - bai.WaterpressureVariantSum
+  - bai.YieldTotal
+  - bai.Z1ActualRoomTempDesired
+  - bai.Z1BankHolidayEndPeriod
+  - bai.Z1BankHolidayStartPeriod
+  - bai.Z1CoolingManualTemp
+  - bai.Z1CoolingOpMode
+  - bai.Z1CoolingSetbackTemp
+  - bai.Z1CoolingTemp
+  - bai.Z1CoolingTempDesired
+  - bai.Z1DayTemp
+  - bai.Z1HolidayEndPeriod
+  - bai.Z1HolidayStartPeriod
+  - bai.Z1HolidayTemp
+  - bai.Z1Name1
+  - bai.Z1Name2
+  - bai.Z1NightTemp
+  - bai.Z1OpMode
+  - bai.Z1OpModeCooling
+  - bai.Z1QuickVetoDuration
+  - bai.Z1QuickVetoEndDate
+  - bai.Z1QuickVetoEndTime
+  - bai.Z1QuickVetoTemp
+  - bai.Z1RoomTemp
+  - bai.Z1RoomZoneMapping
+  - bai.Z1SFMode
+  - bai.Z1Shortname
+  - bai.Z1ValveStatus
+  - bai.Z2BankHolidayEndPeriod
+  - bai.Z2BankHolidayStartPeriod
+  - bai.Z2DayTemp
+  - bai.Z2HolidayEndPeriod
+  - bai.Z2HolidayStartPeriod
+  - bai.Z2HolidayTemp
+  - bai.Z2Name1
+  - bai.Z2Name2
+  - bai.Z2NightTemp
+  - bai.Z2OpMode
+  - bai.Z2OpModeCooling
+  - bai.Z2QuickVetoDuration
+  - bai.Z2QuickVetoEndDate
+  - bai.Z2QuickVetoEndTime
+  - bai.Z2QuickVetoTemp
+  - bai.Z2RoomTemp
+  - bai.Z2RoomZoneMapping
+  - bai.Z2SFMode
+  - bai.Z2Shortname
+  - bai.Z2ValveStatus
+  - bai.Z3BankHolidayEndPeriod
+  - bai.Z3BankHolidayStartPeriod
+  - bai.Z3HolidayEndPeriod
+  - bai.Z3HolidayStartPeriod
+  - bai.Z3HolidayTemp
+  - bai.Z3Name1
+  - bai.Z3Name2
+  - bai.Z3NightTemp
+  - bai.Z3OpMode
+  - bai.Z3OpModeCooling
+  - bai.Z3QuickVetoDuration
+  - bai.Z3QuickVetoEndDate
+  - bai.Z3QuickVetoEndTime
+  - bai.Z3QuickVetoTemp
+  - bai.Z3RoomZoneMapping
+  - bai.Z3SFMode
+  - bai.Z3Shortname
+  - bai.Z3ValveStatus
+  - bai.z1RoomHumidity
+  - ctlv3.YieldTotal
+  - hmux0.EEVAuslassTemp
+  - hmux0.KmKreisHochdruck
+  - hmux0.KmKreisKompAuslTemp
+  - hmux0.KmKreisKompEinlTemp
+  - hmux0.KmKreisVerflTemp
+  - hmux0.RunDataFlowTemp
+  - hmux0.Status01
+  - hmux0.UnterkuehlungIst
+  - hmux0.UnterkuehlungSoll
+  - v32.BypassPosition
+  - v32.ExhaustAirHumidity
+  - v32.ExhaustAirTemp
+  - v32.ExitAirTemp
+  - v32.FanHours
+  - v32.FlowTempDesired
+  - v32.FlowTempMax
+  - v32.HcHours
+  - v32.HoursTillService
+  - v32.HwcHours
+  - v32.HwcTemp
+  - v32.Maintenancedata_HwcTempMax
+  - v32.MaxAirHumidity
+  - v32.MinAirHumidity
+  - v32.OutdoorstempSensor
+  - v32.OutsideAirTemp
+  - v32.PumpHours
+  - v32.PumpPower
+  - v32.ReturnTemp
+  - v32.ReturnTempMax
+  - v32.StorageLoadPumpHours
+  - v32.StorageTemp
+  - v32.StorageTempDesired
+  - v32.SupplyAirTemp
+  - v32.VentilationLevelDay
+  - v32.VentilationLevelNight
+  - v32.YieldMonth
+  - v32.YieldToday
+  - v32.YieldTotal
+  - v32.YieldYear
+  - vr_71.Currenterror
+  - vr_71.Errorhistory
+  - vr_71.Mc1Operation
+  - vr_71.Mc2Operation
+  - vr_71.Mc3Operation
+  - vr_71.SensorData1
+  - vr_71.SensorData2
+  - vr_71.SetActorState
+  disabled:
+  - b7v.PrFuelSum
+  - b7v.PrFuelSumHc
+  - b7v.PrFuelSumHcLastMonth
+  - b7v.PrFuelSumHcThisMonth
+  - b7v.PrFuelSumHwc
+  - b7v.PrFuelSumHwcLastMonth
+  - b7v.PrFuelSumHwcThisMonth
+  - bai.HcStorageTempBottom
+  - bai.HcStorageTempTop
+  - bai.PrFuelSum
+  - bai.PrFuelSumHc
+  - bai.PrFuelSumHcLastMonth
+  - bai.PrFuelSumHcThisMonth
+  - bai.PrFuelSumHwc
+  - bai.PrFuelSumHwcLastMonth
+  - bai.PrFuelSumHwcThisMonth
+  - v32.HwcTemp
+  - v32.Maintenancedata_HwcTempMax
+  - v32.OutdoorstempSensor
+  entries:
+  - *id001
+  - *id002
+  - *id003
+  - *id004
+  - *id005
+  - *id006
+  - *id007
+  - *id008
+  - *id009
+  - *id010
+  - *id011
+  - *id012
+  - *id013
+  - *id014
+  - *id015
+  - *id016
+  - *id017
+  - *id018
+  - *id019
+  - *id020
+  - *id021
+  - *id022
+  - *id023
+  - *id024
+  - *id025
+  - *id026
+  - *id027
+  - *id028
+  - *id029
+  - *id030
+  - *id031
+  - *id032
+  - *id033
+  - *id034
+  - *id035
+  - *id036
+  - *id037
+  - *id038
+  - *id039
+  - *id040
+  - *id041
+  - *id042
+  - *id043
+  - *id044
+  - *id045
+  - *id046
+  - *id047
+  - *id048
+  - *id049
+  - *id050
+  - *id051
+  - *id052
+  - *id053
+  - *id054
+  - *id055
+  - *id056
+  - *id057
+  - *id058
+  - *id059
+  - *id060
+  - *id061
+  - *id062
+  - *id063
+  - *id064
+  - *id065
+  - *id066
+  - *id067
+  - *id068
+  - *id069
+  - *id070
+  - *id071
+  - *id072
+  - *id073
+  - *id074
+  - *id075
+  - *id076
+  - *id077
+  - *id078
+  - *id079
+  - *id080
+  - *id081
+  - *id082
+  - *id083
+  - *id084
+  - *id085
+  - *id086
+  - *id087
+  - *id088
+  - *id089
+  - *id090
+  - *id091
+  - *id092
+  - *id093
+  - *id094
+  - *id095
+  - *id096
+  - *id097
+  - *id098
+  - *id099
+  - *id100
+  - *id101
+  - *id102
+  - *id103
+  - *id104
+  - *id105
+  - *id106
+  - *id107
+  - *id108
+  - *id109
+  - *id110
+  - *id111
+  - *id112
+  - *id113
+  - *id114
+  - *id115
+  - *id116
+  - *id117
+  - *id118
+  - *id119
+  - *id120
+  - *id121
+  - *id122
+  - *id123
+  - *id124
+  - *id125
+  - *id126
+  - *id127
+  - *id128
+  - *id129
+  - *id130
+  - *id131
+  - *id132
+  - *id133
+  - *id134
+  - *id135
+  - *id136
+  - *id137
+  - *id138
+  - *id139
+  - *id140
+  - *id141
+  - *id142
+  - *id143
+  - *id144
+  - *id145
+  - *id146
+  - *id147
+  - *id148
+  - *id149
+  - *id150
+  - *id151
+  - *id152
+  - *id153
+  - *id154
+  - *id155
+  - *id156
+  - *id157
+  - *id158
+  - *id159
+  - *id160
+  - *id161
+  - *id162
+  - *id163
+  - *id164
+  - *id165
+  - *id166
+  - *id167
+  - *id168
+  - *id169
+  - *id170
+  - *id171
+  - *id172
+  - *id173
+  - *id174
+  - *id175
+  - *id176
+  - *id177
+  - *id178
+  - *id179
+  - *id180
+  - *id181
+  - *id182
+  - *id183
+  - *id184
+  - *id185
+  - *id186
+  - *id187
+  - *id188
+  - *id189
+  - *id190
+  - *id191
+  - *id192
+  - *id193
+  - *id194
+  - *id195
+  - *id196
+  - *id197
+  - *id198
+  - *id199
+  - *id200
+  - *id201
+  - *id202
+  - *id203
+  - *id204
+  - *id205
+  - *id206
+  - *id207
+  - *id208
+  - *id209
+  - *id210
+  - *id211
+  - *id212
+  - *id213
+  - *id214
+  - *id215
+  - *id216
+  - *id217
+  - *id218
+  - *id219
+  - *id220
+  - *id221
+  - *id222
+  - *id223
+  - *id224
+  - *id225
+  - *id226
+  - *id227
+  - *id228
+  - *id229
+  - *id230
+  - *id231
+  - *id232
+  - *id233
+  - *id234
+  - *id235
+  - *id236
+  - *id237
+  - *id238
+  - *id239
+  - *id240
+  - *id241
+  - *id242
+  - *id243
+  - *id244
+  - *id245
+  - *id246
+  - *id247
+  - *id248
+  - *id249
+  - *id250
+  - *id251
+  - *id252
+  - *id253
+  - *id254
+  - *id255
+  - *id256
+  - *id257
+  - *id258
+  - *id259
+  - *id260
+  - *id261
+  - *id262
+  - *id263
+  - *id264
+  - *id265
+  - *id266
+  - *id267
+  - *id268
+  - *id269
+  - *id270
+  - *id271
+  - *id272
+  - *id273
+  - *id274
+  - *id275
+  - *id276
+  - *id277
+  - *id278
+  - *id279
+  - *id280
+  - *id281
+  - *id282
+  - *id283
+  - *id284
+  - *id285
+  - *id286
+  - *id287
+  - *id288
+  - *id289
+  - *id290
+  - *id291
+  - *id292
+  - *id293
+  - *id294
+  - *id295
+  - *id296
+  - *id297
+  - *id298
+  - *id299
+  - *id300
+  - *id301
+  - *id302
+  - *id303
+  - *id304
+  - *id305
+  - *id306
+  - *id307
+  - *id308
+  - *id309
+  - *id310
+  - *id311
+  - *id312
+  - *id313
+  - *id314
+  - *id315
+  - *id316
+  - *id317
+  - *id318
+  - *id319
+  - *id320
+  - *id321
+  - *id322
+  - *id323
+  - *id324
+  - *id325
+  - *id326
+  - *id327
+  - *id328
+  - *id329
+  - *id330
+  - *id331
+  - *id332
+  - *id333
+  - *id334
+  - *id335
+  - *id336
+  - *id337
+  - *id338
+  - *id339
+  - *id340
+  - *id341
+  - *id342
+  - *id343
+  - *id344
+  - *id345
+  - *id346
+  - *id347
+  - *id348
+  - *id349
+  - *id350
+  - *id351
+  - *id352
+  - *id353
+  - *id354
+  - *id355
+  - *id356
+  - *id357
+  - *id358
+  - *id359
+  - *id360
+  - *id361
+  - *id362
+  - *id363
+  - *id364
+  - *id365
+  - *id366
+  - *id367
+  - *id368
+  - *id369
+  - *id370
+  - *id371
+  - *id372
+  - *id373
+  - *id374
+  - *id375
+  - *id376
+  - *id377
+  - *id378
+  - *id379
+  - *id380
+  - *id381
+  - *id382
+  - *id383
+  - *id384
+  - *id385
+  - *id386
+  - *id387
+  - *id388
+  - *id389
+  - *id390
+  - *id391
+  - *id392
+  - *id393
+  - *id394
+  - *id395
+  - *id396
+  - *id397
+  - *id398
+  - *id399
+  - *id400
+  - *id401
+  - *id402
+  - *id403
+  - *id404
+  - *id405
+  - *id406
+  - *id407
+  - *id408
+  - *id409
+  - *id410
+  - *id411
+  - *id412
+  - *id413
+  - *id414
+  - *id415
+  - *id416
+  - *id417
+  - *id418
+  - *id419
+  - *id420
+  - *id421
+  - *id422
+  - *id423
+  - *id424
+  - *id425
+  - *id426
+  - *id427
+  - *id428
+  - *id429
+  - *id430
+  - *id431
+  - *id432
+  - *id433
+  - *id434
+  - *id435
+  - *id436
+  - *id437
+  - *id438
+  - *id439
+  - *id440
+  - *id441
+  - *id442
+  - *id443
+  - *id444
+  - *id445
+  - *id446
+  - *id447
+  - *id448
+  - *id449
+  - *id450
+  - *id451
+  - *id452
+  - *id453
+  - *id454
+  - *id455
+  - *id456
+  - *id457
+  - *id458
+  - *id459
+  - *id460
+  - *id461
+  - *id462
+  - *id463
+  - *id464
+  - *id465
+  - *id466
+  - *id467
+  - *id468
+  - *id469
+  - *id470
+  - *id471
+  - *id472
+  - *id473
+  - *id474
+  - *id475
+  - *id476
+  - *id477
+  - *id478
+  - *id479
+  - *id480
+  - *id481
+  - *id482
+  - *id483
+  - *id484
+  - *id485
+  - *id486
+  - *id487
+  - *id488
+  - *id489
+  - *id490
+  - *id491
+  - *id492
+  - *id493
+  - *id494
+  - *id495
+  - *id496
+  - *id497
+  - *id498
+  - *id499
+  - *id500
+  - *id501
+  - *id502
+  - *id503
+  - *id504
+  - *id505
+  - *id506
+  - *id507
+  - *id508
+  - *id509
+  - *id510
+  - *id511
+  - *id512
+  - *id513
+  - *id514
+  - *id515
+  - *id516
+  - *id517
+  - *id518
+  - *id519
+  - *id520
+  - *id521
+  - *id522
+  - *id523
+  - *id524
+  - *id525
+  - *id526
+  - *id527
+  - *id528
+  - *id529
+  - *id530
+  - *id531
+  - *id532
+  - *id533
+  - *id534
+  - *id535
+  - *id536
+  - *id537
+  - *id538
+  - *id539
+  - *id540
+  - *id541
+  - *id542
+  - *id543
+  - *id544
+  - *id545
+  - *id546
+  - *id547
+  - *id548
+  - *id549
+  - *id550
+  - *id551
+  - *id552
+  - *id553
+  - *id554
+  - *id555
+  - *id556
+  - *id557
+  - *id558
+  - *id559
+  - *id560
+  - *id561
+  - *id562
+  - *id563
+  - *id564
+  - *id565
+  - *id566
+  - *id567
+  - *id568
+  - *id569
+  - *id570
+  - *id571
+  - *id572
+  - *id573
+  - *id574
+  - *id575
+  - *id576
+  - *id577
+  - *id578
+  - *id579
+  - *id580
+  - *id581
+  - *id582
+  - *id583
+  - *id584
+  - *id585
+  - *id586
+  - *id587
+  - *id588
+  - *id589
+  - *id590
+  - *id591
+  - *id592
+  - *id593
+  - *id594
+  - *id595
+  - *id596
+  - *id597
+  - *id598
+  - *id599
+  - *id600
+  - *id601
+  - *id602
+  - *id603
+  - *id604
+  - *id605
+  - *id606
+  - *id607
+  - *id608
+  - *id609
+  - *id610
+  - *id611
+  - *id612
+  - *id613
+  - *id614
+  - *id615
+  - *id616
+  - *id617
+  - *id618
+  - *id619
+  - *id620
+  - *id621
+  - *id622
+  - *id623
+  - *id624
+  - *id625
+  - *id626
+  - *id627
+  - *id628
+  - *id629
+  - *id630
+  - *id631
+  - *id632
+  - *id633
+  - *id634
+  - *id635
+  - *id636
+  - *id637
+  - *id638
+  - *id639
+  - *id640
+  - *id641
+  - *id642
+  - *id643
+  - *id644
+  - *id645
+  - *id646
+  - *id647
+  - *id648
+  - *id649
+  - *id650
+  - *id651
+  - *id652
+  - *id653
+  - *id654
+  - *id655
+  - *id656
+  - *id657
+  - *id658
+  - *id659
+  - *id660
+  - *id661
+  - *id662
+  - *id663
+  - *id664
+  - *id665
+  - *id666
+  - *id667
+  - *id668
+  - *id669
+  - *id670
+  - *id671
+  - *id672
+  - *id673
+  - *id674
+  - *id675
+  - *id676
+  - *id677
+  - *id678
+  - *id679
+  - *id680
+  - *id681
+  - *id682
+  - *id683
+  - *id684
+  - *id685
+  - *id686
+  - *id687
+  - *id688
+  - *id689
+  - *id690
+  - *id691
+  - *id692
+  - *id693
+  - *id694
+  - *id695
+  - *id696
+  - *id697
+  - *id698
+  - *id699
+  - *id700
+  - *id701
+  - *id702
+  - *id703
+  - *id704
+  - *id705
+  - *id706
+  - *id707
+  - *id708
+  - *id709
+  - *id710
+  - *id711
+  - *id712
+  - *id713
+  - *id714
+  - *id715
+  - *id716
+  - *id717
+  - *id718
+  - *id719
+  - *id720
+  - *id721
+  - *id722
+  - *id723
+  - *id724
+  - *id725
+  - *id726
+  - *id727
+  - *id728
+  - *id729
+  - *id730
+  - *id731
+  - *id732
+  - *id733
+  - *id734
+  - *id735
+  - *id736
+  - *id737
+  - *id738
+  - *id739
+  - *id740
+  - *id741
+  - *id742
+  - *id743
+  - *id744
+  - *id745
+  - *id746
+  - *id747
+  - *id748
+  - *id749
+  - *id750
+  - *id751
+  - *id752
+  - *id753

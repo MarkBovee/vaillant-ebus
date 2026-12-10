@@ -28,7 +28,7 @@ jobs:
         run: ruff check .
 
       - name: Validate YAML
-        run: python -c "import pathlib, yaml; [yaml.safe_load(path.read_text()) for pattern in ('*.yml', '*.yaml') for path in pathlib.Path('.').rglob(pattern)]"
+        run: python tools/check_yaml.py
 
       - name: Format check
         run: ruff format --check custom_components
