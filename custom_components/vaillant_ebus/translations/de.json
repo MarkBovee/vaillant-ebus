@@ -1,6 +1,9 @@
 {
   "entity": {
     "binary_sensor": {
+      "automatic_heat_curve": {
+        "name": "Automatische Heizkurve"
+      },
       "backup_heater_active": {
         "name": "Zusatzheizgerät aktiv"
       },
@@ -88,6 +91,15 @@
       "heating_element_stage_3": {
         "name": "Heizstab Stufe 3"
       },
+      "heating_enabled": {
+        "name": "Heizung freigegeben"
+      },
+      "heating_override": {
+        "name": "Heizung Übersteuerung"
+      },
+      "heating_schedule": {
+        "name": "Heizzeitprogramm"
+      },
       "main_heater_enabled": {
         "name": "Hauptheizgerät freigegeben"
       },
@@ -112,8 +124,14 @@
       "room_temp_threshold_hc_n": {
         "name": "Raumtemperaturschwelle (HK{circuit})"
       },
+      "room_temperature_influence": {
+        "name": "Raumtemperaturaufschaltung"
+      },
       "trouble_codes": {
         "name": "Fehlercodes"
+      },
+      "vacation": {
+        "name": "Urlaub"
       }
     },
     "calendar": {
@@ -750,6 +768,9 @@
       "fuel_energy_heating": {
         "name": "Brennstoffenergie (Heizen)"
       },
+      "heat_curve": {
+        "name": "Heizkurve"
+      },
       "heat_curve_adaption_hc_n": {
         "name": "Adaptive Heizkurve (HK{circuit})"
       },
@@ -786,6 +807,9 @@
       "heating_hours": {
         "name": "Betriebsstunden Heizen"
       },
+      "heating_override_temperature": {
+        "name": "Heiztemperatur Übersteuerung"
+      },
       "heating_runtime": {
         "name": "Laufzeit Heizen"
       },
@@ -794,6 +818,15 @@
       },
       "heating_storage_temp_top": {
         "name": "Heizungsspeicher Temperatur (oben)"
+      },
+      "heating_temperature_1": {
+        "name": "Heiztemperatur 1"
+      },
+      "heating_temperature_2": {
+        "name": "Heiztemperatur 2"
+      },
+      "heating_temperature_setpoint": {
+        "name": "Heiztemperatur Sollwert"
       },
       "high_pressure": {
         "name": "Hochdruck"
@@ -869,6 +902,9 @@
       },
       "maximum_return_temperature": {
         "name": "Max. Rücklauftemperatur"
+      },
+      "maximum_room_temperature": {
+        "name": "Maximale Raumtemperatur"
       },
       "min_air_humidity": {
         "name": "Min. Luftfeuchte"
@@ -968,6 +1004,15 @@
       },
       "room_temperature": {
         "name": "Raumtemperatur"
+      },
+      "room_temperature_correction": {
+        "name": "Raumtemperatur Korrektur"
+      },
+      "room_temperature_factory_correction": {
+        "name": "Raumtemperatur Werkskorrektur"
+      },
+      "room_temperature_uncorrected": {
+        "name": "Raumtemperatur (unkorrigiert)"
       },
       "room_temperature_zone_2": {
         "name": "Raumtemperatur Zone 2"
@@ -1118,6 +1163,9 @@
       },
       "total_energy": {
         "name": "Gesamtenergie"
+      },
+      "vacation_temperature": {
+        "name": "Urlaubstemperatur"
       },
       "valve_status": {
         "name": "Ventilstatus"

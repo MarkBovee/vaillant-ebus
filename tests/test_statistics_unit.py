@@ -41,7 +41,7 @@ async def test_relabels_counter_recorded_without_unit(monkeypatch: pytest.Monkey
 
     await STATS.async_relabel_unit_counters(hass, ENTRY_ID)
 
-    registry.async_get_entity_id.assert_called_once_with("sensor", STATS.DOMAIN, UNIQUE_ID)
+    registry.async_get_entity_id.assert_any_call("sensor", STATS.DOMAIN, UNIQUE_ID)
     get_metadata.assert_called_once()
     update.assert_called_once_with(hass, ENTITY_ID, new_unit_class="energy", new_unit_of_measurement="kWh")
 
@@ -74,7 +74,7 @@ async def test_skips_when_counter_entity_is_not_registered(monkeypatch: pytest.M
     hass, registry, get_metadata, update = _relabel_fixture(
         monkeypatch, {"source": "recorder", "unit_of_measurement": None}
     )
-    registry.async_get_entity_id.return_value = None
+    registry.async_get_entity_id.side_effect = lambda *_args: None
 
     await STATS.async_relabel_unit_counters(hass, ENTRY_ID)
 
@@ -98,11 +98,19 @@ async def test_skips_without_recorder(monkeypatch: pytest.MonkeyPatch) -> None:
 
 # Intent: build a hass, a registry and recorder fakes for one counter; the metadata row is what the recorder holds.
 # Why: the executor fake runs the real read function, so the relabel path is exercised, not only recorded.
-def _relabel_fixture(monkeypatch: pytest.MonkeyPatch, metadata: dict | None):
+def _relabel_fixture(
+    monkeypatch: pytest.MonkeyPatch, metadata: dict | None, extra_entities: dict[str, str] | None = None
+):
     hass = SimpleNamespace(config=SimpleNamespace(components={"recorder"}))
-    rows = {} if metadata is None else {ENTITY_ID: (7, metadata)}
+    rows = (
+        {}
+        if metadata is None
+        else {entity_id: (7, metadata) for entity_id in (ENTITY_ID, *(extra_entities or {}).values())}
+    )
     registry = MagicMock()
-    registry.async_get_entity_id.return_value = ENTITY_ID
+    # Only the counter under test is registered; the other relabelled counters have no entity on this install.
+    registered = {UNIQUE_ID: ENTITY_ID, **(extra_entities or {})}
+    registry.async_get_entity_id.side_effect = lambda _platform, _domain, unique_id: registered.get(unique_id)
     instance = MagicMock()
 
     async def run_in_executor(job):
@@ -116,3 +124,18 @@ def _relabel_fixture(monkeypatch: pytest.MonkeyPatch, metadata: dict | None):
     monkeypatch.setattr(STATS, "get_metadata", get_metadata)
     monkeypatch.setattr(STATS, "async_update_statistics_metadata", update)
     return hass, registry, get_metadata, update
+
+
+# Intent: an E7C room temperature recorded without a unit gets degC and the temperature unit class.
+# Why: issue #281 - on the owner-tested install the unit change suppressed the statistics of `DisplayedRoomTemp`.
+async def test_relabels_e7c_temperature_recorded_without_unit(monkeypatch: pytest.MonkeyPatch) -> None:
+    e7c_entity = "sensor.vaillant_e7c00_displayedroomtemp"
+    hass, _registry, _get_metadata, update = _relabel_fixture(
+        monkeypatch,
+        {"source": "recorder", "unit_of_measurement": None},
+        {f"{ENTRY_ID}_ebusd_e7c_displayedroomtemp": e7c_entity},
+    )
+
+    await STATS.async_relabel_unit_counters(hass, ENTRY_ID)
+
+    update.assert_any_call(hass, e7c_entity, new_unit_class="temperature", new_unit_of_measurement="°C")

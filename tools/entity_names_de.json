@@ -35,6 +35,12 @@
    "select"
   ]
  },
+ "Automatic Heat Curve": {
+  "de": "Automatische Heizkurve",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
  "Average Outside Temperature": {
   "de": "Mittlere Außentemperatur",
   "platforms": [
@@ -1228,6 +1234,12 @@
    "sensor"
   ]
  },
+ "Heat Curve": {
+  "de": "Heizkurve",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Heat Curve (HC{circuit})": {
   "de": "Heizkurve (HK{circuit})",
   "platforms": [
@@ -1282,6 +1294,12 @@
    "binary_sensor"
   ]
  },
+ "Heating Enabled": {
+  "de": "Heizung freigegeben",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
  "Heating Energy Stage 1 (raw counter)": {
   "de": "Energie Heizen Stufe 1 (Rohzähler)",
   "platforms": [
@@ -1324,10 +1342,28 @@
    "sensor"
   ]
  },
+ "Heating Override": {
+  "de": "Heizung Übersteuerung",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Heating Override Temperature": {
+  "de": "Heiztemperatur Übersteuerung",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Heating Runtime": {
   "de": "Laufzeit Heizen",
   "platforms": [
    "sensor"
+  ]
+ },
+ "Heating Schedule": {
+  "de": "Heizzeitprogramm",
+  "platforms": [
+   "binary_sensor"
   ]
  },
  "Heating Storage Temp (Bottom)": {
@@ -1346,6 +1382,24 @@
   "de": "Heizen Schalter",
   "platforms": [
    "switch"
+  ]
+ },
+ "Heating Temperature 1": {
+  "de": "Heiztemperatur 1",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Temperature 2": {
+  "de": "Heiztemperatur 2",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Temperature Setpoint": {
+  "de": "Heiztemperatur Sollwert",
+  "platforms": [
+   "sensor"
   ]
  },
  "High Pressure": {
@@ -1526,6 +1580,12 @@
  },
  "Maximum Return Temperature": {
   "de": "Max. Rücklauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Maximum Room Temperature": {
+  "de": "Maximale Raumtemperatur",
   "platforms": [
    "sensor"
   ]
@@ -1812,6 +1872,30 @@
   "de": "Raumtemperatur",
   "platforms": [
    "sensor"
+  ]
+ },
+ "Room Temperature (Uncorrected)": {
+  "de": "Raumtemperatur (unkorrigiert)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Temperature Correction": {
+  "de": "Raumtemperatur Korrektur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Temperature Factory Correction": {
+  "de": "Raumtemperatur Werkskorrektur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Room Temperature Influence": {
+  "de": "Raumtemperaturaufschaltung",
+  "platforms": [
+   "binary_sensor"
   ]
  },
  "Room Temperature Influence (HC{circuit})": {
@@ -2145,6 +2229,18 @@
   "de": "Fehlercodes",
   "platforms": [
    "binary_sensor"
+  ]
+ },
+ "Vacation": {
+  "de": "Urlaub",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Vacation Temperature": {
+  "de": "Urlaubstemperatur",
+  "platforms": [
+   "sensor"
   ]
  },
  "Valve Status": {

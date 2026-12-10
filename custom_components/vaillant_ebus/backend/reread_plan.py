@@ -25,6 +25,7 @@ from .mapping import (
     hmux0_sw0407_circuit,
 )
 from .models import ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
+from .register_map_other import E7C_REREAD_REGISTERS
 from .runtime_definitions import (
     BOILER_FLAME_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
@@ -237,6 +238,12 @@ def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str])
     return _discovered_reads(graph, names, controller.circuit)
 
 
+# Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
+# ebusd's `15.e7c.csv`, so the room temperature and the setpoint stood still from the first read on.
+def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _discovered_reads(graph, E7C_REREAD_REGISTERS, "e7c")
+
+
 # Nominate the heat pump run data of `HEAT_PUMP_PLAIN_READ_RUN_DATA` on the discovered heat pump.
 def _heat_pump_run_data_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_PLAIN_READ_RUN_DATA)
@@ -431,6 +438,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#267", Cadence.ENERGY_INTERVAL, _error_slot_reads),
     RereadRule("#227 controller", Cadence.ENERGY_INTERVAL, _controller_plain_reads),
     RereadRule("#227 run data", Cadence.ENERGY_INTERVAL, _heat_pump_run_data_reads),
+    RereadRule("#281", Cadence.ENERGY_INTERVAL, _e7c_room_controller_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),
     RereadRule("#205 SW0406", Cadence.EVERY_POLL, _hmux0_sw0406_active_reads),
