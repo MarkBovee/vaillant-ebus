@@ -44,6 +44,22 @@ class TestParseGrabLines:
         assert t["resp"] == "0101"
         assert t["count"] == "19"
 
+    # Intent: parse the reported timer row without adding its trailing slash to the request.
+    # Why: a missing response must remain None while request and register label stay usable.
+    def test_empty_response_after_slash(self) -> None:
+        assert parse_grab_lines(["3115b55505a500010300 / = 227: bass Z1CoolingTimer_Thursday0"]) == [
+            {
+                "master": "31",
+                "slave": "15",
+                "msgid": "b555",
+                "sub": "05a500010300",
+                "request": "3115b55505a500010300",
+                "resp": None,
+                "count": "227",
+                "label": "bass Z1CoolingTimer_Thursday0",
+            }
+        ]
+
     # Intent: parses the five unlabeled grab lines with label None, including a
     # response-less broadcast telegram (b505) retaining master 10 and slave fe.
     # Why: protects extraction of unknown telegrams, which are the input to register discovery.

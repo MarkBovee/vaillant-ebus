@@ -444,6 +444,8 @@ def _validate_grab_result_response(response: list[str]) -> list[GrabResultEntry]
     entries: list[GrabResultEntry] = []
     for line in response:
         payload, separator, summary = line.partition(" = ")
+        if payload.endswith(" /"):
+            payload = payload[:-2]
         request, response_separator, response_data = payload.partition(" / ")
         count_text, label_separator, label = summary.partition(": ")
         count_text = count_text.strip()

@@ -901,6 +901,50 @@ async def test_async_grab_diffs_existing_capture_without_stopping_it(
     assert commands == ["grab", "grab result all", "grab result all"]
 
 
+# Intent: retain an empty-response timer telegram in a continued grab's interval delta.
+# Why: ebusd can report a trailing slash without response bytes, as reported in issue #152.
+async def test_async_grab_diffs_empty_response_timer_telegram(monkeypatch: pytest.MonkeyPatch) -> None:
+    results = iter(
+        [
+            ["3115b55505a500010300 / = 227: bass Z1CoolingTimer_Thursday0"],
+            ["3115b55505a500010300 / = 230: bass Z1CoolingTimer_Thursday0"],
+        ]
+    )
+    commands: list[str] = []
+
+    # Intent: provide cumulative snapshots around the continued capture.
+    # Why: the interval delta must not stop the shared grab.
+    async def _grab_cmd(host, port, command, ensure_active=None, on_grab_started=None):
+        commands.append(command)
+        return ["grab continued"] if command == "grab" else next(results)
+
+    monkeypatch.setattr(DUMP, "_grab_cmd", _grab_cmd)
+    capture = await DUMP.async_grab("127.0.0.1", 8888, 0)
+
+    assert capture.status == "continued"
+    assert capture.lines == (
+        "[grab] grab continued",
+        "3115b55505a500010300 / = 3: bass Z1CoolingTimer_Thursday0",
+    )
+    assert commands == ["grab", "grab result all", "grab result all"]
+
+
+# Intent: keep malformed empty-response snapshots from producing interval data.
+# Why: accepting the reported empty response must not weaken request and count validation.
+@pytest.mark.parametrize(
+    "line",
+    [
+        "3115b55505a50001030z / = 227: bass Z1CoolingTimer_Thursday0",
+        "3115b55506a500010300 / = 227: bass Z1CoolingTimer_Thursday0",
+        "3115b55505a500010300 / = 0: bass Z1CoolingTimer_Thursday0",
+        "3115b55505a500010300 / zz = 227: bass Z1CoolingTimer_Thursday0",
+    ],
+)
+def test_grab_rejects_malformed_empty_response_telegram(line: str) -> None:
+    with pytest.raises(HomeAssistantError, match="invalid telegram"):
+        DUMP._validate_grab_result_response([line])
+
+
 # Intent: reject request or source-key changes that make a cumulative delta ambiguous.
 # Why: known message labels and unknown raw IDs must not be merged under guessed keys.
 @pytest.mark.parametrize(

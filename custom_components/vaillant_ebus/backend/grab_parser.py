@@ -38,6 +38,8 @@ def iter_grab_telegrams(grab_lines: Iterable[str]) -> Iterator[GrabTelegram]:
         count, _, label_part = count_and_label.partition(": ")
         count = count.strip()
         label_value: str | None = label_part.strip() or None
+        if payload.endswith(" /"):
+            payload = payload[:-2]
         req, _, resp_part = payload.partition(" / ")
         req = req.strip()
         resp_value: str | None = resp_part.strip() if resp_part else None
