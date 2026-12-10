@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import sys
+import tempfile
+from unittest.mock import AsyncMock, MagicMock
 
 from tests import _component_loader  # noqa: F401 — loads the shared modules once
+from tests import test_coordinator as tc
 from tests.fake_ebusd import load_find_lines
 
 DISCOVERY = sys.modules["vaillant_ebus.backend.discovery_service"]
@@ -73,6 +76,30 @@ def test_issue281_e7c_room_temperature_is_exposed() -> None:
 
     assert room.meta.entity_type in ("", "sensor")
     assert room.enabled_by_default is True
+
+
+# Intent: the captured room-temperature telegram reaches the Home Assistant sensor as a number.
+# Why: the register includes a sensor-status field, which must not make its temperature unknown.
+async def test_issue281_room_temperature_reaches_sensor() -> None:
+    lines = load_find_lines(ISSUE281_FIXTURE)
+    graph = DISCOVERY.DiscoveryService.build_device_graph(lines)
+    with tempfile.TemporaryDirectory() as tmpdir:
+        entry = tc._entry()
+        coordinator = tc.VaillantCoordinator(tc._hass(tmpdir), entry)
+        coordinator.ebus = MagicMock(spec=tc.EbusService)
+        coordinator.ebus.is_connected = True
+        coordinator.ebus.find_registers = AsyncMock(return_value=lines)
+        coordinator.ebus.read_register = AsyncMock(return_value=None)
+        coordinator.ebus.define_register = AsyncMock(return_value="done")
+        coordinator._cache_seeded = coordinator._ebusd_connected = True
+        coordinator._fallback_read = AsyncMock()
+        await coordinator._apply_discovery_graph(graph, "initial")
+        coordinator.data = await coordinator._async_update_data()
+        description = next(e for e in coordinator.entities if e.circuit == "e7c" and e.name == "RoomTemp")
+        sensor = sys.modules["vaillant_ebus.sensor"].EbusdSensor(coordinator, description, "test_e7c", entry)
+
+        assert coordinator.data["ebusd"]["e7c.RoomTemp.value"] == "21.75"
+        assert sensor.native_value == 21.75
 
 
 # Intent: the E7C on/off settings stay read-only binary sensors with a name.
