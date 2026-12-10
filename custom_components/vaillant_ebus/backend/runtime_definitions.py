@@ -264,6 +264,9 @@ def is_hybrid_temporary_read(definition: str) -> bool:
         return False
     return any(parts[2] == name and parts[7] == f"02000000{ident}00" for name, ident, _ in CONTROLLER_HYBRID_SETTINGS)
 
+# Scan id prefixes of resolved controllers that do not speak B524 (issue #179 for BAI; VRC 470 `47000` answers
+# `invalid position in decode`). Their B524 runtime definitions are withheld.
+_NO_B524_SCAN_TYPES = ("BAI", "47000")
 
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
 # on an HMU00 SW0607, so a stopped compressor still showed as running.
@@ -384,6 +387,34 @@ HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
 # The boiler's flame state, a plain `r` message in ebusd's BAI configuration (issue #152): nobody re-read it, so it
 # flipped between a stale value and unknown. Only boiler configurations define these names.
 BOILER_FLAME_REGISTERS = frozenset({"Flame", "FlameSensingASIC"})
+# Boiler (BAI) live values and counters that ebusd's `bai` CSV defines as plain `r`. ebusd never polls them, and the
+# integration read them once: on a BAI00 SW0518 with a VRC 470 the state number, fan speed, ionisation voltage and the
+# `PrEnergy*` counters stood still from the first read while the boiler fired (bai00_vrc470 capture). A new ignition
+# failure (`DeactivationsIFC`) would stay invisible the same way. Settings are left out: they change only when written.
+BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
+    {
+        "DeactivationsIFC",
+        "DeactivationsTemplimiter",
+        "FanHours",
+        "FanSpeed",
+        "HcHours",
+        "HcStarts",
+        "HcUnderHundredStarts",
+        "HoursTillService",
+        "HwcDemand",
+        "HwcHours",
+        "HwcStarts",
+        "HwcUnderHundredStarts",
+        "IonisationVoltageLevel",
+        "ModulationDesired",
+        "PrEnergyCountHc1",
+        "PrEnergySumHc1",
+        "PrEnergySumHwc1",
+        "Statenumber",
+        "Storageloadpump",
+        "StorageLoadPumpHours",
+    }
+)
 # Controller hot water circulation pump state, a plain `r` message in ebusd's CTLV2 configuration (issue #233).
 HWC_CIRCULATION_PUMP_STATUS = "HwcCircPumpStatus"
 
@@ -941,7 +972,8 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
         )
         if resolution.status != ResolutionStatus.UNIQUE:
             return None
-        # B524 belongs to the VRC700-family controllers, never to a BAI boiler interface.
+        # B524 belongs to the VRC700-family controllers, never to a BAI boiler interface or a VRC 470 (`47000`, which
+        # answers B524 with `invalid position in decode`).
         # A BAI that owns control registers is resolved as the heating controller when the real controller
         # (e.g. a VRC350 `35000`) is not typed as one; the `r5` poll definitions then spin on `invalid position`
         # (issue #179). The scan id says what the node is, so no per-model circuit name is needed; the real
@@ -950,7 +982,7 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             is_controller_circuit(parts[1])
             and definition.split(",")[6:7] == ["B524"]
             and resolution.node is not None
-            and resolution.node.scan_type.upper().startswith("BAI")
+            and resolution.node.scan_type.upper().startswith(_NO_B524_SCAN_TYPES)
         ):
             withheld_registers.add((resolution.node.circuit.casefold(), parts[2].casefold()))
             return None
