@@ -6,9 +6,10 @@ import enum
 import sys
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from tests import _component_loader
+from tests.fake_ebusd import load_find_lines
 
 CLEANUP = sys.modules["vaillant_ebus.cleanup"]
 
@@ -34,6 +35,12 @@ def _row(entity_id: str, unique_id: str, **overrides: object) -> SimpleNamespace
     }
     values.update(overrides)
     return SimpleNamespace(**values)
+
+
+# Intent: model a device owned by the current config entry.
+# Why: cleanup must not remove devices shared with another entry.
+def _device(device_id: str, identifiers: set[tuple[str, str]], **overrides: object) -> SimpleNamespace:
+    return SimpleNamespace(id=device_id, identifiers=identifiers, config_entry_id=ENTRY_ID, **overrides)
 
 
 # Intent: build a registry stand-in that lists rows by config entry and drops removed rows.
@@ -178,6 +185,14 @@ def test_user_choices_in_options_and_categories_are_customisations_but_defaults_
     }
 
 
+# Intent: unknown Assist and integration options count as user choices.
+# Why: cleanup must not treat a new option shape as a disposable default.
+def test_unknown_options_are_customizations() -> None:
+    assert CLEANUP.is_customized(_row("sensor.a", "a", options={"conversation": {"other_setting": False}}))
+    assert CLEANUP.is_customized(_row("sensor.b", "b", options={"other": {"suggested_display_precision": 0}}))
+    assert CLEANUP.is_customized(_row("sensor.c", "c", options={"conversation": "unexpected"}))
+
+
 # Intent: rows the integration disabled are orphans only when the current discovery does not generate them.
 # Why: entities disabled by default (compressor counters) are generated and must stay; stale alias rows are not.
 # Rows the user disabled are never touched.
@@ -235,13 +250,20 @@ def test_remove_orphans_removes_empty_devices_only() -> None:
     # because the registry's `devices` mapping and `DeviceEntry.config_entries` are deprecated or differ per version.
     # These stand-ins have no `config_entries` attribute on purpose.
     devices = [
-        SimpleNamespace(id="dev-zone2", identifiers={(DOMAIN, "z2")}),
-        SimpleNamespace(id="dev-zone1", identifiers={(DOMAIN, "z1")}),
-        SimpleNamespace(id="dev-other-domain", identifiers={("other", "x")}),
+        _device("dev-zone2", {(DOMAIN, "z2")}),
+        _device("dev-zone1", {(DOMAIN, "z1")}),
+        _device("dev-other-domain", {("other", "x")}),
     ]
 
     result = CLEANUP.remove_orphans(
-        registry, device_registry, DOMAIN, ["sensor.zone_2_a", "sensor.zone_2_b", "sensor.zone_1_orphan"], devices
+        registry,
+        device_registry,
+        DOMAIN,
+        ENTRY_ID,
+        ["sensor.zone_2_a", "sensor.zone_2_b", "sensor.zone_1_orphan"],
+        devices,
+        {row.entity_id: CLEANUP.registry_snapshot(row, CLEANUP.ENTITY_SNAPSHOT_FIELDS) for row in rows},
+        {"dev-zone2": CLEANUP.registry_snapshot(devices[0], CLEANUP.DEVICE_SNAPSHOT_FIELDS)},
     )
 
     assert (result.entities, result.devices) == (3, 1)
@@ -256,11 +278,20 @@ def test_remove_orphans_keeps_a_device_the_user_customised() -> None:
     registry = _registry(rows)
     device_registry = MagicMock()
     devices = [
-        SimpleNamespace(id="dev-renamed", identifiers={(DOMAIN, "z2")}, name_by_user="Guest room", labels=set()),
-        SimpleNamespace(id="dev-labelled", identifiers={(DOMAIN, "z3")}, name_by_user=None, labels={"keep"}),
+        _device("dev-renamed", {(DOMAIN, "z2")}, name_by_user="Guest room", labels=set()),
+        _device("dev-labelled", {(DOMAIN, "z3")}, name_by_user=None, labels={"keep"}),
     ]
 
-    result = CLEANUP.remove_orphans(registry, device_registry, DOMAIN, ["sensor.a", "sensor.b"], devices)
+    result = CLEANUP.remove_orphans(
+        registry,
+        device_registry,
+        DOMAIN,
+        ENTRY_ID,
+        ["sensor.a", "sensor.b"],
+        devices,
+        {row.entity_id: CLEANUP.registry_snapshot(row, CLEANUP.ENTITY_SNAPSHOT_FIELDS) for row in rows},
+        {device.id: CLEANUP.registry_snapshot(device, CLEANUP.DEVICE_SNAPSHOT_FIELDS) for device in devices},
+    )
 
     assert (result.entities, result.devices) == (2, 0)
     device_registry.async_remove_device.assert_not_called()
@@ -295,6 +326,7 @@ def _coordinator(
         discovery_ready=discovery_ready,
         runtime_defined_key_folds=lambda: set(runtime_defined or ()),
         unused_zone_numbers=lambda: frozenset(unused_zones),
+        _async_bus_scan_settled=AsyncMock(return_value=True),
         entities=[SimpleNamespace(unique_id=f"ebusd_hmu_generated{number}") for number in range(entities)],
     )
 
@@ -334,6 +366,61 @@ def test_stale_report_keeps_zone_rows_unless_the_controller_declares_the_zone_un
         "climate.zone_3",
         "sensor.gone",
     ]
+    assert sorted(item.entity_id for item in report.ambiguous_zones) == [
+        "climate.flow_zone_1",
+        "climate.zone_1",
+        "climate.zone_2",
+    ]
+
+
+# Intent: an uncertain restored zone row is offered for manual selection without declaring it automatically stale.
+# Why: a missing controller does not prove that the zone no longer exists.
+def test_ambiguous_zone_does_not_create_automatic_cleanup_work() -> None:
+    row = _row("climate.zone_2", "climate_z2")
+    report = CLEANUP.stale_report(
+        _registry([row]), _states({"climate.zone_2": RESTORED}), ENTRY_ID, DOMAIN, _coordinator()
+    )
+
+    assert not report.has_work
+    assert report.has_manual_work
+    assert [item.entity_id for item in report.ambiguous_zones] == ["climate.zone_2"]
+
+
+# Intent: the E7C community capture does not turn a missing zone into proof of an inactive controller.
+# Why: issue #282 needs a manual choice when the original bus capture has no controller declaration for that zone.
+def test_ambiguous_zone_from_e7c_capture_requires_manual_choice() -> None:
+    discovery = sys.modules["vaillant_ebus.backend.discovery_service"]
+    factory = sys.modules["vaillant_ebus.backend.entity_factory"]
+    models = sys.modules["vaillant_ebus.backend.models"]
+    graph = discovery.DiscoveryService.build_device_graph(
+        load_find_lines("community/bai_e7c00_issue281_2026-12-08_222917_discovery.yaml")
+    )
+    coordinator = _coordinator()
+    coordinator.entities = factory.EntityFactoryService().generate(graph)
+    coordinator.unused_zone_numbers = lambda: models.unused_zone_numbers(graph)
+    row = _row("climate.zone_2", "climate_z2")
+
+    report = CLEANUP.stale_report(
+        _registry([row]), _states({"climate.zone_2": RESTORED}), ENTRY_ID, DOMAIN, coordinator
+    )
+
+    assert coordinator.entities
+    assert [item.entity_id for item in report.ambiguous_zones] == ["climate.zone_2"]
+    assert not report.orphans
+
+
+# Intent: a user can explicitly remove an unchanged uncertain zone row from the repair.
+# Why: the selection carries a warning and must not remove any other row or device.
+async def test_fix_flow_removes_only_selected_ambiguous_zone() -> None:
+    rows = [_row("climate.zone_2", "climate_z2"), _row("climate.zone_3", "climate_z3")]
+    flow, registry, devices = _flow(rows)
+    await flow.async_step_confirm()
+
+    result = await flow.async_step_confirm({"zone_entities": ["climate.zone_2"]})
+
+    assert result == {"type": "create_entry"}
+    registry.async_remove.assert_called_once_with("climate.zone_2")
+    devices.async_remove_device.assert_not_called()
 
 
 # Intent: the generated unique ids come from the coordinator entity descriptions with the config entry prefix.
@@ -349,6 +436,21 @@ def test_stale_report_keeps_disabled_entities_that_discovery_generates() -> None
     assert [item.entity_id for item in report.orphans] == ["sensor.stale"]
 
 
+# Intent: an absent temporary-register entity is not offered for removal.
+# Why: a failed read or an uncertain scan does not prove that the profile or its registry settings disappeared.
+def test_stale_report_keeps_temporary_register_ids() -> None:
+    rows = [
+        _row("sensor.temporary", "ebusd-temporary_700_hybridmanager", disabled_by="integration"),
+        _row("sensor.temporary2", "ebusd-temporary_700_backupboiler"),
+    ]
+
+    report = CLEANUP.stale_report(
+        _registry(rows), _states({"sensor.temporary2": RESTORED}), ENTRY_ID, DOMAIN, _coordinator()
+    )
+
+    assert not report.orphans
+
+
 # Intent: the report lists a device of this integration without entity rows, and keeps a device that still has rows,
 #         one the user renamed, one of another integration and one whose circuit owns a generated entity.
 # Why: owner report 2026-11-25 - empty Zone 2 and Zone 3 devices were never offered for removal; a device whose rows
@@ -356,11 +458,11 @@ def test_stale_report_keeps_disabled_entities_that_discovery_generates() -> None
 def test_stale_report_lists_empty_devices_only() -> None:
     rows = [_row("sensor.fine", "ebusd_hmu_generated0", device_id="dev-hmu")]
     devices = [
-        SimpleNamespace(id="dev-hmu", identifiers={(DOMAIN, "hmu")}, name="Heat pump", labels=set()),
-        SimpleNamespace(id="dev-z2", identifiers={(DOMAIN, "z2")}, name="Zone 2", labels=set()),
-        SimpleNamespace(id="dev-z3", identifiers={(DOMAIN, "z3")}, name="Zone 3", name_by_user="Attic", labels=set()),
-        SimpleNamespace(id="dev-z1", identifiers={(DOMAIN, "z1")}, name="Zone 1", labels=set()),
-        SimpleNamespace(id="dev-other", identifiers={("other", "x")}, name="Other", labels=set()),
+        _device("dev-hmu", {(DOMAIN, "hmu")}, name="Heat pump", labels=set()),
+        _device("dev-z2", {(DOMAIN, "z2")}, name="Zone 2", labels=set()),
+        _device("dev-z3", {(DOMAIN, "z3")}, name="Zone 3", name_by_user="Attic", labels=set()),
+        _device("dev-z1", {(DOMAIN, "z1")}, name="Zone 1", labels=set()),
+        _device("dev-other", {("other", "x")}, name="Other", labels=set()),
     ]
     coordinator = _coordinator()
     coordinator.entities.append(SimpleNamespace(unique_id="ebusd_ctlv2_z1daytemp", device_circuit="z1"))
@@ -369,6 +471,24 @@ def test_stale_report_lists_empty_devices_only() -> None:
 
     assert [device.device_id for device in report.empty_devices] == ["dev-z2"]
     assert report.has_work and report.has_removals and not report.orphans
+
+
+# Intent: only an exclusively owned, uncustomized device is offered for cleanup on old and new HA versions.
+# Why: deleting a shared, foreign, user-assigned or ownership-unknown device would discard unrelated settings.
+def test_stale_report_keeps_shared_and_customized_devices() -> None:
+    devices = [
+        _device("modern", {(DOMAIN, "z2")}),
+        SimpleNamespace(id="legacy", identifiers={(DOMAIN, "z3")}, config_entries={ENTRY_ID}),
+        SimpleNamespace(id="shared", identifiers={(DOMAIN, "z4")}, config_entries={ENTRY_ID, "entry-2"}),
+        SimpleNamespace(id="unknown", identifiers={(DOMAIN, "z5")}),
+        SimpleNamespace(id="foreign", identifiers={(DOMAIN, "z6")}, config_entry_id="entry-2"),
+        _device("area", {(DOMAIN, "z7")}, area_id="room"),
+        _device("disabled", {(DOMAIN, "z8")}, disabled_by="user"),
+    ]
+
+    report = CLEANUP.stale_report(_registry([]), _states({}), ENTRY_ID, DOMAIN, _coordinator(), devices)
+
+    assert {item.device_id for item in report.empty_devices} == {"modern", "legacy"}
 
 
 REPAIRS = _component_loader._exec_source("vaillant_ebus.repairs_real", _component_loader.COMPONENT_PATH / "repairs.py")
@@ -424,29 +544,70 @@ async def test_fix_flow_shows_the_preview_without_removing() -> None:
     registry.async_remove.assert_not_called()
 
 
-# Intent: confirming removes the listed orphans and finishes the flow, which clears the issue.
-# Why: Home Assistant deletes the issue when a repairs flow ends with an entry; the removal must happen first.
+# Intent: confirming removes only the selected orphan.
+# Why: viewing another candidate does not authorize removing it.
 async def test_fix_flow_removes_the_orphans_on_confirm() -> None:
     flow, registry, _ = _flow([_row("sensor.gone", "ebusd_hmu_gone"), _row("sensor.gone2", "ebusd_hmu_gone2")])
 
-    result = await flow.async_step_confirm({})
+    await flow.async_step_confirm()
+    result = await flow.async_step_confirm({"entities": ["sensor.gone"]})
 
     assert result == {"type": "create_entry"}
-    assert [call.args[0] for call in registry.async_remove.call_args_list] == ["sensor.gone", "sensor.gone2"]
+    assert [call.args[0] for call in registry.async_remove.call_args_list] == ["sensor.gone"]
 
 
-# Intent: confirming also removes the device left empty, found through Home Assistant's per-entry device lookup.
-# Why: the lookup works on every Home Assistant version, while iterating the registry returns ids on older ones and
-#      reading `config_entries` is deprecated since 2026.10; a Zone 2 device without entities must not stay behind.
+# Intent: an empty repair selection keeps the issue and all its candidates.
+# Why: submitting a form with no explicit choices must never remove or disable anything.
+async def test_fix_flow_empty_selection_changes_nothing() -> None:
+    flow, registry, devices = _flow([_row("sensor.gone", "ebusd_hmu_gone")])
+    await flow.async_step_confirm()
+
+    result = await flow.async_step_confirm({})
+
+    assert result == {"type": "abort"}
+    registry.async_remove.assert_not_called()
+    registry.async_update_entity.assert_not_called()
+    devices.async_remove_device.assert_not_called()
+
+
+# Intent: a repair selection is refused if the selected orphan becomes a live entity.
+# Why: the preview cannot justify deleting a registry row whose state recovered while the form was open.
+async def test_fix_flow_refuses_recovered_entity() -> None:
+    states = {"sensor.gone": RESTORED}
+    flow, registry, _ = _flow([_row("sensor.gone", "ebusd_hmu_gone")], states=states)
+    await flow.async_step_confirm()
+    states["sensor.gone"] = ("21", {})
+
+    result = await flow.async_step_confirm({"entities": ["sensor.gone"]})
+
+    assert result == {"type": "abort"}
+    registry.async_remove.assert_not_called()
+
+
+# Intent: a repair refuses its previous selection when the bus returns to scanning.
+# Why: the preview is no longer evidence that any device or entity is absent.
+async def test_fix_flow_refuses_when_scan_restarts() -> None:
+    flow, registry, _ = _flow([_row("sensor.gone", "ebusd_hmu_gone")])
+    await flow.async_step_confirm()
+    flow.hass.data[DOMAIN][ENTRY_ID]._async_bus_scan_settled.return_value = False
+
+    result = await flow.async_step_confirm({"entities": ["sensor.gone"]})
+
+    assert result == {"type": "abort"}
+    registry.async_remove.assert_not_called()
+
+
+# Intent: removing an entity does not remove a device that only then becomes empty.
+# Why: the device was not empty at preview and therefore was never offered for selection.
 async def test_fix_flow_removes_the_device_that_is_left_empty() -> None:
     flow, _, devices = _flow([_row("sensor.gone", "ebusd_hmu_gone", device_id="dev-zone2")])
     lookup = sys.modules["homeassistant.helpers.device_registry"].async_entries_for_config_entry
-    lookup.return_value = [SimpleNamespace(id="dev-zone2", identifiers={(DOMAIN, "z2")})]
+    lookup.return_value = [_device("dev-zone2", {(DOMAIN, "z2")})]
 
-    await flow.async_step_confirm({})
+    await flow.async_step_confirm()
+    await flow.async_step_confirm({"entities": ["sensor.gone"]})
 
-    lookup.assert_called_once_with(devices, ENTRY_ID)
-    devices.async_remove_device.assert_called_once_with("dev-zone2")
+    devices.async_remove_device.assert_not_called()
 
 
 # Intent: the repair offers and removes an empty Zone 2 device when no entity is stale, and removes no entity row.
@@ -455,10 +616,10 @@ async def test_fix_flow_removes_the_device_that_is_left_empty() -> None:
 async def test_fix_flow_removes_an_empty_device_without_stale_entities() -> None:
     flow, registry, devices = _flow([_row("sensor.fine", "ebusd_hmu_generated0", device_id="dev-hmu")], states={})
     lookup = sys.modules["homeassistant.helpers.device_registry"].async_entries_for_config_entry
-    lookup.return_value = [SimpleNamespace(id="dev-z2", identifiers={(DOMAIN, "z2")}, name="Zone 2", labels=set())]
+    lookup.return_value = [_device("dev-z2", {(DOMAIN, "z2")}, name="Zone 2", labels=set())]
 
     shown = await flow.async_step_confirm()
-    done = await flow.async_step_confirm({})
+    done = await flow.async_step_confirm({"devices": ["dev-z2"]})
 
     assert shown == {"type": "form"} and done == {"type": "create_entry"}
     assert flow.async_show_form.call_args.kwargs["description_placeholders"]["device_count"] == "1"
@@ -471,7 +632,7 @@ async def test_fix_flow_removes_an_empty_device_without_stale_entities() -> None
 async def test_fix_flow_aborts_without_a_connection() -> None:
     flow, registry, _ = _flow([_row("sensor.gone", "ebusd_hmu_gone")], connected=False)
 
-    result = await flow.async_step_confirm({})
+    result = await flow.async_step_confirm()
 
     assert result == {"type": "abort"}
     registry.async_remove.assert_not_called()
@@ -649,12 +810,13 @@ async def test_fix_flow_preview_lists_dormant_entities_too() -> None:
     registry.async_update_entity.assert_not_called()
 
 
-# Intent: confirming removes the orphans and switches the dormant entities off, then finishes the flow.
-# Why: one confirmation covers the whole preview; the dormant rows are switched off, never deleted.
+# Intent: confirming removes selected orphans and switches selected dormant entities off.
+# Why: dormant rows are switched off, never deleted, and nothing else is selected implicitly.
 async def test_fix_flow_confirm_switches_dormant_off_and_removes_orphans() -> None:
     flow, registry, _ = _flow(DORMANT_ROWS, states=DORMANT_STATES, entities=DORMANT_ENTITIES)
 
-    result = await flow.async_step_confirm({})
+    await flow.async_step_confirm()
+    result = await flow.async_step_confirm({"entities": ["sensor.gone"], "dormant": ["sensor.storage_top"]})
 
     assert result == {"type": "create_entry"}
     assert [call.args[0] for call in registry.async_remove.call_args_list] == ["sensor.gone"]
@@ -668,7 +830,7 @@ async def test_fix_flow_with_only_dormant_entities_shows_the_form_and_removes_no
     flow, registry, _ = _flow(rows, states={"sensor.storage_top": UNKNOWN}, entities=DORMANT_ENTITIES)
 
     shown = await flow.async_step_confirm()
-    done = await flow.async_step_confirm({})
+    done = await flow.async_step_confirm({"dormant": ["sensor.storage_top"]})
 
     assert shown == {"type": "form"} and done == {"type": "create_entry"}
     registry.async_remove.assert_not_called()

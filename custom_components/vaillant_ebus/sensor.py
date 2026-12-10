@@ -137,7 +137,11 @@ class EbusdSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], S
     # cannot freeze the entity on its last value.
     @property
     def native_value(self) -> float | str | None:
-        raw = get_register_value(self.coordinator, self._desc.circuit, self._desc.name, self._desc.field)
+        raw = (
+            self.coordinator.temporary_register_value(self._desc.circuit, self._desc.name)
+            if self._desc.temporary
+            else get_register_value(self.coordinator, self._desc.circuit, self._desc.name, self._desc.field)
+        )
         # Every slot of an error register empty, in whatever form the device answers, is `none` (issue #267).
         if is_no_error_answer(self._desc.name, raw):
             return "none"

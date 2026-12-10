@@ -10,6 +10,7 @@ import re
 import tempfile
 import time
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 from functools import lru_cache, partial
 from typing import Any, TypedDict
@@ -70,7 +71,9 @@ from .backend.models import (
 )
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import (
+    build_hybrid_temporary_reads,
     build_runtime_defines,
+    is_hybrid_temporary_read,
     read_only_timer_programs,
     strong_assumption_register_keys,
     uses_b555_day_writes,
@@ -439,6 +442,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # Pauses the cyclic active reads while the adapter fails every bus request (issue #193).
         self._bus_guard = BusErrorGuard()
         self._runtime_definitions: dict[str, str] = {}
+        self._temporary_values: dict[str, str] = {}
+        self._temporary_last_read: dict[str, float] = {}
         # ebusd's answer to each runtime definition (`ok` or the error text), for the discovery dump (issue #31 HMUX0).
         self._runtime_define_results: dict[str, str] = {}
         # Accepted definitions (casefolded `circuit.name`) that a usable `find` has listed. One that disappears again
@@ -865,6 +870,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if self._stopped or self._unload_requested:
             return
         self._ebusd_connected = False
+        self._temporary_values.clear()
         self._started = False
         self._ebusd_repair_pending = True
         if self._unreachable_since is None:
@@ -884,6 +890,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if previous is not None:
             graph = merge_device_graphs(previous, graph)
         self._graph = graph
+        self._temporary_values = self._usable_temporary_values()
 
         for rk, raw in graph.raw_registers.items():
             if "." not in rk:
@@ -1055,6 +1062,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             await self._apply_discovery_graph(discovered, "delayed")
         elif self._graph is not None:
             self._graph = merge_device_graphs(self._graph, discovered)
+        self._temporary_values = self._usable_temporary_values()
 
     # Remove cached registers the bus no longer explains and switch off their entities; clear sentinel values.
     # `prune_allowed` False keeps every register and entity (ebusd still scans, issue #221) but still clears sentinels.
@@ -1450,6 +1458,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 field_uid = f"ebusd_{circuit}_{suffix}_{field}"
                 if field_uid.casefold() not in fields_off_by_default:
                     desired_uids.add(field_uid)
+        desired_uids.update(
+            entity.unique_id.casefold() for entity in current_entities if entity.temporary and entity.enabled_by_default
+        )
         # A row on another platform than the one generated now (an old `sensor.*` copy of a Status07 bit that is a
         # binary sensor today) shares the unique id but no longer has an entity, so it must stay disabled.
         generated_platforms = {entity.unique_id: entity.entity_type or "sensor" for entity in current_entities}
@@ -1514,6 +1525,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             _LOGGER.info("ebusd no longer lists our definitions on %s; sending them again", sorted(lost_circuits))
             for key, definition in list(self._runtime_definitions.items()):
                 if definition.split(",", 3)[1].casefold() not in lost_circuits:
+                    continue
+                if is_hybrid_temporary_read(definition):
+                    _LOGGER.warning("Skipping obsolete persistent hybrid definition %s", key)
                     continue
                 response = await self.ebus.define_register(definition)
                 if self._stopped or self._unload_requested:
@@ -1709,6 +1723,31 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             return DEFAULT_ENERGY_DIVISOR
         return value if value > 0 else DEFAULT_ENERGY_DIVISOR
 
+    # Keep temporary read values only while their current owner is proven and no native register uses the name.
+    def _usable_temporary_values(self) -> dict[str, str]:
+        if (
+            self._graph is None
+            or not self._ebusd_connected
+            or self.ebus is None
+            or not self.ebus.is_connected
+            or getattr(self.ebus, "last_find_usable", None) is False
+        ):
+            return {}
+        allowed = {key.casefold() for key in build_hybrid_temporary_reads(self._graph)}
+        native = {key.casefold() for key in (*self._graph.raw_registers, *self._graph.placeholder_registers)}
+        return {
+            key: value
+            for key, value in self._temporary_values.items()
+            if key.casefold() in allowed and key.casefold() not in native
+        }
+
+    # Read a temporary sensor value without falling back to a native register or the persistent cache.
+    def temporary_register_value(self, circuit: str, name: str) -> str | None:
+        expected = f"{circuit}.{name}".casefold()
+        return next(
+            (value for key, value in self._usable_temporary_values().items() if key.casefold() == expected), None
+        )
+
     # Generate the entity descriptions with a platform hint per unique id, then record the platforms real values chose.
     # A register that reads `no data stored` keeps the platform it had (issue #152): the factory used to fall back to
     # `sensor`, Home Assistant kept both registry rows and the stale-entity repair listed the abandoned one. The hints
@@ -1719,6 +1758,22 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         hints = cleanup.registry_platforms(entity_registry.async_get(self.hass), self._entry.entry_id)
         hints.update(self._determined_platforms)
         entities = self.entity_factory.generate(graph, yaml_overrides=yaml_overrides, known_platforms=hints)
+        temporary = self._usable_temporary_values() if graph is self._graph else {}
+        if temporary:
+            nodes = dict(graph.nodes)
+            for key in temporary:
+                circuit, _ = key.split(".", 1)
+                node = nodes[circuit]
+                nodes[circuit] = replace(node, registers=[*node.registers, key], has_data=True)
+            projected = replace(graph, nodes=nodes, raw_registers={**graph.raw_registers, **temporary})
+            temporary_keys = frozenset(key.casefold() for key in temporary)
+            entities.extend(
+                entity
+                for entity in self.entity_factory.generate(
+                    projected, yaml_overrides=yaml_overrides, known_platforms=hints, temporary_keys=temporary_keys
+                )
+                if entity.temporary
+            )
         self._determined_platforms.update(determined_platforms(entities))
         return entities
 
@@ -1943,6 +1998,92 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     def _fallback_candidate(self, logical_circuit: str, name: str) -> str | None:
         return fallback_candidate(self._graph, self.resolve_register_circuit, logical_circuit, name)
 
+    # Read temporary settings only with current hardware proof and without replacing native ebusd messages.
+    async def _read_temporary_settings(self) -> None:
+        if self._graph is None or self.ebus is None or not self._ebusd_connected or not self.ebus.is_connected:
+            return
+        ebus = self.ebus
+        if getattr(ebus, "last_find_usable", None) is False:
+            self._temporary_values.clear()
+            return
+        definitions = build_hybrid_temporary_reads(self._graph)
+        allowed = {key.casefold() for key in definitions}
+        native = {key.casefold() for key in (*self._graph.raw_registers, *self._graph.placeholder_registers)}
+        self._temporary_values = {
+            key: value
+            for key, value in self._temporary_values.items()
+            if key.casefold() in allowed and key.casefold() not in native
+        }
+        added = False
+        for key, definition in definitions.items():
+            if self._stopped or self._unload_requested:
+                return
+            if (
+                self._graph is None
+                or key not in build_hybrid_temporary_reads(self._graph)
+                or self.ebus is not ebus
+                or not self._ebusd_connected
+                or getattr(ebus, "last_find_usable", None) is False
+                or not ebus.is_connected
+            ):
+                self._temporary_values.clear()
+                break
+            native = {item.casefold() for item in (*self._graph.raw_registers, *self._graph.placeholder_registers)}
+            if key.casefold() in native or not self._bus_guard.allow():
+                continue
+            now = time.monotonic()
+            if (
+                now - self._temporary_last_read.get(key.casefold(), float("-inf"))
+                < ENERGY_POLL_INTERVAL.total_seconds()
+            ):
+                continue
+            self._temporary_last_read[key.casefold()] = now
+            circuit, _ = key.split(".", 1)
+            try:
+                raw = await ebus.read_temporary_definition(definition, raise_transport_errors=True)
+            except ConnectionError, TimeoutError, OSError:
+                self._bus_guard.observe_transport_failure()
+                self._temporary_values.pop(key, None)
+                raise
+            if self._stopped or self._unload_requested:
+                return
+            if self._bus_guard.observe(circuit, raw):
+                _LOGGER.warning("Pausing active ebusd reads after repeated bus errors (last: %s)", key)
+            current_definitions = build_hybrid_temporary_reads(self._graph)
+            current_native = (
+                {item.casefold() for item in (*self._graph.raw_registers, *self._graph.placeholder_registers)}
+                if self._graph is not None
+                else set()
+            )
+            if (
+                key not in current_definitions
+                or key.casefold() in current_native
+                or self.ebus is not ebus
+                or not self._ebusd_connected
+                or getattr(ebus, "last_find_usable", None) is False
+                or not ebus.is_connected
+            ):
+                self._temporary_values.pop(key, None)
+                continue
+            value = _usable_register_value(key, raw)
+            if value is None:
+                self._temporary_values.pop(key, None)
+                _LOGGER.warning("Temporary ebusd read %s returned no usable value: %s", key, raw)
+                continue
+            added |= key not in self._temporary_values
+            self._temporary_values[key] = value
+        if added and self._graph is not None:
+            graph = self._graph
+            yaml_overrides = await self._async_load_yaml_overrides()
+            if self._stopped or self._unload_requested or self._graph is not graph:
+                return
+            generated = self._generate_entities(graph, yaml_overrides)
+            known = {(entity.entity_type, entity.unique_id) for entity in self.entities}
+            additions = [entity for entity in generated if (entity.entity_type, entity.unique_id) not in known]
+            self.entities = merge_entities(self.entities, generated)
+            self._add_new_entities(additions)
+            await self._enable_registry_entities([], generated)
+
     # Read only mapped registers that are safe for active fallback polling.
     # Fallback probes must not bypass per-register polling restrictions.
     async def _fallback_read(
@@ -1976,8 +2117,6 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             withheld=self._withheld_runtime_registers,
             retry_reads=retry_reads or set(),
         )
-        if not candidates:
-            return
         # Every-poll values ask ebusd for a value younger than half the poll interval; all other reads may use its
         # cache (300 s by default), which keeps settings and counters off the bus (issue #260).
         live_reads = plan_live_reads(self._graph, self._runtime_definitions)
@@ -2079,6 +2218,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 raise
             except Exception as exc:
                 _LOGGER.warning("Fallback read failed: %s (%s)", key, exc)
+        if include_energy:
+            await self._read_temporary_settings()
         if self._stopped or self._unload_requested:
             return
         if self._graph is not None:
@@ -2172,6 +2313,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                     return {"ebusd": await self._async_values_from_registers()}
                 if getattr(self.ebus, "last_find_usable", None) is False:
                     _LOGGER.warning("ebusd find returned no usable rows; keeping the current graph topology")
+                    self._temporary_values.clear()
                     error_registers: set[str] = set()
                     for line in lines:
                         circuit, name, value = DiscoveryService._parse_register(line)

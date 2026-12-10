@@ -245,6 +245,26 @@ CONTROLLER_HYBRID_SETTINGS = (
 )
 CONTROLLER_HYBRID_SETTING_NAMES = frozenset(name for name, _, _ in CONTROLLER_HYBRID_SETTINGS)
 
+
+# Build isolated read definitions only for the currently identified VRC 700 owner.
+def build_hybrid_temporary_reads(graph: DeviceGraph | None) -> dict[str, str]:
+    owner = profile_owner(graph, VRC700_SW0614)
+    if owner is None:
+        return {}
+    return {
+        f"{owner}.{name}": f"r,{owner},{name},{name},31,15,B524,02000000{ident}00,ign,,IGN:4,,,,{fields}"
+        for name, ident, fields in CONTROLLER_HYBRID_SETTINGS
+    }
+
+
+# Recognize the old persistent form so a resend cannot replace an ebusd message.
+def is_hybrid_temporary_read(definition: str) -> bool:
+    parts = definition.split(",", 8)
+    if len(parts) < 8 or parts[0] != "r" or parts[4:7] != ["31", "15", "B524"]:
+        return False
+    return any(parts[2] == name and parts[7] == f"02000000{ident}00" for name, ident, _ in CONTROLLER_HYBRID_SETTINGS)
+
+
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
 # on an HMU00 SW0607, so a stopped compressor still showed as running.
 HEAT_PUMP_PLAIN_READ_RUN_DATA = frozenset(
@@ -510,9 +530,6 @@ def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]
         for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_SW0502))
         if owner is not None
     )
-    hybrid_owner = profile_owner(graph, VRC700_SW0614)
-    if hybrid_owner is not None:
-        strong_keys |= frozenset(f"{hybrid_owner}.{name}".casefold() for name in CONTROLLER_HYBRID_SETTING_NAMES)
     if hmux0_sw0406_owner(graph) is None:
         return strong_keys
     # The full build decides, because the "own CSV" check needs every name the integration defines on the circuit.
@@ -993,12 +1010,6 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
     defines.extend(silent_timer_slot_definitions(graph))
     defines.extend(bass3_timer_definitions(graph))
     defines.extend(heat_pump_setting_definitions(graph))
-    hybrid_owner = profile_owner(graph, VRC700_SW0614)
-    if hybrid_owner is not None:
-        defines.extend(
-            f"r,{hybrid_owner},{name},{name},31,15,B524,02000000{ident}00,ign,,IGN:4,,,,{fields}"
-            for name, ident, fields in CONTROLLER_HYBRID_SETTINGS
-        )
     defines.extend(writable_setting_definitions(graph))
     if is_hmux0_0303_0504:
         sw0303 = hmux0_sw0303_circuit

@@ -57,9 +57,13 @@
       },
       "purge_entities": {
         "title": "Purge Stale Entities",
-        "description": "This will remove {count} Vaillant eBUS entities that no entity provides any more (for example a zone or register the controller no longer reports), and Vaillant eBUS devices left without entities.\n\n{entities}\n\nIt will also remove {device_count} Vaillant eBUS devices that have no entities any more (for example a zone you do not use).\n\n{devices}\n\nIt will also switch off {dormant_count} enabled entities that have no data and that a new installation would not switch on (for example a sensor for hardware you do not have). They are not deleted. Each one switches on again by itself when its register returns a value.\n\n{dormant}\n\nEntities that you renamed, hid, labelled or assigned to an area are kept ({kept}).",
+        "description": "Choose the items to remove or switch off. Nothing is selected by default. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nPossible stale entities ({count}):\n{entities}\n\nEmpty devices ({device_count}):\n{devices}\n\nEntities without data ({dormant_count}):\n{dormant}\n\nCustomized entities are kept unless you explicitly select them ({kept}).",
         "data": {
-          "confirm": "I understand that these entity registry entries will be removed"
+          "entities": "Entities to remove",
+          "customized_entities": "Customized entities to remove, including their settings",
+          "zone_entities": "Possibly active zone entities to remove, including their settings",
+          "dormant": "Entities to switch off",
+          "devices": "Empty devices to remove"
         }
       },
       "rediscover": {
@@ -73,9 +77,10 @@
     "abort": {
       "export_started": "Discovery dump export started. The YAML file is written in the background — a notification will appear when it is ready.",
       "changes_saved": "Settings saved and applied — the integration is reloading.",
-      "entities_purged": "Cleanup finished: stale entities were removed and entities without data were switched off.",
+      "entities_purged": "Cleanup finished. Only selected items were processed.",
       "purge_not_confirmed": "Nothing was removed or switched off.",
-      "purge_unavailable": "Purge was refused because active discovery data is unavailable.",
+      "purge_unavailable": "Cleanup was refused because discovery is unavailable or the bus is still scanning.",
+      "purge_selection_changed": "The selection changed since the preview. Nothing was changed; open cleanup again.",
       "rediscover_started": "eBUS rediscovery started. Entities will reappear as discovery completes.",
       "rediscover_unavailable": "Rediscovery was refused because the integration is not loaded.",
       "rediscover_not_confirmed": "eBUS rediscovery was not started.",
@@ -100,11 +105,20 @@
         "step": {
           "confirm": {
             "title": "Remove stale entities",
-            "description": "{count} Vaillant eBUS entities exist in Home Assistant that the integration no longer provides, for example from a zone or register the controller no longer reports. Submit removes them, and any Vaillant eBUS device left empty.\n\n{entities}\n\nSubmit also removes {device_count} Vaillant eBUS devices that have no entities any more, for example a zone you do not use.\n\n{devices}\n\nAlso, {dormant_count} enabled entities have no data and a new installation would not switch them on, for example a sensor for hardware you do not have. Submit also switches them off. They are not deleted, and each one switches on again by itself when its register returns a value.\n\n{dormant}\n\nEntities that you renamed, hid, labelled or assigned to an area are kept ({kept}). Nothing changes before you select Submit."
+            "description": "Choose the items to remove or switch off. Nothing is selected by default. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nPossible stale entities ({count}):\n{entities}\n\nEmpty devices ({device_count}):\n{devices}\n\nEntities without data ({dormant_count}):\n{dormant}\n\nCustomized entities are kept unless you explicitly select them ({kept}).",
+            "data": {
+              "entities": "Entities to remove",
+              "customized_entities": "Customized entities to remove, including their settings",
+              "zone_entities": "Possibly active zone entities to remove, including their settings",
+              "dormant": "Entities to switch off",
+              "devices": "Empty devices to remove"
+            }
           }
         },
         "abort": {
-          "cleanup_unavailable": "The integration is not connected to ebusd right now, so nothing was removed. Try again when ebusd is reachable."
+          "cleanup_unavailable": "Cleanup was refused because discovery is unavailable or the bus is still scanning.",
+          "selection_changed": "The selection changed since the preview. Nothing was changed; open the repair again.",
+          "nothing_selected": "Nothing was removed or switched off."
         }
       }
     }

@@ -20,7 +20,6 @@ from .hardware_profiles import (
     FIRMWARE_ENERGY_REREADS,
     HMU00_B509_HEAT_OUTPUT,
     HMU00_B509_POWER,
-    VRC700_SW0614,
     profile_owner,
 )
 from .mapping import (
@@ -35,7 +34,6 @@ from .register_map_other import E7C_REREAD_REGISTERS
 from .runtime_definitions import (
     BOILER_FLAME_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
-    CONTROLLER_HYBRID_SETTING_NAMES,
     CONTROLLER_SLOW_COUNTERS,
     DISCOVERED_PLAIN_READ_POLLED_REGISTERS,
     HEAT_PUMP_LIVE_ENERGY_REGISTERS,
@@ -104,7 +102,7 @@ def _is_energy_polled_definition(access: str, name: str, message: str, definitio
     return (
         message == "B516"
         or (message == "B511" and name in HMUX0_COMPRESSOR_COUNTER_NAMES)
-        or (message == "B524" and name in INTEGRATION_POLLED_CONTROLLER_REGISTERS | CONTROLLER_HYBRID_SETTING_NAMES)
+        or (message == "B524" and name in INTEGRATION_POLLED_CONTROLLER_REGISTERS)
         or (message == "B51A" and name in HEAT_PUMP_SETTING_NAMES)
         or (message == "B509" and name in HMUX0_SW0406_ENERGY_READ_REGISTERS)
         # Only the hot water slots of issue #208 here; the silent mode and BASS3 calendar slots follow the 15-minute
@@ -116,13 +114,9 @@ def _is_energy_polled_definition(access: str, name: str, message: str, definitio
 # Nominate the integration's own plain-`r` definitions that the energy poll re-reads, on a circuit the graph has.
 def _energy_polled_definitions(graph: DeviceGraph, runtime_definitions: Mapping[str, str]) -> list[Read]:
     node_keys = {node_key.casefold() for node_key in graph.nodes}
-    hybrid_owner = profile_owner(graph, VRC700_SW0614)
     reads: list[Read] = []
     for definition in runtime_definitions.values():
         access, circuit, name, _, _, _, message = definition.split(",", 7)[:7]
-        if message == "B524" and name in CONTROLLER_HYBRID_SETTING_NAMES:
-            if hybrid_owner is None or circuit.casefold() != hybrid_owner.casefold():
-                continue
         if _is_energy_polled_definition(access, name, message, definition) and circuit.casefold() in node_keys:
             reads.append((circuit, name))
     return reads

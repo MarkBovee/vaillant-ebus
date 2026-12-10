@@ -14,7 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 
-from . import cleanup
+from . import cleanup, cleanup_selection
 from .const import (
     CONF_AWAY_DURATION,
     CONF_COOLING_DURATION,
@@ -188,6 +188,7 @@ class VaillantOptionsFlow(OptionsFlow):
     # Initialize options flow with config entry
     def __init__(self, config_entry: ConfigEntry) -> None:
         self._config_entry = config_entry
+        self._cleanup_preview: cleanup_selection.CleanupPreview | None = None
 
     # Menu: choose between settings, maintenance actions, and export dump
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> FlowResult:
@@ -196,47 +197,58 @@ class VaillantOptionsFlow(OptionsFlow):
             menu_options=["settings", "purge_entities", "rediscover", "export_dump"],
         )
 
-    # preview, then remove stale registry entities and switch off enabled entities without data.
-    # One confirmation covers both lists; nothing is changed before the user ticks the box, and the report is
-    # refused while ebusd is not connected.
+    # Preview cleanup candidates and apply only the unchanged rows explicitly selected by the user.
     async def async_step_purge_entities(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Remove registry entities that no entity provides any more, after a preview and a confirmation."""
         entry_id = self._config_entry.entry_id
         registry = entity_registry.async_get(self.hass)
         devices = device_registry.async_get(self.hass)
         device_entries = device_registry.async_entries_for_config_entry(devices, entry_id)
         coordinator = self.hass.data.get(DOMAIN, {}).get(entry_id)
-        # The list is rebuilt on submit: states may have changed while the form was open.
+        report = cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
+        if report is None or not await coordinator._async_bus_scan_settled():
+            _LOGGER.warning("Refusing to purge Vaillant eBUS entities without a settled, active discovery")
+            return self.async_abort(reason="purge_unavailable")
+        device_entries = device_registry.async_entries_for_config_entry(devices, entry_id)
+        if self.hass.data.get(DOMAIN, {}).get(entry_id) is not coordinator:
+            return self.async_abort(reason="purge_unavailable")
         report = cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
         if report is None:
-            _LOGGER.error("Refusing to purge Vaillant eBUS entities without active discovery")
             return self.async_abort(reason="purge_unavailable")
         if user_input is not None:
-            if not user_input.get("confirm"):
+            if self._cleanup_preview is None:
+                return self.async_abort(reason="purge_selection_changed")
+            selection = cleanup_selection.resolve_selection(
+                self._cleanup_preview, report, registry, device_entries, user_input
+            )
+            if selection is None:
+                return self.async_abort(reason="purge_selection_changed")
+            if not (selection.entities or selection.dormant or selection.devices):
                 return self.async_abort(reason="purge_not_confirmed")
-            removed = cleanup.RemovalResult(entities=0, devices=0)
-            if report.has_removals:
-                removed = cleanup.remove_orphans(
-                    registry, devices, DOMAIN, [item.entity_id for item in report.orphans], device_entries
-                )
-            switched_off = cleanup.disable_dormant(
-                registry, [item.entity_id for item in report.dormant], RegistryEntryDisabler.INTEGRATION
+            removed, switched_off = cleanup_selection.apply_selection(
+                selection,
+                self._cleanup_preview,
+                registry,
+                devices,
+                device_entries,
+                self.hass.states,
+                DOMAIN,
+                entry_id,
+                RegistryEntryDisabler.INTEGRATION,
             )
             _LOGGER.info(
-                "Purged %d orphaned Vaillant eBUS entities and %d empty devices, switched off %d entities without data "
-                "(%d customised entities kept)",
+                "Removed %d selected Vaillant eBUS entities and %d empty devices; switched off %d entities",
                 removed.entities,
                 removed.devices,
                 switched_off,
-                len(report.kept_customized),
             )
             return self.async_abort(reason="entities_purged")
-        if not report.has_work:
+        if not report.has_manual_work:
             return self.async_abort(reason="nothing_to_purge")
+        self._cleanup_preview = cleanup_selection.make_preview(report, registry, device_entries)
         return self.async_show_form(
             step_id="purge_entities",
             description_placeholders=cleanup.report_placeholders(report),
-            data_schema=vol.Schema({vol.Required("confirm", default=False): cv.boolean}),
+            data_schema=cleanup_selection.form_schema(self._cleanup_preview),
         )
 
     # Options step: after confirmation, reconnect to ebusd and rebuild the discovery graph.

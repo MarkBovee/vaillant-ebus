@@ -3025,9 +3025,7 @@ async def test_issue272_cached_fan_counter_reconciled_after_discovery(
         from homeassistant.helpers import entity_registry
 
         monkeypatch.setattr(entity_registry, "async_get", MagicMock(return_value=registry))
-        lines = load_find_lines(
-            "community/hmu00_issue102_heating_start_2026-10-25_090329_discovery.yaml", after=True
-        )
+        lines = load_find_lines("community/hmu00_issue102_heating_start_2026-10-25_090329_discovery.yaml", after=True)
         if case == "other_hardware":
             lines = [line.replace("HMU00;0308;0403", "HMU00;0522;5103") for line in lines]
         if case == "ambiguous":
@@ -7320,7 +7318,13 @@ async def test_stale_entities_issue_follows_the_registry() -> None:
 
         # A leftover Zone 2 device without any entity row raises the issue on its own (owner, 2026-11-25).
         registry.entities.values.side_effect = lambda: [row]
-        zone2 = types.SimpleNamespace(id="dev-z2", identifiers={("vaillant_ebus", "z2")}, name="Zone 2", labels=set())
+        zone2 = types.SimpleNamespace(
+            id="dev-z2",
+            identifiers={("vaillant_ebus", "z2")},
+            config_entry_id="entry-1",
+            name="Zone 2",
+            labels=set(),
+        )
         device_registry.async_entries_for_config_entry = MagicMock(return_value=[zone2])
         repairs_stub.async_create_stale_entities.reset_mock()
 
