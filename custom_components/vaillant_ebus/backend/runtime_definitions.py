@@ -234,6 +234,10 @@ INTEGRATION_POLLED_CONTROLLER_REGISTERS = frozenset(
     {"z1RoomHumidity", "ManualCoolingStartDate", "ManualCoolingEndDate"}
 )
 
+# Scan id prefixes of resolved controllers that do not speak B524 (issue #179 for BAI; VRC 470 `47000` answers
+# `invalid position in decode`). Their B524 runtime definitions are withheld.
+_NO_B524_SCAN_TYPES = ("BAI", "47000")
+
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
 # on an HMU00 SW0607, so a stopped compressor still showed as running.
 HEAT_PUMP_PLAIN_READ_RUN_DATA = frozenset(
@@ -909,7 +913,8 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
         )
         if resolution.status != ResolutionStatus.UNIQUE:
             return None
-        # B524 belongs to the VRC700-family controllers, never to a BAI boiler interface.
+        # B524 belongs to the VRC700-family controllers, never to a BAI boiler interface or a VRC 470 (`47000`, which
+        # answers B524 with `invalid position in decode`).
         # A BAI that owns control registers is resolved as the heating controller when the real controller
         # (e.g. a VRC350 `35000`) is not typed as one; the `r5` poll definitions then spin on `invalid position`
         # (issue #179). The scan id says what the node is, so no per-model circuit name is needed; the real
@@ -918,7 +923,7 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             is_controller_circuit(parts[1])
             and definition.split(",")[6:7] == ["B524"]
             and resolution.node is not None
-            and resolution.node.scan_type.upper().startswith("BAI")
+            and resolution.node.scan_type.upper().startswith(_NO_B524_SCAN_TYPES)
         ):
             withheld_registers.add((resolution.node.circuit.casefold(), parts[2].casefold()))
             return None

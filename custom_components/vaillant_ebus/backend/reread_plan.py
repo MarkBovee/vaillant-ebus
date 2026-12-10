@@ -16,7 +16,15 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
-from .hardware_profiles import FIRMWARE_ENERGY_REREADS, HMU00_B509_HEAT_OUTPUT, HMU00_B509_POWER, profile_owner
+from .hardware_profiles import (
+    FIRMWARE_ENERGY_REREADS,
+    HMU00_B509_HEAT_OUTPUT,
+    HMU00_B509_POWER,
+    VRC470,
+    VRC470_PLAIN_READ_REGISTERS,
+    node_matches,
+    profile_owner,
+)
 from .mapping import (
     HMUX0_SW0407_ACTIVE_READ_REGISTERS,
     REGISTER_MAP,
@@ -237,6 +245,16 @@ def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str])
     return _discovered_reads(graph, names, controller.circuit)
 
 
+# Nominate the plain-`r` live values of a VRC 470 on the resolved heating controller. `15.470.csv` names them per
+# heating circuit (`Hc1DayTemp`, `Hc1OPMode`) where `_CONTROLLER_PLAIN_READ` expects CTLV2 zones, so they froze at the
+# first read.
+def _vrc470_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    controller = graph.heating_controller_result().node
+    if controller is None or not node_matches(VRC470, controller):
+        return []
+    return _discovered_reads(graph, VRC470_PLAIN_READ_REGISTERS, controller.circuit)
+
+
 # Nominate the heat pump run data of `HEAT_PUMP_PLAIN_READ_RUN_DATA` on the discovered heat pump.
 def _heat_pump_run_data_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_PLAIN_READ_RUN_DATA)
@@ -431,6 +449,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#267", Cadence.ENERGY_INTERVAL, _error_slot_reads),
     RereadRule("#227 controller", Cadence.ENERGY_INTERVAL, _controller_plain_reads),
     RereadRule("#227 run data", Cadence.ENERGY_INTERVAL, _heat_pump_run_data_reads),
+    RereadRule("#227 VRC470", Cadence.ENERGY_INTERVAL, _vrc470_plain_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),
     RereadRule("#205 SW0406", Cadence.EVERY_POLL, _hmux0_sw0406_active_reads),
