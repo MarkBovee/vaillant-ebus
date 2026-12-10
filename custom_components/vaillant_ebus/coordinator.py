@@ -69,7 +69,12 @@ from .backend.models import (
     zero_idle_registers,
 )
 from .backend.reread_plan import plan_live_reads
-from .backend.runtime_definitions import build_runtime_defines, read_only_timer_programs, uses_b555_day_writes
+from .backend.runtime_definitions import (
+    build_runtime_defines,
+    read_only_timer_programs,
+    strong_assumption_register_keys,
+    uses_b555_day_writes,
+)
 from .backend.writable_settings import WRITABLE_SETTING_NAMES, setting_write_text, writable_setting
 from .const import (
     CONF_EBUSD_HOST,
@@ -1422,8 +1427,14 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             for entity in current_entities
             if entity.enabled_by_default is False and is_no_error_answer(entity.name, entity.raw_value)
         }
+        strong_keys = strong_assumption_register_keys(self._graph)
+        strong_off = {
+            cleanup.register_key_fold(entity)
+            for entity in current_entities
+            if entity.enabled_by_default is False and cleanup.register_key_fold(entity) in strong_keys
+        }
         for key in register_keys:
-            if key.casefold() in quiet_errors:
+            if key.casefold() in quiet_errors | strong_off:
                 continue
             circuit, name = key.split(".", 1)
             suffix = name.lower().replace(" ", "_")

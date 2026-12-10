@@ -22,6 +22,7 @@ from .hardware_profiles import (
     HMUX0_B509_MONITORING,
     HMUX0_SW0407_ACTIVE_POWER,
     HMUX0_SW0502,
+    VRC700_SW0614,
     HardwareProfile,
     node_matches,
     profile_owner,
@@ -233,6 +234,16 @@ HMUX0_COMPRESSOR_COUNTER_NAMES = frozenset({"CompressorHc", "CompressorHwc"})
 INTEGRATION_POLLED_CONTROLLER_REGISTERS = frozenset(
     {"z1RoomHumidity", "ManualCoolingStartDate", "ManualCoolingEndDate"}
 )
+
+# Reporter-tested reads on VRC 700 SW0614 (issue #280); meanings remain strong assumptions on this firmware.
+CONTROLLER_HYBRID_SETTINGS = (
+    ("HybridManager", "0f", "value,,UCH,0=trivalence;1=bivalence,,"),
+    ("HcAlternativePoint", "22", "value,,EXP,,°C,"),
+    ("HcBivalencePoint", "23", "value,,EXP,,°C,"),
+    ("BackupBoiler", "24", "value,,UCH,0=off;1=heat;2=water;3=heatandwater,,"),
+    ("HcEmergencyTemp", "26", "value,,EXP,,°C,"),
+)
+CONTROLLER_HYBRID_SETTING_NAMES = frozenset(name for name, _, _ in CONTROLLER_HYBRID_SETTINGS)
 
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
 # on an HMU00 SW0607, so a stopped compressor still showed as running.
@@ -494,17 +505,20 @@ def bass3_timer_definitions(graph: DeviceGraph | None) -> list[str]:
 def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
     if graph is None:
         return frozenset()
-    heat_output = frozenset(
+    strong_keys = frozenset(
         f"{owner}.RunDataHeatOutput".casefold()
         for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_SW0502))
         if owner is not None
     )
+    hybrid_owner = profile_owner(graph, VRC700_SW0614)
+    if hybrid_owner is not None:
+        strong_keys |= frozenset(f"{hybrid_owner}.{name}".casefold() for name in CONTROLLER_HYBRID_SETTING_NAMES)
     if hmux0_sw0406_owner(graph) is None:
-        return heat_output
+        return strong_keys
     # The full build decides, because the "own CSV" check needs every name the integration defines on the circuit.
     # The date only enters the B516 day/month ids, never a name.
     names = {name.casefold() for name in HMUX0_SW0406_ENERGY_READ_REGISTERS}
-    return heat_output | frozenset(
+    return strong_keys | frozenset(
         ".".join(parts[1:3]).casefold()
         for definition in build_runtime_defines(graph, datetime(2026, 1, 1))
         if (parts := definition.split(",", 3))[0] == "r" and parts[2].casefold() in names
@@ -979,6 +993,12 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
     defines.extend(silent_timer_slot_definitions(graph))
     defines.extend(bass3_timer_definitions(graph))
     defines.extend(heat_pump_setting_definitions(graph))
+    hybrid_owner = profile_owner(graph, VRC700_SW0614)
+    if hybrid_owner is not None:
+        defines.extend(
+            f"r,{hybrid_owner},{name},{name},31,15,B524,02000000{ident}00,ign,,IGN:4,,,,{fields}"
+            for name, ident, fields in CONTROLLER_HYBRID_SETTINGS
+        )
     defines.extend(writable_setting_definitions(graph))
     if is_hmux0_0303_0504:
         sw0303 = hmux0_sw0303_circuit

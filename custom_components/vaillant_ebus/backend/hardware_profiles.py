@@ -125,6 +125,16 @@ CTLV2_SW0514 = HardwareProfile(
     hw=frozenset({"1104"}),
     evidence="issue #208 raw grab (slots 0-2, Tuesday); flexocompact_find.txt (same scan, Timeslots layout)",
 )
+# The VRC 700 in issue #280 answered five read-only hybrid settings matching its display.
+VRC700_SW0614 = HardwareProfile(
+    name="vrc700_sw0614",
+    scan_type="70000",
+    device_type="HEATING_CONTROLLER",
+    sw=frozenset({"0614"}),
+    hw=frozenset({"6903"}),
+    scan_address="scan.15",
+    evidence="issue #217 complete scan; issue #280 reporter's B524 reads and display observations",
+)
 # CTLV3 SW0808/HW8004 answers the silent mode slot read `B555 a5 00 04 <day> <slot>` for slots 1 and 2 (issue #256:
 # all seven days read 21:00-24:00 in slot 1, as on the display). Its ebusd configuration decodes slot 0 only. The
 # community CSV (R91g, upstream PR #707) uses the same program byte 04 for the silent mode.

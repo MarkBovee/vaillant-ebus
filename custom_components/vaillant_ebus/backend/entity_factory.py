@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from copy import copy
 from typing import Any
 
-from .hardware_profiles import unreliable_register_keys
+from .hardware_profiles import profile_owner, unreliable_register_keys
 from .mapping import (
     ELOBLOCK_GAS_REGISTERS,
     REGISTER_MAP,
@@ -31,6 +31,7 @@ from .models import (
     valid_zone_owners,
     zone_reports_room_temperature,
 )
+from .register_map_controller import PROFILE_REGISTER_OVERRIDES
 from .runtime_definitions import calendar_slot_register_keys, strong_assumption_register_keys
 from .writable_settings import WRITABLE_SETTING_NAMES, setting_labels, writable_setting
 
@@ -475,6 +476,12 @@ class EntityFactoryService:
         unreliable_keys = unreliable_register_keys(graph)
         strong_keys = strong_assumption_register_keys(graph)
         calendar_keys = calendar_slot_register_keys(graph)
+        profile_metadata = {
+            (owner.casefold(), name.casefold()): meta
+            for profile, registers in PROFILE_REGISTER_OVERRIDES
+            if (owner := profile_owner(graph, profile)) is not None
+            for name, meta in registers.items()
+        }
 
         reg_to_node: dict[str, DeviceNode] = {}
         for node in graph.nodes.values():
@@ -498,7 +505,7 @@ class EntityFactoryService:
                 # register, not standalone ebusd registers.
                 if is_field_key(rk):
                     continue
-                base_meta = copy(get_meta(circuit, name))
+                base_meta = copy(profile_metadata.get((circuit.casefold(), name_lower), get_meta(circuit, name)))
                 zone_setting_number = secondary_zone_setting_number(name)
                 # Why: a zone whose setting already had its control platform keeps it while the room temperature
                 # reads no data for a moment. Deciding again from that one value turned the zone 2 controls into

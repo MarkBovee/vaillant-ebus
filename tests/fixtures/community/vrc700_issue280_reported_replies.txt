@@ -1,0 +1,13 @@
+# Reporter-provided examples, not a discovery capture.
+# Source: https://github.com/MarkBovee/vaillant-ebus/issues/280
+15b52406020000002200 -> 08 03 00 22 00 00000040   (2.0)
+15b52406020000002300 -> 08 03 00 23 00 00000000   (0.0)
+15b52406020000002400 -> 06 03 00 24 00 0100       (1)
+15b52406020000002600 -> 08 03 00 26 00 0000c841   (25.0)
+15b52406020000000f00 -> 06 03 00 0f 00 0100       (1)
+
+r,700,HybridManager,HybridManager,31,15,B524,020000000f00,ign,,IGN:4,,,,value,,UCH,0=trivalence;1=bivalence,,
+r,700,HcAlternativePoint,HcAlternativePoint,31,15,B524,020000002200,ign,,IGN:4,,,,value,,EXP,,°C,
+r,700,HcBivalencePoint,HcBivalencePoint,31,15,B524,020000002300,ign,,IGN:4,,,,value,,EXP,,°C,
+r,700,BackupBoiler,BackupBoiler,31,15,B524,020000002400,ign,,IGN:4,,,,value,,UCH,0=off;1=heat;2=water;3=heatandwater,,
+r,700,HcEmergencyTemp,HcEmergencyTemp,31,15,B524,020000002600,ign,,IGN:4,,,,value,,EXP,,°C,
