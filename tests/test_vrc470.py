@@ -102,5 +102,20 @@ def test_vrc470_reads_fail_closed_on_conflicting_scan() -> None:
     assert REREAD._vrc470_plain_reads(graph, {}) == []
 
 
+# Intent: stale VRC470 node firmware or address metadata cannot authorize rereads.
+# Why: complete 47000 rows elsewhere must not make a mismatched retained controller node authoritative.
+def test_vrc470_reads_fail_closed_on_mismatched_node_metadata() -> None:
+    graph = _graph(VRC470_FIXTURE)
+    stale_controller = replace(
+        graph.nodes["470"],
+        scan_address="scan.99",
+        scan_sw="9999",
+        scan_hw="9999",
+    )
+    graph = replace(graph, nodes={**graph.nodes, "470": stale_controller})
+
+    assert REREAD._vrc470_plain_reads(graph, {}) == []
+
+
 # Intent: stale VRC470 node metadata cannot authorize plain-r reads after the current scan disappears.
 # Why: merge/rediscovery may keep the old node; only a complete current 47000 identity can nominate bus traffic.

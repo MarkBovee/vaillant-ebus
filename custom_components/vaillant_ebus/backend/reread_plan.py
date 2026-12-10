@@ -254,14 +254,26 @@ def _vrc470_owner(graph: DeviceGraph) -> str | None:
     controller = graph.heating_controller_result().node
     if controller is None or not node_matches(VRC470, controller):
         return None
-    identities = {
-        (row.scan_sw.casefold(), row.scan_hw.casefold())
+    identities = [
+        (row.address.casefold(), row.scan_sw.casefold(), row.scan_hw.casefold())
         for row in graph.scan_identities
         if row.complete and row.scan_type.casefold() == "47000"
-    }
-    if len(identities) != 1:
+    ]
+    if not identities:
+        return None
+    firmware_hardware = {(software, hardware) for _, software, hardware in identities}
+    if len(firmware_hardware) != 1:
         return None
     if any(not row.complete and row.scan_type.casefold() == "47000" for row in graph.scan_identities):
+        return None
+    if controller.scan_address and not any(
+        address == controller.scan_address.casefold() for address, _, _ in identities
+    ):
+        return None
+    if not any(
+        software == controller.scan_sw.casefold() and hardware == controller.scan_hw.casefold()
+        for _, software, hardware in identities
+    ):
         return None
     return controller.circuit
 
