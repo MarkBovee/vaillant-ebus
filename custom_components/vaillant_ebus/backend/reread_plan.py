@@ -290,13 +290,12 @@ def _heat_pump_every_poll_reads(graph: DeviceGraph, _definitions: Mapping[str, s
     return _heat_pump_reads(graph, HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS)
 
 
-# Nominate the heat pump power and yield of issue #259 for every poll.
+# Nominate heat pump power, yield and the energy integral of issue #259 for every poll.
 def _heat_pump_live_power_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS)
 
 
-# Nominate the slow heat pump live values of issue #259 (flow, weighted supply temperature, energy integral) for the
-# energy interval.
+# Nominate the slow heat pump live values of issue #259 for the energy interval.
 def _heat_pump_live_energy_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _heat_pump_reads(graph, HEAT_PUMP_LIVE_ENERGY_REGISTERS)
 

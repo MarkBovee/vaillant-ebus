@@ -137,6 +137,28 @@ def test_skip_reads_and_error_registers_are_excluded() -> None:
     assert target not in _plan(errored)
 
 
+# Intent: plan the discovered energy integral only when the existing bus-safety gates allow it.
+# Why: faster rereads must not poll missing, passive, withheld, or error-marked registers.
+def test_issue259_energy_integral_respects_polling_guards() -> None:
+    graph = _graph("community/hmu00_sw0517_issue259_2026-11-26_091330_discovery.yaml")
+    circuit = graph.heat_pump_result().node.circuit
+    target = (circuit, "EnergyIntegral")
+    key = f"{circuit}.EnergyIntegral"
+    assert target in _plan(graph)
+
+    absent = dataclasses.replace(
+        graph,
+        raw_registers={name: value for name, value in graph.raw_registers.items() if name.casefold() != key.casefold()},
+        placeholder_registers={name for name in graph.placeholder_registers if name.casefold() != key.casefold()},
+    )
+    passive = {"u.energy": f"u,{circuit},EnergyIntegral,x,f1,08,B51A,05ff3221,value"}
+    errored = dataclasses.replace(graph, error_registers={key})
+    assert target not in _plan(absent)
+    assert target not in _plan(graph, passive)
+    assert target not in _plan(errored)
+    assert target not in _plan(graph, withheld={(circuit.casefold(), "energyintegral")})
+
+
 # Intent: a register whose cached ebusd value is an error is planned again when the caller asks for a retry.
 # Why: issue #223 - one `ERR: read timeout` stayed in ebusd's cache, so the register was skipped on every poll and
 # never read again; the placeholder interval now retries it.

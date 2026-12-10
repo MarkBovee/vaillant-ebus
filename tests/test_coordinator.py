@@ -8375,8 +8375,31 @@ def test_issue259_frozen_heat_pump_values_are_re_read() -> None:
     energy = set(plan_rereads(graph, {}, include_energy=True))
 
     assert (heat_pump, "CurrentCompressorUtil") in every_poll
+    assert (heat_pump, "EnergyIntegral") in every_poll
+    assert (heat_pump.casefold(), "energyintegral") in plan_live_reads(graph, {})
     for name in ("YieldHcDay", "YieldHwcDay", "YieldHcMonth", "CopHc", "CompressorBlocktime", "TotalEnergyUsage"):
         assert (heat_pump, name) in energy - every_poll, name
+
+
+# Intent: refresh the reporter's energy integral on the normal coordinator poll.
+# Why: its five-minute cached value misses transitions; the configured interval controls the fresh-read age.
+@pytest.mark.parametrize("scan_interval", [10, 30, 120])
+async def test_issue259_energy_integral_requests_fresh_value(scan_interval: int) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(ISSUE259_FIXTURE))
+        heat_pump = graph.heat_pump_result().node.circuit
+        coordinator = VaillantCoordinator(_hass(tmpdir), _entry(scan=scan_interval))
+        coordinator.ebus = MagicMock(spec=EbusService)
+        coordinator.ebus.is_connected = True
+        coordinator.ebus.read_register = AsyncMock(return_value=None)
+        coordinator._graph = graph
+        coordinator._last_find_keys = set(graph.raw_registers) | set(graph.placeholder_registers)
+
+        await coordinator._fallback_read(include_energy=False)
+
+        calls = {call.args[:2]: call.kwargs for call in coordinator.ebus.read_register.await_args_list}
+        expected_age = max(5, int(coordinator.update_interval.total_seconds()) // 2)
+        assert calls[(heat_pump, "EnergyIntegral")]["max_age"] == expected_age
 
 
 # Intent: the HMU00 HW5103 firmwares with a decoded `B509 5402005b0d` get the electrical power in watts, re-read on

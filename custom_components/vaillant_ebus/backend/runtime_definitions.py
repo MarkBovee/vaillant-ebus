@@ -317,19 +317,20 @@ BOILER_PLAIN_READ_ENERGY_REGISTERS = frozenset({"StatFuelSum", "StatFuelSumHc", 
 HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS = frozenset({"SourceTempInput", "SourceTempOutput", "SourcePressure"})
 # Heat pump live values that ebusd's HMU CSV defines as plain `r` (`B51A 05ff32xx`, checked with `find -f` on the
 # owner's HMU00): issue #259, they froze after the first read on an aroTHERM without a gateway. Power and yield
-# follow the compressor, so they are read every poll; flow, weighted supply temperature and the energy integral change
-# slowly and follow the energy interval. On a bus with a myVAILLANT gateway its reads keep them fresh as well. The
-# decoding is ebusd's own; each read still passes the planner's gate (error, unreliable and withheld registers).
+# follow the compressor, and the energy integral can change every 30 seconds, so they are read every poll. Flow and
+# weighted supply temperature follow the energy interval. Decoding is ebusd's own; each read still passes the
+# planner's gate (error, unreliable and withheld registers).
 # Issue #259 (HMU00 SW0517 capture): the yields, COPs, compressor utilisation and block time and the total energy are
 # the same plain `r` family (`B51A 05ff32xx`, upstream `08.hmu.HW5103.tsp`); the gateway never reads them, and the
 # capture's `changes` show them frozen while power changed. Utilisation follows the compressor (every poll), the
 # counters and averages follow the energy interval.
-HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS = frozenset({"CurrentConsumedPower", "CurrentYieldPower", "CurrentCompressorUtil"})
+HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS = frozenset(
+    {"CurrentConsumedPower", "CurrentYieldPower", "CurrentCompressorUtil", "EnergyIntegral"}
+)
 HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
     {
         "SupplyTempWeighted",
         "BuildingCircuitFlow",
-        "EnergyIntegral",
         "YieldHc",
         "YieldHcDay",
         "YieldHcMonth",
