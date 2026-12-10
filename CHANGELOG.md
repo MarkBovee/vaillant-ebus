@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.18.0 - 2026-12-10
+
+### Added
+
+- **VRC 700 hybrid settings.** Read-only entities for the VRC 700 Hybrid Manager, Alternative Point,
+  Bivalence Point, Backup Boiler and Emergency Temperature are available behind explicit opt-in. The values are read
+  temporarily through ebusd and never replace native registers (issue #280). Strong assumptions remain disabled until
+  enabled explicitly.
+- **VRC 470 and BAI live values.** VRC 470 controller values and BAI boiler live values and counters are re-read on the
+  energy interval, while stale or conflicting scan evidence prevents extra bus traffic (issues #227 and #285).
+
+### Changed
+
+- **Stale entity cleanup requires a selection.** The repair and options flow now show separate, unselected entity and
+  device choices, recheck the settled scan and preview, and refuse changed or newly appearing candidates (issues #282
+  and #284). Customized entities and devices stay protected by default.
+- **E7C room controller measurements.** The E7C room-temperature, setpoint and related temperature registers include
+  units and measurement metadata, with plain-`r` values re-read on the energy interval (issue #281).
+
+### Fixed
+
+- **Shared and stale device cleanup.** Device removal now requires exclusive config-entry ownership and rejects
+  customized or unknown ownership. Temporary hybrid readings clear on scan loss, transport failure and bus guard pause.
+
 ## 1.17.1 - 2026-12-07
 
 ### Added
