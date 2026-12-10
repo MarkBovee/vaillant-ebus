@@ -328,11 +328,33 @@ async def test_issue280_temporary_reads_fail_closed(reason: str) -> None:
         coordinator.ebus.is_connected = True
         coordinator.ebus.last_find_usable = reason != "unusable_find"
         coordinator.ebus.read_temporary_definition = AsyncMock()
+        coordinator._temporary_values["700.BackupBoiler"] = "heat"
         coordinator._async_bus_scan_settled = AsyncMock(return_value=reason != "scan_unsettled")
         if reason == "guard_paused":
             coordinator._bus_guard.allow = MagicMock(return_value=False)
         await coordinator._read_temporary_settings()
         coordinator.ebus.read_temporary_definition.assert_not_awaited()
+        assert coordinator._temporary_values == {}
+
+
+# Intent: a temporary-read transport failure clears every temporary value and propagates to the reconnect path.
+# Why: one failed direct read must not leave stale hybrid measurements from earlier bus replies available.
+async def test_issue280_temporary_read_transport_failure_clears_all_values() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        coordinator = tc.VaillantCoordinator(tc._hass(tmpdir), tc._entry())
+        coordinator._graph = _graph()
+        coordinator._ebusd_connected = True
+        coordinator.ebus = MagicMock(spec=tc.EbusService)
+        coordinator.ebus.is_connected = True
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=True)
+        coordinator.ebus.read_temporary_definition = AsyncMock(side_effect=ConnectionError("lost"))
+        coordinator._temporary_values["700.BackupBoiler"] = "heat"
+        coordinator._temporary_values["700.HybridManager"] = "bivalence"
+
+        with pytest.raises(ConnectionError):
+            await coordinator._read_temporary_settings()
+
+        assert coordinator._temporary_values == {}
 
 
 # Intent: a scan that changes during an in-flight temporary read cannot publish the returned value.

@@ -2032,8 +2032,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 self._temporary_values.clear()
                 break
             native = {item.casefold() for item in (*self._graph.raw_registers, *self._graph.placeholder_registers)}
-            if key.casefold() in native or not self._bus_guard.allow():
+            if key.casefold() in native:
                 continue
+            if not self._bus_guard.allow():
+                self._temporary_values.clear()
+                return
             now = time.monotonic()
             if (
                 now - self._temporary_last_read.get(key.casefold(), float("-inf"))
@@ -2046,7 +2049,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 raw = await ebus.read_temporary_definition(definition, raise_transport_errors=True)
             except ConnectionError, TimeoutError, OSError:
                 self._bus_guard.observe_transport_failure()
-                self._temporary_values.pop(key, None)
+                self._temporary_values.clear()
                 raise
             if self._stopped or self._unload_requested:
                 return
