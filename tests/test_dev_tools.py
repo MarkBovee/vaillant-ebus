@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -100,6 +101,27 @@ def test_fetch_attachments_helpers() -> None:
     assert tool.normalized_digest(b"a\r\nb\r\n") == tool.normalized_digest(b"a\nb\n")
     assert tool.inside_fixtures(tool.FIXTURES / "x.yaml") is True
     assert tool.inside_fixtures(ROOT / "docs") is False
+
+
+# Intent: attachments with the same basename remain separate across repeated downloads.
+# Why: discussion #31 has different captures named discovery_dump.txt that otherwise overwrite each other.
+def test_fetch_attachments_preserves_same_named_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    tool = load_tool("fetch_attachments")
+    urls = [
+        "https://github.com/user-attachments/files/123/discovery_dump.txt",
+        "https://github.com/user-attachments/files/456/discovery_dump.txt",
+    ]
+    contents = {urls[0]: b"first capture", urls[1]: b"second capture"}
+    monkeypatch.setattr(sys, "argv", ["fetch_attachments.py", "31", "--discussion", "--out", str(tmp_path)])
+    monkeypatch.setattr(tool, "collect_text", lambda *_args: " ".join(urls))
+    monkeypatch.setattr(tool, "fixture_digests", lambda: {})
+    monkeypatch.setattr(tool.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(contents[url]))
+
+    for _ in range(2):
+        assert tool.main() == 0
+        assert (tmp_path / "123_discovery_dump.txt").read_bytes() == b"first capture"
+        assert (tmp_path / "456_discovery_dump.txt").read_bytes() == b"second capture"
+        assert len(list(tmp_path.iterdir())) == 2
 
 
 # Intent: an accepted SSH host key is written to the user's known_hosts so the next deploy verifies it.
