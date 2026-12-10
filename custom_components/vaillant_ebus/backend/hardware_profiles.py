@@ -179,6 +179,16 @@ VRC470 = HardwareProfile(
     device_type="HEATING_CONTROLLER",
     evidence="bai00_vrc470_2026-12-10 capture; ebusd-configuration 15.470.csv (plain `r`, no poll priority)",
 )
+# Any BAI boiler interface (`BAI00`, ...). ebusd's `bai` CSV defines the boiler's live values and counters as plain `r`;
+# the re-read rule nominates them on every node this profile matches, so a heat pump that lists the same names
+# (`HcHours`, `HcStarts`) gets no extra reads.
+BAI = HardwareProfile(
+    name="bai",
+    scan_type="bai",
+    device_type="HEATING_CONTROLLER",
+    prefix_match=True,
+    evidence="bai00_vrc470_2026-12-10 capture; ebusd-configuration vaillant/bai.0010006101.inc (plain `r`)",
+)
 # The plain-`r` live values of `15.470.csv` that the energy poll re-reads on a VRC 470 controller.
 VRC470_PLAIN_READ_REGISTERS = frozenset(
     {
