@@ -2985,6 +2985,69 @@ async def test_initial_discovery_disables_cached_b524_error_placeholder(monkeypa
         registry.async_update_entity.assert_called_once_with(entity_id, disabled_by="integration")
 
 
+# Intent: reconcile a cached fan counter with the live hardware profile without disturbing supported or user-kept rows.
+# Why: issue #272 - the SW0308 factory withholds the counter, but the coordinator merged its cached entity back.
+@pytest.mark.parametrize(
+    ("case", "keep_description", "disable_row"),
+    [
+        ("withheld", False, True),
+        ("override", True, False),
+        ("other_hardware", True, False),
+        ("unsettled", True, False),
+        ("delayed_unsettled", True, False),
+        ("ambiguous", True, False),
+        ("customized", False, False),
+    ],
+)
+async def test_issue272_cached_fan_counter_reconciled_after_discovery(
+    case: str, keep_description: bool, disable_row: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        entry = _entry()
+        coordinator = VaillantCoordinator(_hass(tmpdir), entry)
+        coordinator._async_load_cache = AsyncMock(
+            return_value={"hmu.RunStatsFan1Starts.value": "11297", "hmu.FlowTemp.value": "38.5"}
+        )
+        overrides = {"hmu.RunStatsFan1Starts": {"enabled": True}} if case == "override" else {}
+        coordinator._async_load_yaml_overrides = AsyncMock(return_value=overrides)
+        await coordinator._async_seed_entities_from_cache()
+        fan = next(entity for entity in coordinator.entities if entity.name == "RunStatsFan1Starts")
+        registry = MagicMock()
+        entity_id = "sensor.fan_1_starts"
+        registry.entities = {
+            entity_id: _plain_registry_row(
+                entity_id=entity_id,
+                unique_id=f"{entry.entry_id}_{fan.unique_id}",
+                config_entry_id=entry.entry_id,
+                name="My fan" if case == "customized" else None,
+            )
+        }
+        from homeassistant.helpers import entity_registry
+
+        monkeypatch.setattr(entity_registry, "async_get", MagicMock(return_value=registry))
+        lines = load_find_lines(
+            "community/hmu00_issue102_heating_start_2026-10-25_090329_discovery.yaml", after=True
+        )
+        if case == "other_hardware":
+            lines = [line.replace("HMU00;0308;0403", "HMU00;0522;5103") for line in lines]
+        if case == "ambiguous":
+            lines.append("scan.08 = Vaillant;HMU00;0522;5103")
+        graph = DISCOVERY.DiscoveryService.build_device_graph(lines)
+        coordinator._fallback_read = AsyncMock()
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=case not in ("unsettled", "delayed_unsettled"))
+        if case == "delayed_unsettled":
+            coordinator._bus_scan_settled = True
+
+        await coordinator._apply_discovery_graph(graph, "delayed" if case == "delayed_unsettled" else "initial")
+
+        assert any(entity.name == "RunStatsFan1Starts" for entity in coordinator.entities) is keep_description
+        assert any(entity.name == "FlowTemp" for entity in coordinator.entities)
+        if disable_row:
+            registry.async_update_entity.assert_any_call(entity_id, disabled_by="integration")
+        else:
+            assert not any(call.args[0] == entity_id for call in registry.async_update_entity.call_args_list)
+
+
 # Intent: the DHW storage-temp register's explicit empty/NaN sentinel
 # ("(empty ...7fffffff)") must survive the coordinator pipeline into the data
 # dict so the tank-presence sensor can report "off" (no tank). A generic

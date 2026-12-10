@@ -37,6 +37,7 @@ from .backend.entity_factory import (
 )
 from .backend.fallback_planner import fallback_candidate, plan_fallback_reads
 from .backend.graph_merge import is_stale_legacy_alias, merge_device_graphs, merge_entities
+from .backend.hardware_profiles import unreliable_register_keys
 from .backend.mapping import (
     REGISTER_MAP,
     get_meta,
@@ -871,6 +872,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     async def _apply_discovery_graph(self, graph: DeviceGraph, source: str) -> None:
         if self._stopped or self._unload_requested:
             return
+        current_graph = graph
         # Delayed rediscovery merges into the known graph so existing entities
         # survive; only registers that are still missing get added afterwards.
         previous = self._graph if source == "delayed" else None
@@ -941,6 +943,24 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         generated_entities = self._generate_entities(graph, await self._async_load_yaml_overrides())
         if self._stopped or self._unload_requested:
             return
+        unreliable_keys = unreliable_register_keys(current_graph)
+        generated_keys = {(entity.entity_type, entity.unique_id.casefold()) for entity in generated_entities}
+        withheld_entities = [
+            entity
+            for entity in self.entities
+            if f"{entity.circuit}.{entity.name}".casefold() in unreliable_keys
+            and (entity.entity_type, entity.unique_id.casefold()) not in generated_keys
+        ]
+        if withheld_entities and await self._async_bus_scan_settled():
+            if self._stopped or self._unload_requested:
+                return
+            withheld_keys = {(entity.entity_type, entity.unique_id.casefold()) for entity in withheld_entities}
+            self.entities = [
+                entity
+                for entity in self.entities
+                if (entity.entity_type, entity.unique_id.casefold()) not in withheld_keys
+            ]
+            _disable_stale_registry_entities(self.hass, self._entry.entry_id, withheld_entities)
         room_temp_select_unique_ids = {
             entity.unique_id
             for entity in generated_entities
