@@ -74,10 +74,13 @@ does not cover this service.
 2. Branch `release/X.Y.Z`; fixtures first with a failing test, then the fix; classify each register as `confirmed`,
    `strong assumption`, `speculative` or `discovery-only`.
 3. `python tools/version.py bump X.Y.Z`, write the human CHANGELOG section (simple language, honest notes about what is
-   not changed), run `python tools/validate.py` (a new failure, a translation rule or a hassfest-style problem must be
-   fixed before review), then independent review and audit.
-4. Deploy with `tools/deploy_ha.sh` (dry-run first with `--dry-run`), restart with the HA-MCP `ha_restart`, run the
-   smoke test, and record deviations in the plan.
+   not changed), then run `python tools/check_comments.py` before `python tools/validate.py`. The comment check is not
+   part of the full validator, so catch missing comments before the long test suite; fix all failures before review.
+   Run the full validator once on the final candidate, then do independent review and audit.
+4. After validation, deploy with `tools/deploy_ha.sh --skip-validate --dry-run` first, then
+   `tools/deploy_ha.sh --skip-validate`, but only while the candidate is unchanged from the successful validation.
+   If it changes, validate again before deploying. Restart with the HA-MCP `ha_restart`, run the smoke test, and
+   record deviations in the plan.
 5. Commit, push the branch and open the PR. **Wait for all PR checks (including hassfest and HACS validation) to be
    green before pushing the annotated `vX.Y.Z` tag**: the tag triggers the release job at once, and in 1.10.5 a tag
    pushed early published a release whose hassfest check failed, so the tag had to be moved. The release gate now
