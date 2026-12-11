@@ -1661,6 +1661,7 @@ def test_broadcast_outside_temperature_is_discovered_alone() -> None:
         [
             "Broadcast Outsidetemp = 4.141",
             "Broadcast FlowTemp = 18.0",
+            "Broadcast WaterPressure = 1.2",
             "basv OutsideTemp = ERR: element not found",
         ]
     )

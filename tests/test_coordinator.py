@@ -302,9 +302,19 @@ async def test_coordinator_seeds_broadcast_outside_temperature_from_cache() -> N
         assert "broadcast.Outsidetemp.value" in {entity.key for entity in coordinator.entities}
 
 
-# Intent: error-only broadcast discovery clears a cached outdoor-temperature reading.
-# Why: an unavailable sensor must never keep showing the previous outside temperature.
-async def test_issue288_error_only_discovery_clears_cached_broadcast_temperature() -> None:
+# Intent: absent or error-only broadcast discovery clears a cached outdoor-temperature reading.
+# Why: a passive broadcast value must not stay current without a matching find result.
+@pytest.mark.parametrize(
+    ("find_lines", "keeps_unavailable_entity"),
+    [
+        (["Broadcast Outsidetemp = ERR: element not found"], True),
+        ([], False),
+    ],
+    ids=["error-only", "absent"],
+)
+async def test_issue288_missing_outside_temperature_clears_cached_reading(
+    find_lines: list[str], keeps_unavailable_entity: bool
+) -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         coordinator = VaillantCoordinator(_hass(tmpdir), _entry())
         coordinator._async_load_cache = AsyncMock(return_value={"broadcast.Outsidetemp.value": "4.141"})
@@ -312,14 +322,16 @@ async def test_issue288_error_only_discovery_clears_cached_broadcast_temperature
         coordinator._fallback_read = AsyncMock()
         coordinator._async_bus_scan_settled = AsyncMock(return_value=True)
         coordinator._async_load_yaml_overrides = AsyncMock(return_value={})
-        graph = DISCOVERY.DiscoveryService.build_device_graph(["Broadcast Outsidetemp = ERR: element not found"])
+        graph = DISCOVERY.DiscoveryService.build_device_graph(find_lines)
 
         await coordinator._apply_discovery_graph(graph, "initial")
 
-        cached_entity = next(entity for entity in coordinator.entities if entity.key == "broadcast.Outsidetemp.value")
         assert "broadcast.Outsidetemp" not in coordinator.registers
-        assert cached_entity.raw_value == ""
-        assert cached_entity.enabled_by_default is False
+        matching_entities = [entity for entity in coordinator.entities if entity.key == "broadcast.Outsidetemp.value"]
+        assert bool(matching_entities) is keeps_unavailable_entity
+        for cached_entity in matching_entities:
+            assert cached_entity.raw_value == ""
+            assert cached_entity.enabled_by_default is False
 
 
 # Intent: two config entries keep separate register caches.

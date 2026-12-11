@@ -322,6 +322,9 @@ def _cache_register_is_supported(register_key: str, live_keys: set[str], graph: 
         return True
     if register_fold in placeholder_keys:
         return False
+    # Passive broadcast values describe the last telegram and are valid only when today's find lists them.
+    if register_fold == "broadcast.outsidetemp":
+        return False
     if register_fold in {key.casefold() for key in live_keys}:
         return True
     if not _register_has_enabled_map_entry(register_key):
