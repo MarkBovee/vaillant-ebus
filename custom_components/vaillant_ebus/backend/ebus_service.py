@@ -11,7 +11,14 @@ from typing import TypedDict
 
 from .discovery_service import has_usable_find_records
 from .mapping import RECOVAIR_TEMPERATURE_REGISTERS
-from .models import STATUS_WRITE_SUFFIX, SendResult, WriteResult, is_no_data_value
+from .models import (
+    ERROR_HISTORY_NEWEST_INDEX,
+    ERROR_HISTORY_REGISTER,
+    STATUS_WRITE_SUFFIX,
+    SendResult,
+    WriteResult,
+    is_no_data_value,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -615,7 +622,12 @@ class EbusService:
         _validate_identifier("register name", name)
         if field:
             _validate_identifier("field", field)
-        if force:
+        # The fault log is read here for every caller: without `-i` ebusd fails the read (#182), and its cache ignores
+        # the index, so a cached read returns whichever entry was read last (#291, the oldest after a full scan).
+        fault_log = name == ERROR_HISTORY_REGISTER
+        if fault_log:
+            cmd = f"read -f -c {circuit} -i {ERROR_HISTORY_NEWEST_INDEX} {name}"
+        elif force:
             cmd = f"read -f -c {circuit} {name}"
         elif max_age is not None:
             cmd = f"read -m {max(0, int(max_age))} -c {circuit} {name}"
@@ -637,7 +649,12 @@ class EbusService:
         # Retain it so splitting can expose status and reject a faulty sensor.
         if not field and f"{circuit}.{name}".casefold() in {key.casefold() for key in RECOVAIR_TEMPERATURE_REGISTERS}:
             return raw if raw else None
-        return _strip_suffix(raw) if raw else None
+        value = _strip_suffix(raw) if raw else None
+        # `find` lists the fault log with its index in front (`0;1;-:-;-.-.-;28`); the read answers without it. Put it
+        # back so both sources give the entity the same value, and leave no-data and error answers as they are.
+        if fault_log and not field and not is_no_data_value(value):
+            return f"{ERROR_HISTORY_NEWEST_INDEX};{value}"
+        return value
 
     # Read a temporary definition without changing ebusd's registered messages or using its cached value.
     async def read_temporary_definition(self, definition: str, *, raise_transport_errors: bool = False) -> str | None:

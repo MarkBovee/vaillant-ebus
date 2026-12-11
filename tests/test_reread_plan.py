@@ -68,11 +68,12 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#267 modules",
         "#256",
         "#256 Timeframes",
+        "#291",
     ]
     cadences = [rule.cadence for rule in REREAD.REREAD_RULES]
     assert cadences[:12] == [REREAD.Cadence.ENERGY_INTERVAL] * 12
-    assert set(cadences[12:-5]) == {REREAD.Cadence.EVERY_POLL}
-    assert cadences[-5:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 5
+    assert set(cadences[12:-6]) == {REREAD.Cadence.EVERY_POLL}
+    assert cadences[-6:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 6
 
 
 # Intent: a controller temperature is re-read on the energy interval, with or without a cached value; nothing is

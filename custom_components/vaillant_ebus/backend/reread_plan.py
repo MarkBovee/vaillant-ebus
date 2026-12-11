@@ -34,7 +34,7 @@ from .mapping import (
     hmux0_sw0406_owner,
     hmux0_sw0407_circuit,
 )
-from .models import ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
+from .models import ERROR_HISTORY_REGISTER, ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
 from .register_map_other import E7C_REREAD_REGISTERS
 from .runtime_definitions import (
     BOILER_FLAME_REGISTERS,
@@ -204,6 +204,12 @@ def _error_slot_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> li
 # that "no error" is an answer, a new fault on them would otherwise never be read.
 def _module_error_slot_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
     return _error_slot_registers(graph, main_devices=False)
+
+
+# Nominate the fault log of every device that lists one (issue #291). Nobody read it, so the entity showed whichever
+# entry ebusd had cached last (the oldest after a full scan) and never a new fault. `read_register` adds the index.
+def _error_history_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _discovered_reads(graph, frozenset({ERROR_HISTORY_REGISTER}))
 
 
 # Nominate the boiler flame state of issue #152 on the circuit where `find` lists it, for every poll.
@@ -514,6 +520,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#267 modules", Cadence.PLACEHOLDER_INTERVAL, _module_error_slot_reads),
     RereadRule("#256", Cadence.PLACEHOLDER_INTERVAL, _calendar_slot_reads),
     RereadRule("#256 Timeframes", Cadence.PLACEHOLDER_INTERVAL, _timeframe_program_reads),
+    RereadRule("#291", Cadence.PLACEHOLDER_INTERVAL, _error_history_reads),
 )
 
 
