@@ -229,6 +229,8 @@ class DiscoveryService:
         circuit, name = register_key.split(".", 1)
         c_lower = circuit.lower()
         n_lower = name.lower()
+        if c_lower == "broadcast" and n_lower == "outsidetemp":
+            return False
         if n_lower in HIDDEN_REGISTER_NAMES:
             return True
         if c_lower.startswith("scan"):
@@ -359,7 +361,12 @@ class DiscoveryService:
             c_lower = circuit.lower()
             if c_lower.startswith("scan"):
                 continue
-            if c_lower in ALWAYS_HIDDEN or any(kw in c_lower for kw in HIDDEN_DEVICE_KEYWORDS):
+            broadcast_outside_temperature = c_lower == "broadcast" and any(
+                rk.casefold() == "broadcast.outsidetemp" and _register_shows_life(rk, raw_registers) for rk in reg_keys
+            )
+            if c_lower in ALWAYS_HIDDEN or (
+                any(kw in c_lower for kw in HIDDEN_DEVICE_KEYWORDS) and not broadcast_outside_temperature
+            ):
                 continue
 
             scan_info = scan_by_circuit.get(circuit)

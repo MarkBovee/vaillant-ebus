@@ -1368,6 +1368,33 @@ class TestOutsideTempDeviceClass:
         assert entity.meta.unit == "°C"
         assert entity.meta.state_class == "measurement"
 
+    # Intent: the live broadcast temperature creates a visible outside-temperature sensor.
+    # Why: issue #288's separate basv alias can be unavailable while the broadcast value is valid.
+    def test_broadcast_outside_temperature_generates_entity(self) -> None:
+        graph = DiscoveryService.build_device_graph(
+            [
+                "Broadcast Outsidetemp = 4.141",
+                "basv OutsideTemp = ERR: element not found",
+            ]
+        )
+
+        entity = next(
+            entity for entity in EntityFactoryService().generate(graph) if entity.key == "broadcast.Outsidetemp.value"
+        )
+        assert entity.meta.friendly_name == "Outside Temperature"
+        assert entity.meta.device_class == "temperature"
+        assert entity.meta.unit == "°C"
+        assert entity.device_circuit == "broadcast"
+
+    # Intent: an error-only broadcast outdoor-temperature row does not generate an entity.
+    # Why: the bus error must not be surfaced as a valid temperature or new sensor.
+    def test_error_only_broadcast_outside_temperature_has_no_entity(self) -> None:
+        graph = DiscoveryService.build_device_graph(["Broadcast Outsidetemp = ERR: element not found"])
+
+        assert not any(
+            entity.key.casefold() == "broadcast.outsidetemp.value" for entity in EntityFactoryService().generate(graph)
+        )
+
     # Intent: the 2-zone fixture generates all four split compressor entities with unique ids.
     # Why: end-to-end coverage of compressor splitting on a multi-zone system.
     def test_2zone_fixture_compressor_split(self) -> None:

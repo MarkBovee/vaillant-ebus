@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.2 - 2026-12-11
+
+### Fixed
+
+- **Wireless outdoor temperature.** A live `Broadcast.Outsidetemp` value now creates the outside-temperature sensor
+  even when `basv.OutsideTemp` is unavailable; other broadcast registers stay hidden (issue #288).
+
 ## 1.18.1 - 2026-12-11
 
 ### Added

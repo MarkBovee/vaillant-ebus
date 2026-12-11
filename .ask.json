@@ -1,0 +1,5 @@
+{
+  "plans": [
+    "docs/plan-*.md"
+  ]
+}
