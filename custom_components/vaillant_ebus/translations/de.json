@@ -321,6 +321,15 @@
       "backup_heater_dhw_stats": {
         "name": "Zusatzheizgerät Warmwasser Statistik"
       },
+      "backup_heater_electric_energy": {
+        "name": "Zusatzheizgerät Stromverbrauch"
+      },
+      "backup_heater_electric_energy_dhw": {
+        "name": "Zusatzheizgerät Stromverbrauch (Warmwasser)"
+      },
+      "backup_heater_electric_energy_heating": {
+        "name": "Zusatzheizgerät Stromverbrauch (Heizen)"
+      },
       "backup_heater_runtime_dhw": {
         "name": "Zusatzheizgerät Laufzeit (WW)"
       },

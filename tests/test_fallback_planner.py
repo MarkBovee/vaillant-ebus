@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from datetime import datetime
 
 import pytest
 
@@ -109,6 +110,84 @@ def test_energy_counter_rereads_require_active_b516_definition_on_known_circuit(
     }
     assert set(with_flag) - set(without_flag) - discovered - errors - plain == {("hmu", "ZzEnergy")}
     assert set(without_flag) <= set(with_flag)
+
+
+# Intent: schedule the new active VWZIO B516 totals only on their witnessed HW5103 revisions.
+# Why: ebusd does not poll plain-r definitions, and the SW0902 split remains an evidence-limited assumption.
+@pytest.mark.parametrize(
+    ("sw", "expected_names"),
+    [
+        ("0901", {"StatElectricEnergySum"}),
+        ("0902", {"StatElectricEnergySum", "StatElectricEnergySumHc", "StatElectricEnergySumHwc"}),
+        ("0905", {"StatElectricEnergySum"}),
+    ],
+)
+def test_issue278_vwzio_b516_definitions_are_reread_on_energy_interval(sw: str, expected_names: set[str]) -> None:
+    find_lines = [f"scan.76 = MF=Vaillant;ID=VWZIO;SW={sw};HW=5103"]
+    graph = DISCOVERY.DiscoveryService.build_device_graph(find_lines)
+    definitions = RUNTIME.build_runtime_defines(graph, datetime(2026, 12, 1, 12, 0))
+    assert not any(
+        definition.startswith(("r,vwz,Status01,", "r,vwzio,Status01,")) for definition in definitions
+    )
+    runtime = {
+        f"{parts[0]}.{parts[1]}.{parts[2]}": definition
+        for definition in definitions
+        if len(parts := definition.split(",")) >= 3 and parts[1] == "vwzio"
+    }
+
+    planned = _plan(graph, runtime, include_energy=True)
+
+    selectors = {
+        "StatElectricEnergySum": "1000ffff03000000",
+        "StatElectricEnergySumHc": "1000ffff03030000",
+        "StatElectricEnergySumHwc": "1000ffff03040000",
+    }
+    for name in expected_names:
+        parts = runtime[f"r.vwzio.{name}"].split(",")
+        assert parts[:8] == ["r", "vwzio", name, name, "31", "76", "B516", selectors[name]]
+        assert parts[8:11] == ["ign", "", "IGN:7"]
+        assert parts[14:19] == ["value", "", "EXP", "1000", "kWh"]
+    planned_energy_names = {name for circuit, name in planned if circuit == "vwzio" and name.startswith("StatElectric")}
+    assert planned_energy_names == expected_names
+    assert ("vwzio", "Status01") not in planned
+    assert not any(name == "StatElectricEnergySumCool" for _, name in planned)
+    assert all(runtime[f"r.vwzio.{name}"].split(",", 1)[0] == "r" for name in expected_names)
+    assert not any(
+        parts[1] == "vwzio" and "Cool" in parts[2]
+        for definition in definitions
+        if len(parts := definition.split(",")) >= 3
+    )
+
+    after_defines = DISCOVERY.DiscoveryService.build_device_graph(
+        [*find_lines, *(f"vwzio {name} = no data stored" for name in expected_names)]
+    )
+    after_definitions = RUNTIME.build_runtime_defines(after_defines, datetime(2026, 12, 1, 12, 0))
+    after_b516_names = {
+        parts[2]
+        for definition in after_definitions
+        if len(parts := definition.split(",")) >= 8 and parts[1] == "vwzio" and parts[6] == "B516"
+    }
+    assert after_b516_names == expected_names
+
+
+# Intent: leave the existing SW0500 station and VWZ00 module outside the new B516 runtime-definition gate.
+# Why: only the three observed VWZIO HW5103 revisions support this counter family.
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        "community/hmux0_issue171_2026-10-03_094933_discovery.yaml",
+        "community/hmu00_issue102_heating_start_2026-10-25_090329_discovery.yaml",
+    ],
+)
+def test_issue278_vwzio_b516_definitions_stay_absent_on_other_stations(fixture: str) -> None:
+    graph = _graph(fixture)
+    definitions = RUNTIME.build_runtime_defines(graph, datetime(2026, 12, 1, 12, 0))
+
+    assert not any(
+        definition.split(",")[2] in {"StatElectricEnergySum", "StatElectricEnergySumHc", "StatElectricEnergySumHwc"}
+        and definition.split(",")[1].casefold() in {"vwzio", "vwz"}
+        for definition in definitions
+    )
 
 
 # Intent: placeholder registers are only planned when requested, and never twice or as field keys.

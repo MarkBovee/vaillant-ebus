@@ -12,6 +12,7 @@ from .hardware_profiles import (
     HMUX0_SW0406,
     HMUX0_SW0407,
     VWZ_STATION_76,
+    VWZIO_B516_ENERGY,
     VWZIO_SW0500,
     HardwareProfile,
     has_current_unique_scan_identity,
@@ -254,10 +255,19 @@ def vwzio_sw0500_circuit(graph: DeviceGraph | None) -> str | None:
     return profile_owner(graph, VWZIO_SW0500)
 
 
-# Return the physical VWZ-family circuit currently scanned at slave 0x76.
+# Keep existing station Status01 definitions; a B516-only scan needs a Status01 row before it can create a probe.
 # Generic VWZ/VWZIO Status01 definitions embed address 0x76 and cannot follow a matching device elsewhere.
 def vwz_station_scan_76_circuit(graph: DeviceGraph | None) -> str | None:
-    return profile_owner(graph, VWZ_STATION_76)
+    if graph is None:
+        return None
+    circuit = profile_owner(graph, VWZ_STATION_76)
+    if circuit is None:
+        return None
+    if profile_owner(graph, VWZIO_B516_ENERGY) is not None:
+        status_key = f"{circuit}.status01".casefold()
+        if not any(key.casefold() == status_key for key in (*graph.raw_registers, *graph.placeholder_registers)):
+            return None
+    return circuit
 
 
 # BAI registers that are gas/combustion-specific and do not apply to the

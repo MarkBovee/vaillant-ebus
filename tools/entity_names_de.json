@@ -59,6 +59,24 @@
    "binary_sensor"
   ]
  },
+ "Backup Heater Electric Energy": {
+  "de": "Zusatzheizgerät Stromverbrauch",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Electric Energy (DHW)": {
+  "de": "Zusatzheizgerät Stromverbrauch (Warmwasser)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Electric Energy (Heating)": {
+  "de": "Zusatzheizgerät Stromverbrauch (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Backup Heater DHW Heat Total": {
   "de": "Zusatzheizgerät Warmwasser Wärme gesamt",
   "platforms": [

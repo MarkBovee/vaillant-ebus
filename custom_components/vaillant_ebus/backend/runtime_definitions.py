@@ -23,6 +23,8 @@ from .hardware_profiles import (
     HMUX0_SW0407_ACTIVE_POWER,
     HMUX0_SW0502,
     VRC700_SW0614,
+    VWZIO_B516_ENERGY,
+    VWZIO_B516_ENERGY_SPLIT,
     HardwareProfile,
     node_matches,
     profile_owner,
@@ -554,7 +556,7 @@ def bass3_timer_definitions(graph: DeviceGraph | None) -> list[str]:
 # entities start disabled (docs/register-discovery.md); a YAML `enabled: true` override still wins. Only where the
 # integration defines them: on a SW0406 bus whose ebusd loads its own hmux0 CSV the same names come from that CSV.
 # SW0406 refrigerant temperatures (#205): floats on SW0406 (flow, condenser outlet) and on the owner's HMU00, but no
-# SW0406 frame of these four ids exists yet.
+# SW0406 frame of these four ids exists yet. The SW0902 B516 Hc/Hwc split also stays disabled under its profile gate.
 def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
     if graph is None:
         return frozenset()
@@ -563,6 +565,11 @@ def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]
         for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_SW0502))
         if owner is not None
     )
+    b516_split_owner = profile_owner(graph, VWZIO_B516_ENERGY_SPLIT)
+    if b516_split_owner is not None:
+        strong_keys = strong_keys | frozenset(
+            f"{b516_split_owner}.{name}".casefold() for name in ("StatElectricEnergySumHc", "StatElectricEnergySumHwc")
+        )
     if hmux0_sw0406_owner(graph) is None:
         return strong_keys
     # The full build decides, because the "own CSV" check needs every name the integration defines on the circuit.
@@ -1104,6 +1111,25 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             for definition in defines
             if not (definition.startswith(("r,vwz,Status01,", "r,vwzio,Status01,")))
         ]
+    for profile, registers in (
+        (
+            VWZIO_B516_ENERGY,
+            (("StatElectricEnergySum", "1000ffff03000000", "VWZIO backup-heater electricity total"),),
+        ),
+        (
+            VWZIO_B516_ENERGY_SPLIT,
+            (
+                ("StatElectricEnergySumHc", "1000ffff03030000", "VWZIO backup-heater heating electricity"),
+                ("StatElectricEnergySumHwc", "1000ffff03040000", "VWZIO backup-heater DHW electricity"),
+            ),
+        ),
+    ):
+        profile_circuit = profile_owner(graph, profile)
+        if profile_circuit is not None:
+            defines.extend(
+                f"r,{profile_circuit},{name},{name},31,76,B516,{selector},ign,,IGN:7,,,,value,,EXP,1000,kWh,{description}"
+                for name, selector, description in registers
+            )
     if not is_hmux0_0303_0504:
         # Only the active SW0303 read is gated here; the passive SW0407 decode is added by its own firmware gate.
         defines = [

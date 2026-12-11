@@ -7,6 +7,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, NamedTuple
 
+from .hardware_profiles import VWZIO_B516_ENERGY, VWZIO_SW0500
 from .models import (
     DeviceGraph,
     DeviceNode,
@@ -893,7 +894,10 @@ def _scan_only_circuits(
         )
     result: dict[str, ScanMetadata] = {}
     for circuit, metadata in scans.items():
-        if circuit == "vwzio" and (metadata.scan_sw != "0500" or metadata.scan_hw != "0504"):
+        if circuit == "vwzio" and not any(
+            profile.matches_scan(metadata.scan_type, metadata.scan_sw, metadata.scan_hw)
+            for profile in (VWZIO_SW0500, VWZIO_B516_ENERGY)
+        ):
             continue
         if _categorize_by_scan_type(circuit, metadata.scan_type) is not None:
             result[circuit] = metadata

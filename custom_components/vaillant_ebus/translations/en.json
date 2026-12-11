@@ -447,6 +447,15 @@
       "backup_heater_dhw_stats": {
         "name": "Backup Heater DHW Stats"
       },
+      "backup_heater_electric_energy": {
+        "name": "Backup Heater Electric Energy"
+      },
+      "backup_heater_electric_energy_dhw": {
+        "name": "Backup Heater Electric Energy (DHW)"
+      },
+      "backup_heater_electric_energy_heating": {
+        "name": "Backup Heater Electric Energy (Heating)"
+      },
       "backup_heater_runtime_dhw": {
         "name": "Backup Heater Runtime (DHW)"
       },

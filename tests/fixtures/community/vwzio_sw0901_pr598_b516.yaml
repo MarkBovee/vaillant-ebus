@@ -1,0 +1,11 @@
+source:
+  url: https://github.com/john30/ebusd-configuration/pull/598#issuecomment-5463225314
+  excerpt: "At the same moment, the VWZIO's b516 StatElectricEnergySum gives 557.003 kWh."
+evidence_kind: community_observation_excerpt
+scan_identity: "MF=Vaillant;ID=VWZIO;SW=0901;HW=5103"
+address: "76"
+observations:
+  b516_stat_electric_energy_sum_kwh: 557.003
+  b51a_total_energy_immersion_heater_kwh: 557
+same_moment: true
+request_and_response_bytes_supplied: false

@@ -1,0 +1,16 @@
+source:
+  url: https://github.com/MarkBovee/vaillant-ebus/discussions/278
+  excerpt: "The hydraulic station (address 76) answers the same b516 energy statistics as the outdoor unit"
+evidence_kind: community_observation_excerpt
+scan_identity: "MF=Vaillant;ID=VWZIO;SW=0905;HW=5103"
+address: "76"
+reported_request_fragment: "b516 1000ffff03000000"
+full_request_header_supplied: false
+response_bytes: "0000ff030086357b5f6247"
+reported_value: "57951,5 Wh ≈ 58 kWh"
+derived_value:
+  ignored_bytes: 7
+  raw_float_wh: 57951.48046875
+  scale: 1000
+  kwh: 57.95148046875
+  note: "Computed from the supplied response and upstream compiled row; not a separate reported value."
