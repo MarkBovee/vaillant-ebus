@@ -1651,6 +1651,34 @@ def test_hidden_broadcast_registers() -> None:
     assert DiscoveryService._is_hidden("broadcast.signoflife") is True
     assert DiscoveryService._is_hidden("Broadcast.IdAnswer") is True
     assert DiscoveryService._is_hidden("Broadcast.Load") is True
+    assert DiscoveryService._is_hidden("Broadcast.Outsidetemp") is False
+
+
+# Intent: a live broadcast outside temperature survives discovery without exposing other bus rows.
+# Why: issue #288 reports a valid broadcast value alongside an unsupported controller alias.
+def test_broadcast_outside_temperature_is_discovered_alone() -> None:
+    graph = DiscoveryService.build_device_graph(
+        [
+            "Broadcast Outsidetemp = 4.141",
+            "Broadcast FlowTemp = 18.0",
+            "basv OutsideTemp = ERR: element not found",
+        ]
+    )
+
+    assert graph.nodes["broadcast"].registers == ["broadcast.Outsidetemp"]
+    assert graph.raw_registers["broadcast.Outsidetemp"] == "4.141"
+    assert "basv.OutsideTemp" in graph.placeholder_registers
+    assert graph.nodes["basv"].has_data is False
+
+
+# Intent: an error-only broadcast outdoor-temperature row creates no bus entity.
+# Why: issue #288's value is usable only when the bus provides a real temperature.
+def test_error_only_broadcast_outside_temperature_is_not_discovered() -> None:
+    graph = DiscoveryService.build_device_graph(["Broadcast Outsidetemp = ERR: element not found"])
+
+    assert "broadcast" not in graph.nodes
+    assert "broadcast.Outsidetemp" not in graph.raw_registers
+    assert "broadcast.Outsidetemp" in graph.placeholder_registers
 
 
 # Intent: timer config registers (cctimer, HwcTimer, Z1Timer) are hidden.

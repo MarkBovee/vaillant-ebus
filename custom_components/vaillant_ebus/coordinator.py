@@ -670,7 +670,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             if len(parts) > 2 and parts[2].casefold() != "value":
                 continue
             circuit, name = parts[0], parts[1]
-            if any(kw in circuit.lower() for kw in HIDDEN_DEVICE_KEYWORDS):
+            broadcast_outside_temperature = circuit.casefold() == "broadcast" and name.casefold() == "outsidetemp"
+            if any(kw in circuit.lower() for kw in HIDDEN_DEVICE_KEYWORDS) and not broadcast_outside_temperature:
                 continue
             rk = f"{circuit}.{name}"
             normalized = rk.lower()
