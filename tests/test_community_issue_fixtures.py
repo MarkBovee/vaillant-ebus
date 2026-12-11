@@ -12,6 +12,70 @@ from tests.fake_ebusd import FIXTURES_DIR, load_discovery_dump, load_find_lines
 from tests.test_entity_factory import MAPPING, DiscoveryService, EntityFactoryService
 
 
+# Intent: preserve the reported VWZIO B516 excerpt and verify its compiled-row selector and exact payload decode.
+# Why: the request header was not supplied; only the reported fragment may be matched against the upstream row.
+def test_issue278_vwzio_b516_reply_matches_upstream_compiled_row() -> None:
+    observation = yaml.safe_load((FIXTURES_DIR / "community/vwzio_sw0905_issue278_b516.yaml").read_text())
+    compiled = "r,,,StatElectricEnergySum,,,,b516,1000ffff03000000,ign,,IGN:7,,,,value,,EXP,1000,kWh,"
+    response = bytes.fromhex(observation["response_bytes"])
+    row = compiled.split(",")
+
+    assert observation["scan_identity"] == "MF=Vaillant;ID=VWZIO;SW=0905;HW=5103"
+    assert observation["reported_request_fragment"] == "b516 1000ffff03000000"
+    assert observation["full_request_header_supplied"] is False
+    assert len(response) == 11
+    assert row[:9] == ["r", "", "", "StatElectricEnergySum", "", "", "", "b516", "1000ffff03000000"]
+    assert row[11] == "IGN:7"
+    assert row[15:20] == ["value", "", "EXP", "1000", "kWh"]
+    raw_wh = struct.unpack_from("<f", response, 7)[0]
+    decoded_kwh = raw_wh / 1000
+    assert raw_wh == observation["derived_value"]["raw_float_wh"]
+    assert decoded_kwh == observation["derived_value"]["kwh"]
+    assert decoded_kwh == pytest.approx(57.9515, abs=0.0001)
+    graph = DiscoveryService.build_device_graph(
+        [
+            "scan.76 = " + observation["scan_identity"],
+            f"vwzio StatElectricEnergySum = {decoded_kwh}",
+        ]
+    )
+    entity = {item.key: item for item in EntityFactoryService().generate(graph)}["vwzio.StatElectricEnergySum.value"]
+    assert entity.raw_value == str(decoded_kwh)
+    assert (entity.meta.unit, entity.meta.device_class, entity.meta.state_class) == (
+        "kWh",
+        "energy",
+        "total_increasing",
+    )
+    assert entity.enabled_by_default is True
+
+
+# Intent: retain the independent SW0901 and SW0902 observations without presenting them as complete captures.
+# Why: these readings establish total-counter scope and a cautious SW0902-only split, not missing raw telegram bytes.
+def test_vwzio_b516_observation_excerpts_keep_scan_and_value_evidence() -> None:
+    sw0901 = yaml.safe_load((FIXTURES_DIR / "community/vwzio_sw0901_pr598_b516.yaml").read_text())
+    sw0902 = yaml.safe_load((FIXTURES_DIR / "community/vwzio_sw0902_issue600_b516.yaml").read_text())
+
+    assert sw0901["scan_identity"] == "MF=Vaillant;ID=VWZIO;SW=0901;HW=5103"
+    assert sw0901["observations"]["b516_stat_electric_energy_sum_kwh"] == 557.003
+    assert sw0901["observations"]["b51a_total_energy_immersion_heater_kwh"] == 557
+    assert sw0901["request_and_response_bytes_supplied"] is False
+    assert sw0902["scan_identity"] == "MF=Vaillant;ID=VWZIO;SW=0902;HW=5103"
+    assert sw0902["observations"]["stat_electric_energy_sum_kwh"] == 442.07
+    assert sw0902["observations"]["hc_plus_hwc_kwh"] == 442.06
+    assert sw0902["observations"]["maximum_from_hours_and_limit_kwh"] == 444
+    assert sw0902["raw_vwzio_b516_frames_supplied"] is False
+    graph = DiscoveryService.build_device_graph(
+        [
+            "scan.76 = " + sw0902["scan_identity"],
+            "vwzio StatElectricEnergySum = 442.07",
+            "vwzio StatElectricEnergySumHc = 402.10",
+            "vwzio StatElectricEnergySumHwc = 39.96",
+        ]
+    )
+    entities = {item.key: item for item in EntityFactoryService().generate(graph)}
+    for name in ("StatElectricEnergySumHc", "StatElectricEnergySumHwc"):
+        assert entities[f"vwzio.{name}.value"].enabled_by_default is False
+
+
 # Intent: the derived Energy Manager State honours a real cooling capture.
 # Why: issue #102 - the state must be derived from the actual compressor status,
 # not assumed from the register presence.
@@ -403,7 +467,7 @@ def test_issue161_scan_only_vwzio_node_and_missing_scan_path() -> None:
     assert "vwzio" not in absent_graph.nodes
 
     nonmatching_scan = [
-        line.replace("VWZIO;0500;0504", "VWZIO;0902;5103") if line.strip().startswith("scan.76 ") else line
+        line.replace("VWZIO;0500;0504", "VWZIO;0903;5103") if line.strip().startswith("scan.76 ") else line
         for line in load_find_lines(fixture, after=True)
     ]
     nonmatching_graph = DiscoveryService.build_device_graph(nonmatching_scan)

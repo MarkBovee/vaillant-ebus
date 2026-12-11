@@ -244,6 +244,33 @@ def test_scan_graph_preserves_vwzio_address_and_current_scan_snapshot() -> None:
     ] == [("scan.76", "VWZIO", "0500", "0504")]
 
 
+# Intent: retain only the evidenced VWZIO identities as scan-only nodes.
+# Why: runtime definitions need the scanned station graph, while unknown firmware must not create a virtual station.
+@pytest.mark.parametrize(
+    ("sw", "hw", "expected"),
+    [
+        ("0500", "0504", True),
+        ("0901", "5103", True),
+        ("0902", "5103", True),
+        ("0905", "5103", True),
+        ("0904", "5103", False),
+        ("0902", "0504", False),
+    ],
+)
+def test_scan_only_vwzio_nodes_follow_evidenced_b516_profiles(sw: str, hw: str, expected: bool) -> None:
+    graph = DiscoveryService.build_device_graph([f"scan.76 = MF=Vaillant;ID=VWZIO;SW={sw};HW={hw}"])
+
+    assert ("vwzio" in graph.nodes) is expected
+    if expected:
+        node = graph.nodes["vwzio"]
+        assert (node.scan_type, node.scan_sw, node.scan_hw, node.scan_address.casefold()) == (
+            "VWZIO",
+            sw,
+            hw,
+            "scan.76",
+        )
+
+
 # Intent: repeated identical scan rows at one address retain deterministic address ownership.
 # Why: ebusd may repeat scan output, but duplicates must not clear a valid runtime-definition gate.
 def test_scan_graph_collapses_repeated_vwzio_identity_for_address_ownership() -> None:

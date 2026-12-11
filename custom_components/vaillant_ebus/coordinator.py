@@ -1415,7 +1415,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 registry.async_update_entity(entity_id, disabled_by=RegistryEntryDisabler.INTEGRATION)
 
     # Enable entities that map to recently live registers (respect user choice).
-    # `entities` is the freshly generated list when the caller has not merged it into self.entities yet.
+    # `entities` is the fresh generation that proves a withheld register still has a current entity.
     async def _enable_registry_entities(
         self, register_keys: list[str], entities: list[EntityDescription] | None = None
     ) -> list[str]:
@@ -1441,7 +1441,12 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             for entity in current_entities
             if entity.enabled_by_default is False and cleanup.register_key_fold(entity) in strong_keys
         }
+        unreliable_keys = unreliable_register_keys(self._graph)
+        generated_register_keys = {f"{entity.circuit}.{entity.name}".casefold() for entity in entities or []}
         for key in register_keys:
+            # Raw live data alone cannot re-enable a firmware-unreliable register's stale row.
+            if key.casefold() in unreliable_keys and key.casefold() not in generated_register_keys:
+                continue
             if key.casefold() in quiet_errors | strong_off:
                 continue
             circuit, name = key.split(".", 1)
@@ -2263,7 +2268,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                     additions = [entity for entity in generated if (entity.entity_type, entity.unique_id) not in known]
                     self.entities = merge_entities(self.entities, generated)
                     self._add_new_entities(additions)
-                    await self._enable_registry_entities(list(graph.raw_registers))
+                    await self._enable_registry_entities(list(graph.raw_registers), generated)
                     if self._stopped or self._unload_requested:
                         return
         _LOGGER.info(

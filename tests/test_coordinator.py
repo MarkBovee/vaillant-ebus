@@ -649,7 +649,7 @@ async def test_issue161_hmux0_sw0407_runtime_definitions_are_passive_and_scan_ga
         ]
 
         nonmatching_lines = [
-            line.replace("VWZIO;0500;0504", "VWZIO;0902;5103") if line.strip().startswith("scan.76 ") else line
+            line.replace("VWZIO;0500;0504", "VWZIO;0903;5103") if line.strip().startswith("scan.76 ") else line
             for line in load_find_lines(fixture, after=True)
         ]
         nonmatching_graph = DISCOVERY.DiscoveryService.build_device_graph(nonmatching_lines)
@@ -2985,8 +2985,8 @@ async def test_initial_discovery_disables_cached_b524_error_placeholder(monkeypa
         registry.async_update_entity.assert_called_once_with(entity_id, disabled_by="integration")
 
 
-# Intent: reconcile a cached fan counter with the live hardware profile without disturbing supported or user-kept rows.
-# Why: issue #272 - the SW0308 factory withholds the counter, but the coordinator merged its cached entity back.
+# Intent: reconcile a cached fan counter without re-enabling its registry row after the SW0308 profile withholds it.
+# Why: issue #272 - re-enabling the row after withholding changes `disabled_by` and makes Home Assistant reload.
 @pytest.mark.parametrize(
     ("case", "keep_description", "disable_row"),
     [
@@ -3006,22 +3006,37 @@ async def test_issue272_cached_fan_counter_reconciled_after_discovery(
         entry = _entry()
         coordinator = VaillantCoordinator(_hass(tmpdir), entry)
         coordinator._async_load_cache = AsyncMock(
-            return_value={"hmu.RunStatsFan1Starts.value": "11297", "hmu.FlowTemp.value": "38.5"}
+            return_value={"hmu.RunStatsFan1Starts.value": "5677", "hmu.FlowTemp.value": "38.5"}
         )
         overrides = {"hmu.RunStatsFan1Starts": {"enabled": True}} if case == "override" else {}
         coordinator._async_load_yaml_overrides = AsyncMock(return_value=overrides)
         await coordinator._async_seed_entities_from_cache()
         fan = next(entity for entity in coordinator.entities if entity.name == "RunStatsFan1Starts")
+        flow = next(entity for entity in coordinator.entities if entity.name == "FlowTemp")
         registry = MagicMock()
         entity_id = "sensor.fan_1_starts"
+        flow_entity_id = "sensor.flow_temp"
         registry.entities = {
             entity_id: _plain_registry_row(
                 entity_id=entity_id,
                 unique_id=f"{entry.entry_id}_{fan.unique_id}",
                 config_entry_id=entry.entry_id,
                 name="My fan" if case == "customized" else None,
-            )
+                disabled_by="integration" if case in ("override", "unsettled", "delayed_unsettled") else None,
+            ),
+            flow_entity_id: _plain_registry_row(
+                entity_id=flow_entity_id,
+                unique_id=f"{entry.entry_id}_{flow.unique_id}",
+                config_entry_id=entry.entry_id,
+                disabled_by="integration",
+            ),
         }
+        # Home Assistant updates the live registry entry before the next coordinator step reads it.
+        registry.async_update_entity = MagicMock(
+            side_effect=lambda updated_id, **kwargs: setattr(
+                registry.entities[updated_id], "disabled_by", kwargs["disabled_by"]
+            )
+        )
         from homeassistant.helpers import entity_registry
 
         monkeypatch.setattr(entity_registry, "async_get", MagicMock(return_value=registry))
@@ -3037,13 +3052,119 @@ async def test_issue272_cached_fan_counter_reconciled_after_discovery(
             coordinator._bus_scan_settled = True
 
         await coordinator._apply_discovery_graph(graph, "delayed" if case == "delayed_unsettled" else "initial")
+        if case in ("unsettled", "delayed_unsettled"):
+            await coordinator._enable_registry_entities(["hmu.RunStatsFan1Starts"])
 
         assert any(entity.name == "RunStatsFan1Starts" for entity in coordinator.entities) is keep_description
         assert any(entity.name == "FlowTemp" for entity in coordinator.entities)
         if disable_row:
             registry.async_update_entity.assert_any_call(entity_id, disabled_by="integration")
+            assert not any(
+                call.args[0] == entity_id and call.kwargs.get("disabled_by") is None
+                for call in registry.async_update_entity.call_args_list
+            )
+        elif case == "override":
+            registry.async_update_entity.assert_any_call(entity_id, disabled_by=None)
         else:
             assert not any(call.args[0] == entity_id for call in registry.async_update_entity.call_args_list)
+        registry.async_update_entity.assert_any_call(flow_entity_id, disabled_by=None)
+
+
+# Intent: a newly defined VWZIO energy counter stays unexposed when ebusd reports no data.
+# Why: metadata must not turn a missing reply into an entity value or a default measurement.
+async def test_issue278_vwzio_b516_no_data_remains_unexposed() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        coordinator = VaillantCoordinator(_hass(tmpdir), _entry())
+        graph = DISCOVERY.DiscoveryService.build_device_graph(
+            [
+                "scan.76 = MF=Vaillant;ID=VWZIO;SW=0905;HW=5103",
+                "vwzio StatElectricEnergySum = no data stored",
+            ]
+        )
+        coordinator._graph = graph
+        definitions = RUNTIME_DEFINITIONS.build_runtime_defines(graph, datetime(2026, 12, 1, 12, 0))
+        coordinator._runtime_definitions = {
+            f"{parts[0]}.{parts[1]}.{parts[2]}": definition
+            for definition in definitions
+            if len(parts := definition.split(",")) >= 3 and parts[1] == "vwzio"
+        }
+        coordinator._refresh_find_keys()
+        coordinator.ebus = MagicMock(spec=EbusService)
+        coordinator.ebus.is_connected = True
+        coordinator.ebus.last_find_usable = True
+        coordinator.ebus.read_register = AsyncMock(return_value="no data stored")
+        coordinator._async_load_cache = AsyncMock(return_value={"vwzio.StatElectricEnergySum.value": "57.95148046875"})
+        coordinator._read_temporary_settings = AsyncMock()
+        coordinator.registers["vwzio.StatElectricEnergySum"] = EbusdRegister(
+            circuit="vwzio",
+            name="StatElectricEnergySum",
+            fields=["value"],
+            value={"value": "57.95148046875"},
+            has_data=True,
+        )
+
+        await coordinator._fallback_read(include_energy=True)
+
+        assert "vwzio.StatElectricEnergySum" in graph.placeholder_registers
+        assert "vwzio.StatElectricEnergySum" not in graph.raw_registers
+        assert "r.vwzio.StatElectricEnergySum" in coordinator._runtime_definitions
+        assert any(
+            call.args[:2] == ("vwzio", "StatElectricEnergySum") and call.kwargs.get("raise_transport_errors") is True
+            for call in coordinator.ebus.read_register.await_args_list
+        )
+        coordinator._async_load_cache.assert_not_awaited()
+        assert coordinator.registers["vwzio.StatElectricEnergySum"].has_data is False
+        assert coordinator.registers["vwzio.StatElectricEnergySum"].value["value"] is None
+        assert not any(entity.name == "StatElectricEnergySum" for entity in coordinator.entity_factory.generate(graph))
+
+
+# Intent: live SW0902 split counters stay disabled while the total counter can re-enable.
+# Why: issue #600 split values are a strong assumption and must not become enabled by raw live data.
+async def test_issue600_b516_split_counters_stay_disabled_when_live(monkeypatch: pytest.MonkeyPatch) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        entry = _entry()
+        entry.entry_id = "entry-vwzio-b516"
+        coordinator = VaillantCoordinator(_hass(tmpdir), entry)
+        coordinator._async_load_yaml_overrides = AsyncMock(return_value={})
+        graph = DISCOVERY.DiscoveryService.build_device_graph(
+            [
+                "scan.76 = MF=Vaillant;ID=VWZIO;SW=0902;HW=5103",
+                "vwzio StatElectricEnergySum = 442.07",
+                "vwzio StatElectricEnergySumHc = 402.10",
+                "vwzio StatElectricEnergySumHwc = 39.96",
+            ]
+        )
+        generated = coordinator._generate_entities(graph, {})
+        descriptions = {
+            key: next(entity for entity in generated if entity.key == f"vwzio.{key}.value")
+            for key in ("StatElectricEnergySum", "StatElectricEnergySumHc", "StatElectricEnergySumHwc")
+        }
+        registry = MagicMock()
+        registry.entities = {
+            f"sensor.{name}": _plain_registry_row(
+                entity_id=f"sensor.{name}",
+                unique_id=f"{entry.entry_id}_{entity.unique_id}",
+                config_entry_id=entry.entry_id,
+                disabled_by="integration",
+            )
+            for name, entity in descriptions.items()
+        }
+        registry.async_update_entity = MagicMock()
+        from homeassistant.helpers import entity_registry
+
+        monkeypatch.setattr(entity_registry, "async_get", MagicMock(return_value=registry))
+        coordinator._fallback_read = AsyncMock()
+        coordinator._async_bus_scan_settled = AsyncMock(return_value=True)
+
+        await coordinator._apply_discovery_graph(graph, "initial")
+
+        registry.async_update_entity.assert_any_call("sensor.StatElectricEnergySum", disabled_by=None)
+        for name in ("StatElectricEnergySumHc", "StatElectricEnergySumHwc"):
+            assert registry.entities[f"sensor.{name}"].disabled_by == "integration"
+            assert not any(
+                call.args[0] == f"sensor.{name}" and call.kwargs.get("disabled_by") is None
+                for call in registry.async_update_entity.call_args_list
+            )
 
 
 # Intent: the DHW storage-temp register's explicit empty/NaN sentinel
@@ -3272,7 +3393,10 @@ async def test_vwz_status01_definition_uses_explicit_types_on_0x76() -> None:
         c.ebus.is_connected = True
         c.ebus.define_register = AsyncMock(return_value="done")
         c._graph = DISCOVERY.DiscoveryService.build_device_graph(
-            ["scan.76 = Vaillant;VWZ00;0522;5103", "vwz EnableTestHwcTemp = no data stored"]
+            [
+                "scan.76 = Vaillant;VWZ00;0522;5103",
+                "vwz EnableTestHwcTemp = no data stored",
+            ]
         )
 
         await c._define_custom_registers()

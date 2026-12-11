@@ -1,0 +1,18 @@
+source:
+  url: https://github.com/john30/ebusd-configuration/issues/600#issuecomment-4339210169
+  excerpt: "b516 1000ffff03** on a VWZIO is the immersion-heater electricity counter."
+evidence_kind: community_observation_excerpt
+scan_identity: "MF=Vaillant;ID=VWZIO;SW=0902;HW=5103"
+address: "76"
+observations:
+  stat_electric_energy_sum_kwh: 442.07
+  stat_electric_energy_sum_hc_kwh: 402.10
+  stat_electric_energy_sum_hwc_kwh: 39.96
+  immersion_heater_hours: 74
+  immersion_heater_power_limit_kw: 6
+  hc_plus_hwc_kwh: 442.06
+  maximum_from_hours_and_limit_kwh: 444
+raw_vwzio_b516_frames_supplied: false
+classification:
+  total: confirmed_by_reported_observation
+  hc_hwc: strong_assumption_single_install_without_raw_frames

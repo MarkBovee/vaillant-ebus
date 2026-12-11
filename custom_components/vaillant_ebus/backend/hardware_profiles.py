@@ -106,6 +106,24 @@ VWZIO_SW0500 = HardwareProfile(
     scan_address="scan.76",
     evidence="issue #161 capture; passive B516/14 and B511/1802 frames, active Status01 only documented for HW5103",
 )
+VWZIO_B516_ENERGY = HardwareProfile(
+    name="vwzio_b516_energy",
+    scan_type="vwzio",
+    device_type="PASSIVE_COOLING",
+    sw=frozenset({"0901", "0902", "0905"}),
+    hw=frozenset({"5103"}),
+    scan_address="scan.76",
+    evidence=("issue #278 SW0905 reply; upstream PR #598 SW0901 counter mirror; issue #600 SW0902 heater-total check"),
+)
+VWZIO_B516_ENERGY_SPLIT = HardwareProfile(
+    name="vwzio_b516_energy_split",
+    scan_type="vwzio",
+    device_type="PASSIVE_COOLING",
+    sw=frozenset({"0902"}),
+    hw=frozenset({"5103"}),
+    scan_address="scan.76",
+    evidence="issue #600 SW0902/HW5103 Hc+Hwc totals; strong assumption, entities disabled by default",
+)
 # Any VWZ-family station at slave 0x76: generic Status01 definitions embed that address.
 VWZ_STATION_76 = HardwareProfile(
     name="vwz_station_76",

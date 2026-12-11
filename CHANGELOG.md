@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.18.1 - 2026-12-11
+
+### Added
+
+- **VWZIO electric-energy totals.** The backup-heater total is available on HW5103 firmware SW0901, SW0902 and SW0905.
+  Heating and hot-water breakdowns are opt-in on SW0902 because available evidence comes from reported totals, not raw
+  counter frames (discussion #278, issue #600).
+
+### Fixed
+
+- **Withheld entities no longer trigger repeated reloads.** Cached values no longer cause discovery to re-enable entities
+  excluded by the firmware reliability gate; eligible live entities still enable normally (issue #272).
+
 ## 1.18.0 - 2026-12-10
 
 ### Added

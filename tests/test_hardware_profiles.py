@@ -100,6 +100,30 @@ def test_scan_identity_uniqueness_table(case: str, node: object, rows: list, exp
             None,
         ),
         (
+            "VWZIO SW0905/HW5103",
+            PROFILES.VWZIO_B516_ENERGY,
+            [_node("vwzio", "PASSIVE_COOLING", "VWZIO", "0905", "5103", "scan.76")],
+            "vwzio",
+        ),
+        (
+            "VWZIO energy on other hardware",
+            PROFILES.VWZIO_B516_ENERGY,
+            [_node("vwzio", "PASSIVE_COOLING", "VWZIO", "0905", "0504", "scan.76")],
+            None,
+        ),
+        (
+            "VWZIO split limited to SW0902",
+            PROFILES.VWZIO_B516_ENERGY_SPLIT,
+            [_node("vwzio", "PASSIVE_COOLING", "VWZIO", "0902", "5103", "scan.76")],
+            "vwzio",
+        ),
+        (
+            "VWZIO split rejects SW0901",
+            PROFILES.VWZIO_B516_ENERGY_SPLIT,
+            [_node("vwzio", "PASSIVE_COOLING", "VWZIO", "0901", "5103", "scan.76")],
+            None,
+        ),
+        (
             "VWZ station prefix, any firmware",
             PROFILES.VWZ_STATION_76,
             [_node("vwz", "PASSIVE_COOLING", "VWZ00", "0303", "5103", "scan.76")],
@@ -138,6 +162,20 @@ def test_hmux0_firmware_sets_are_pinned(profile: object, accepted: list[str], re
     for sw in rejected:
         assert not profile.matches_scan("HMUX0", sw, "0504")
     assert not profile.matches_scan("HMU00", accepted[0], "0504")
+
+
+# Intent: pin the total B516 gate to three HW5103 revisions and the split to SW0902 only.
+# Why: revisions without observations must not receive new active reads.
+def test_vwzio_b516_firmware_sets_are_pinned() -> None:
+    for sw in ("0901", "0902", "0905"):
+        assert PROFILES.VWZIO_B516_ENERGY.matches_scan("VWZIO", sw, "5103")
+        assert not PROFILES.VWZIO_B516_ENERGY.matches_scan("VWZIO", sw, "0504")
+    for sw in ("0904", "0500"):
+        assert not PROFILES.VWZIO_B516_ENERGY.matches_scan("VWZIO", sw, "5103")
+
+    assert PROFILES.VWZIO_B516_ENERGY_SPLIT.matches_scan("VWZIO", "0902", "5103")
+    for sw in ("0901", "0905"):
+        assert not PROFILES.VWZIO_B516_ENERGY_SPLIT.matches_scan("VWZIO", sw, "5103")
 
 
 # Intent: a scan row only authorises a profile when it is complete and in the profile's firmware set.

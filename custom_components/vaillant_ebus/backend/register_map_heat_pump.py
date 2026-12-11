@@ -618,6 +618,33 @@ HEAT_PUMP_AND_BOILER_REGISTERS: dict[str, RegisterMeta] = {
         icon="mdi:flash",
         fallback_read=False,
     ),
+    "vwzio.StatElectricEnergySum": RegisterMeta(
+        friendly_name="Backup Heater Electric Energy",
+        device_class="energy",
+        unit="kWh",
+        state_class="total_increasing",
+        icon="mdi:flash",
+        fallback_read=False,
+    ),
+    # Strong assumption from issue #600: the Hc/Hwc values sum to the VWZIO total on SW0902/HW5103.
+    "vwzio.StatElectricEnergySumHc": RegisterMeta(
+        friendly_name="Backup Heater Electric Energy (Heating)",
+        device_class="energy",
+        unit="kWh",
+        state_class="total_increasing",
+        icon="mdi:flash",
+        enabled=False,
+        fallback_read=False,
+    ),
+    "vwzio.StatElectricEnergySumHwc": RegisterMeta(
+        friendly_name="Backup Heater Electric Energy (DHW)",
+        device_class="energy",
+        unit="kWh",
+        state_class="total_increasing",
+        icon="mdi:water-boiler",
+        enabled=False,
+        fallback_read=False,
+    ),
     # Strong assumption (issue #161): B516 source 0x49 / usage 04 on the VWZIO is the DHW heat delivered by the
     # backup heater in Wh. Upstream names no register for source 9, so the entity stays disabled by default.
     "vwzio.HeaterYieldHwcTotal": RegisterMeta(
