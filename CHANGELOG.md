@@ -4,25 +4,45 @@
 
 ### Added
 
-- **VRC 700 hybrid settings.** Read-only entities for the VRC 700 Hybrid Manager, Alternative Point,
-  Bivalence Point, Backup Boiler and Emergency Temperature are available behind explicit opt-in. The values are read
-  temporarily through ebusd and never replace native registers (issue #280). Strong assumptions remain disabled until
-  enabled explicitly.
-- **VRC 470 and BAI live values.** VRC 470 controller values and BAI boiler live values and counters are re-read on the
-  energy interval, while stale or conflicting scan evidence prevents extra bus traffic (issues #227 and #285).
+- **VRC 700 hybrid settings.** Read-only entities for Hybrid Manager, Alternative Point, Bivalence Point,
+  Backup Heater For and Emergency Flow Temperature are available on matching VRC 700 hardware. They start disabled
+  and can be enabled in Home Assistant. The integration uses temporary ebusd reads without replacing native registers.
+  The released integration still needs a test on the reported controller. Thanks @cmarqu for the captures and display
+  comparisons (issue #280).
+- **VRC 470 and BAI live values.** The VRC 470 is recognized as a heating controller, and its live values and BAI
+  boiler values and counters are re-read on the energy interval. New reads require current, consistent scan evidence.
+  Thanks @dkorunic for the implementation and capture (PR #285).
 
 ### Changed
 
 - **Stale entity cleanup requires a selection.** The repair and options flow now show separate, unselected entity and
-  device choices, recheck the settled scan and preview, and refuse changed or newly appearing candidates (issues #282
-  and #284). Customized entities and devices stay protected by default.
+  device choices, recheck the settled scan and preview, and refuse changed or newly appearing candidates. Customized
+  entities and devices stay protected by default. This does not yet resolve the Zone 1 and empty-device case in #282.
+  Thanks @Bolero27 for investigating that case and testing PR #284.
 - **E7C room controller measurements.** The E7C room-temperature, setpoint and related temperature registers include
-  units and measurement metadata, with plain-`r` values re-read on the energy interval (issue #281).
+  units and measurement metadata; the raw and displayed room temperatures have separate entities. Plain-`r` values
+  are re-read on the energy interval, and existing temperature statistics are relabelled with the correct unit.
+  Thanks @Bolero27 for the implementation and live test (issue #281, PR #283). Writable controls and a climate entity
+  are not included.
+- **Faster Energy Integral updates.** When available and permitted by the bus safety checks, `EnergyIntegral` is
+  re-read on the normal poll interval, 30 seconds by default, rather than the energy interval. A short-lived zero can
+  still fall between polls. Thanks @schurl85 for the report (issue #259).
 
 ### Fixed
 
 - **Shared and stale device cleanup.** Device removal now requires exclusive config-entry ownership and rejects
   customized or unknown ownership. Temporary hybrid readings clear on scan loss, transport failure and bus guard pause.
+- **Withheld fan entities after discovery.** Discovery now reconciles cached entities that the current hardware
+  profile withholds, including the reported flexoTHERM fan counter case. Whether this resolves the reporter's
+  remaining entity still needs confirmation. Thanks @szflo for checking 1.17.1 (issue #272).
+- **Discovery dumps with response-less telegrams.** A grab row with a request but no response no longer makes the
+  entire raw capture fail. The reporter still needs to confirm the export on their installation (issue #152;
+  thanks @TheMagnificent7).
+
+### Developer tools
+
+- YAML validation skips ignored research files and uses the same project-file checks locally and in CI.
+- Attachment downloads preserve files that share a name instead of overwriting them.
 
 ## 1.17.1 - 2026-12-07
 
