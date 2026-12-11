@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.3 - 2026-12-11
+
+### Fixed
+
+- **Newest Error History entry.** Reads now request index 0 and refresh discovered history entries every 15 minutes
+  instead of reusing ebusd's cached last index. Thanks @dkorunic (issue #291, PR #292).
+
 ## 1.18.2 - 2026-12-11
 
 ### Fixed

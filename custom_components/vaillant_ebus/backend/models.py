@@ -24,6 +24,10 @@ SENSOR_FAULT_STATUSES: frozenset[str] = frozenset({"circuit", "cutoff"})
 STATUS_WRITE_SUFFIX = "B555"
 # Register that lists the active error codes of a device, one slot per code (Vaillant `B503 0001`), casefolded.
 ERROR_SLOT_REGISTER = "currenterror"
+# Fault log of a Vaillant device (`errors.inc`: B503 `01`, master field `index`, ten entries). Exact case: the
+# ZENERION `ErrorHistory` is another message without an index. Entry 0 is the newest (issue #291).
+ERROR_HISTORY_REGISTER = "Errorhistory"
+ERROR_HISTORY_NEWEST_INDEX = "0"
 # Forms of an empty error slot: ebusd's `-`, and `-1` where the slot is decoded as a signed number (HMUX0, `ffff`).
 EMPTY_ERROR_SLOTS: frozenset[str] = frozenset({"", "-", "-1"})
 
