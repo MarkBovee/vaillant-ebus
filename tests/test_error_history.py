@@ -18,12 +18,14 @@ REREAD = sys.modules["vaillant_ebus.backend.reread_plan"]
 VRC470_FIXTURE = "community/bai00_vrc470_2026-12-10_162249_discovery.yaml"
 
 
-# Build the device graph of a fixture, the same way live discovery does.
+# Intent: build the real discovery graph from the captured `find` output.
+# Why: the re-read tests must follow discovered hardware, not a hand-filled graph.
 def _graph(fixture: str):
     return DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(fixture))
 
 
-# Build an EbusService whose socket answers one read with `answer`.
+# Intent: emulate one ebusd response through the real EbusService transport path.
+# Why: the tests assert the forced-read command and the value formatting it returns.
 def _service(answer: bytes):
     service = EBUS.EbusService(host="127.0.0.1", port=8888)
     service._reader = AsyncMock(spec=asyncio.StreamReader)
