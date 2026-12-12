@@ -395,12 +395,15 @@ BOILER_FLAME_REGISTERS = frozenset({"Flame", "FlameSensingASIC"})
 # integration read them once: on a BAI00 SW0518 with a VRC 470 the state number, fan speed, ionisation voltage and the
 # `PrEnergy*` counters stood still from the first read while the boiler fired (bai00_vrc470 capture). A new ignition
 # failure (`DeactivationsIFC`) would stay invisible the same way. Settings are left out: they change only when written.
+# `FlowTemp` and `WaterPressure` too: the map pass reads them only while `find` lacks them, so once ebusd lists a value
+# they froze; the VRC 470 never asks for them (it reads `Status01`), and the pressure stood at 1.151 bar for 12 hours.
 BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
     {
         "DeactivationsIFC",
         "DeactivationsTemplimiter",
         "FanHours",
         "FanSpeed",
+        "FlowTemp",
         "HcHours",
         "HcStarts",
         "HcUnderHundredStarts",
@@ -417,6 +420,7 @@ BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
         "Statenumber",
         "Storageloadpump",
         "StorageLoadPumpHours",
+        "WaterPressure",
     }
 )
 # Controller hot water circulation pump state, a plain `r` message in ebusd's CTLV2 configuration (issue #233).
