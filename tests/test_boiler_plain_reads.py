@@ -62,3 +62,18 @@ def test_boiler_reads_fail_closed_without_current_scan() -> None:
     graph = replace(_graph(VRC470_FIXTURE), scan_identities=())
 
     assert REREAD._boiler_plain_reads(graph, {}) == []
+
+
+# Intent: the boiler flow temperature and water pressure are re-read on the energy interval while `find` lists a value.
+# Why: the map pass reads them only while `find` lacks them; after an HA restart with both in ebusd's cache nothing read
+#      them again, and the pressure (and the alerts built on it) stood at 1.151 bar for 12 hours.
+def test_boiler_flow_temperature_and_pressure_are_re_read() -> None:
+    graph = _graph(VRC470_FIXTURE)
+
+    assert graph.raw_registers["bai.FlowTemp"] == "33.25;ok"
+    assert graph.raw_registers["bai.WaterPressure"] == "1.311;ok"
+    every_poll = set(REREAD.plan_rereads(graph, {}, include_energy=False))
+    energy = set(REREAD.plan_rereads(graph, {}, include_energy=True))
+
+    for name in ("FlowTemp", "WaterPressure"):
+        assert ("bai", name) in energy - every_poll, name

@@ -54,6 +54,10 @@ def _sensor(name: str):
         ("Zone 3 Holiday Start", "date", ("zone_n_holiday_start", {"zone": "3"})),
         ("Cooling Program 2", "calendar", ("cooling_program_n", {"zone": "2"})),
         ("Room Temperature Zone 2", "sensor", ("room_temperature_zone_2", {})),
+        # Issue #280: the VRC 700 hybrid settings were shown without a translation key on 1.18.3.
+        ("Hybrid Manager", "sensor", ("hybrid_manager", {})),
+        ("Backup Heater For", "sensor", ("backup_heater_for", {})),
+        ("Alternative Point", "sensor", ("alternative_point", {})),
         ("Water Pressure", "switch", None),
         ("Flow Temperature (Z1)", "sensor", None),
         ("My own name", "sensor", None),

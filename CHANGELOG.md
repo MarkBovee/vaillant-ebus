@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.18.4 - 2026-12-15
+
+### Fixed
+
+- **Boiler flow temperature and water pressure.** The BAI flow temperature and water pressure are read again on the
+  energy interval. They no longer stay at the same value after a Home Assistant restart, when ebusd still has the old
+  value in its cache. Thanks @dkorunic (PR #294).
+- **Heat pump flow temperature.** The heat pump flow temperature (`hmu.FlowTemp`) is read again on the energy interval.
+  It no longer freezes after a restart (issue #296).
+- **VRC 700 hybrid settings names.** Hybrid Manager, Backup Heater For and Alternative Point have their translation
+  keys again, so Home Assistant shows their translated names (issue #280). The values are unchanged.
+
+### Not changed
+
+- The stale Zone 1 entities and the empty controller device (issue #282) and the duplicate device identifiers with two
+  ebusd instances (issue #273) are still open.
+
 ## 1.18.3 - 2026-12-11
 
 ### Fixed

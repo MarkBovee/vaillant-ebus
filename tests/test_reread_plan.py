@@ -136,7 +136,7 @@ def test_issue233_hmu_plain_reads_follow_their_cadence() -> None:
     hmu = MODELS.DeviceNode(circuit="hmu", device_type=MODELS.DeviceType.HEAT_PUMP)
     raw = {"hmu.SourceTempOutput": "23.88", "hmu.RunStatsCompressorStarts": "499", "hmu.StatElectricEnergySum": "1"}
     graph = MODELS.DeviceGraph(nodes={"hmu": hmu}, raw_registers=raw, placeholder_registers=set())
-    absent = MODELS.DeviceGraph(nodes={"hmu": hmu}, raw_registers={"hmu.FlowTemp": "30"}, placeholder_registers=set())
+    absent = MODELS.DeviceGraph(nodes={"hmu": hmu}, raw_registers={"hmu.Status01": "30"}, placeholder_registers=set())
 
     every_poll = REREAD.plan_rereads(graph, {}, include_energy=False)
     energy = REREAD.plan_rereads(graph, {}, include_energy=True)
