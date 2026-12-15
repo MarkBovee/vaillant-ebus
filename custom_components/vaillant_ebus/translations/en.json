@@ -438,6 +438,9 @@
       "air_inlet_temperature": {
         "name": "Air Inlet Temperature"
       },
+      "alternative_point": {
+        "name": "Alternative Point"
+      },
       "average_outside_temperature": {
         "name": "Average Outside Temperature"
       },
@@ -455,6 +458,9 @@
       },
       "backup_heater_electric_energy_heating": {
         "name": "Backup Heater Electric Energy (Heating)"
+      },
+      "backup_heater_for": {
+        "name": "Backup Heater For"
       },
       "backup_heater_runtime_dhw": {
         "name": "Backup Heater Runtime (DHW)"
@@ -992,6 +998,9 @@
       },
       "humidity_hc_n": {
         "name": "Humidity (HC{circuit})"
+      },
+      "hybrid_manager": {
+        "name": "Hybrid Manager"
       },
       "hydraulic_scheme": {
         "name": "Hydraulic Scheme"

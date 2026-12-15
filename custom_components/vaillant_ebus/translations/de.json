@@ -312,6 +312,9 @@
       "air_inlet_temperature": {
         "name": "Lufteintrittstemperatur"
       },
+      "alternative_point": {
+        "name": "Alternativpunkt"
+      },
       "average_outside_temperature": {
         "name": "Mittlere Außentemperatur"
       },
@@ -329,6 +332,9 @@
       },
       "backup_heater_electric_energy_heating": {
         "name": "Zusatzheizgerät Stromverbrauch (Heizen)"
+      },
+      "backup_heater_for": {
+        "name": "Zusatzheizgerät für"
       },
       "backup_heater_runtime_dhw": {
         "name": "Zusatzheizgerät Laufzeit (WW)"
@@ -866,6 +872,9 @@
       },
       "humidity_hc_n": {
         "name": "Feuchte (HK{circuit})"
+      },
+      "hybrid_manager": {
+        "name": "Hybridmanager"
       },
       "hydraulic_scheme": {
         "name": "Systemschema"

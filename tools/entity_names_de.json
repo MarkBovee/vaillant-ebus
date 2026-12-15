@@ -113,6 +113,24 @@
    "sensor"
   ]
  },
+ "Alternative Point": {
+  "de": "Alternativpunkt",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater For": {
+  "de": "Zusatzheizgerät für",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Hybrid Manager": {
+  "de": "Hybridmanager",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Bivalence Point": {
   "de": "Bivalenzpunkt",
   "platforms": [

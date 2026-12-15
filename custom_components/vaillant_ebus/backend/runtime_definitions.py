@@ -365,8 +365,11 @@ HEAT_PUMP_PLAIN_READ_EVERY_POLL_REGISTERS = frozenset({"SourceTempInput", "Sourc
 HEAT_PUMP_LIVE_EVERY_POLL_REGISTERS = frozenset(
     {"CurrentConsumedPower", "CurrentYieldPower", "CurrentCompressorUtil", "EnergyIntegral"}
 )
+# Issue #296: `FlowTemp` is plain `r` in ebusd's HMU CSV and `find` lists it once read, so the map pass never re-read it
+# and the flow temperature froze after an HA restart. It follows the energy interval like the other flow temperature.
 HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
     {
+        "FlowTemp",
         "SupplyTempWeighted",
         "BuildingCircuitFlow",
         "YieldHc",

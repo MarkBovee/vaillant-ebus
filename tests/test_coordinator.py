@@ -8408,6 +8408,23 @@ async def test_heat_pump_live_values_are_re_read_at_their_cadence() -> None:
     assert not names & {"CurrentConsumedPower", "CurrentYieldPower", "SupplyTempWeighted", "EnergyIntegral"}
 
 
+# Intent: the heat pump flow temperature (`hmu.FlowTemp`) is re-read on the energy interval while `find` lists it.
+# Why: ebusd defines it as plain `r`, and the map pass skips a register that `find` already lists, so the value froze
+#      after the first read (issue #296, flexoTHERM HMU00 SW0308: unchanged from 2026-12-11 16:47 until a restart).
+def test_heat_pump_flow_temperature_is_re_read_while_find_lists_it() -> None:
+    graph = DISCOVERY.DiscoveryService.build_device_graph(
+        load_find_lines("community/arotherm_plus_prenergy_discovery.yaml")
+    )
+    heat_pump = graph.heat_pump_result().node.circuit
+
+    assert f"{heat_pump}.FlowTemp" in graph.raw_registers
+    every_poll = set(plan_rereads(graph, {}, include_energy=False))
+    energy = set(plan_rereads(graph, {}, include_energy=True))
+
+    assert (heat_pump, "FlowTemp") in energy
+    assert (heat_pump, "FlowTemp") not in every_poll
+
+
 # Intent: resolve the logical `ctlv2` map circuit to the discovered controller, as the coordinator does.
 # Why: the planner tests need the same circuit resolution without a coordinator.
 def _controller_resolver(graph):
