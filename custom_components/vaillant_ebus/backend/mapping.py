@@ -308,6 +308,20 @@ ELOBLOCK_GAS_REGISTERS: frozenset[str] = frozenset(
 MULTI_FIELD_FIELDS: dict[str, list[str]] = {
     # Issue #205: ebusd answers `valid;07:45:36;29.10.2026;8.184`, the standard dcfstate/time/date/outside-temp layout.
     "hmu.DateTime": ["dcfstate", "time", "date", "outsidetemp"],
+    # Issue #306: the controller's passive request to the heat pump (`uw,hmu,SetMode,,08,b510,00` in ebusd's
+    # `08.hmu.csv`), field names in ebusd's order. Exact `hmu` circuit only (`EXACT_CIRCUIT_MULTI_FIELDS`).
+    "hmu.SetMode": [
+        "hcmode",
+        "flowtempdesired",
+        "hwctempdesired",
+        "hwcflowtempdesired",
+        "disablehc",
+        "disablehwctapping",
+        "disablehwcload",
+        "remotecontrolhcpump",
+        "releasebackup",
+        "releasecooling",
+    ],
     "hmu.Status01": ["temp", "temp_1", "temp_2", "temp_3", "temp_4", "pumpstate"],
     # VWZIO/VWZ Hydraulikstation Status01 (upstream PR #598) reuses the HMU
     # layout on address 0x76; the fields are parsed the same way.
@@ -383,6 +397,11 @@ MULTI_FIELD_FIELDS: dict[str, list[str]] = {
 }
 
 
+# Multi-field registers whose layout is only known on their exact circuit. `hmu.SetMode` is evidenced on the HMU00 with
+# a VRC 700 (issue #306); an HMUX0 or a boiler with a message of the same name gets no fields from it.
+EXACT_CIRCUIT_MULTI_FIELDS = frozenset({"hmu.setmode"})
+
+
 # Resolve multi-field metadata without depending on register-name casing.
 # Lower-case Status registers must still expose their parsed fields.
 def _multi_field_lookup(register_key: str) -> list[str] | None:
@@ -394,6 +413,8 @@ def _multi_field_lookup(register_key: str) -> list[str] | None:
     if fields is not None:
         return fields
     if "." not in register_key:
+        return None
+    if f"hmu.{register_key.split('.', 1)[1]}".casefold() in EXACT_CIRCUIT_MULTI_FIELDS:
         return None
     circuit, name = register_key.split(".", 1)
     for alias in metadata_circuits(circuit)[1:]:
@@ -439,6 +460,10 @@ def split_multi_field(register_key: str, raw: str | None) -> dict[str, str | Non
     if not fields or raw is None:
         return values
     parts = raw.split(";")
+    # A value of another length is another layout: its fields are unknown, never shifted (issue #306).
+    if register_key.casefold() in EXACT_CIRCUIT_MULTI_FIELDS and len(parts) != len(fields):
+        values.update(dict.fromkeys(fields))
+        return values
     values.update({field: parts[i] if i < len(parts) else None for i, field in enumerate(fields)})
     if register_key.casefold() in {key.casefold() for key in RECOVAIR_TEMPERATURE_REGISTERS}:
         if str(values.get("sensor") or "").strip().casefold() not in {"ok", "0"}:

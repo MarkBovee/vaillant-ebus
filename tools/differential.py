@@ -101,6 +101,14 @@ def diff_dumps(left: Any, right: Any) -> tuple[list[str], Counter[str]]:
     return lines, counts
 
 
+# The (circuit, name) of every read an ebusd double received: plain reads, then one-off definition reads.
+def _reads(ebus: Any) -> list[list[str]]:
+    reads = [list(call.args[:2]) for call in ebus.read_register.await_args_list]
+    for call in ebus.read_temporary_definition.await_args_list:
+        reads.append(str(call.args[0]).split(",")[1:3])
+    return reads
+
+
 # Run the coordinator define pass and two fallback passes on a graph and return what was sent and planned.
 # This is the part of the integration that decides which registers are defined and read for a hardware variant.
 async def coordinator_decisions(lines: list[str], modules: Any) -> dict[str, Any]:
@@ -111,6 +119,8 @@ async def coordinator_decisions(lines: list[str], modules: Any) -> dict[str, Any
         coordinator.ebus.is_connected = True
         coordinator.ebus.define_register = AsyncMock(return_value="done")
         coordinator.ebus.read_register = AsyncMock(return_value=None)
+        # One-off `read -def` reads (issue #303) are reads of the same register; record them with the others.
+        coordinator.ebus.read_temporary_definition = AsyncMock(return_value=None)
         coordinator._graph = graph
         coordinator._refresh_find_keys()
         await coordinator._define_custom_registers()
@@ -118,10 +128,11 @@ async def coordinator_decisions(lines: list[str], modules: Any) -> dict[str, Any
         withheld = sorted(coordinator._withheld_runtime_registers)
         coordinator.ebus.read_register.reset_mock()
         await coordinator._fallback_read(include_placeholders=True, include_energy=True)
-        reads_full = [list(call.args[:2]) for call in coordinator.ebus.read_register.await_args_list]
+        reads_full = _reads(coordinator.ebus)
         coordinator.ebus.read_register.reset_mock()
+        coordinator.ebus.read_temporary_definition.reset_mock()
         await coordinator._fallback_read()
-        reads_basic = [list(call.args[:2]) for call in coordinator.ebus.read_register.await_args_list]
+        reads_basic = _reads(coordinator.ebus)
         return {"defines": defines, "withheld": withheld, "reads_full": reads_full, "reads_basic": reads_basic}
 
 

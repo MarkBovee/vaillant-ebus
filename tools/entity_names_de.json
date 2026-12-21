@@ -2470,5 +2470,65 @@
   "platforms": [
    "calendar"
   ]
+ },
+ "Requested Heating Mode": {
+  "de": "Angeforderte Heizbetriebsart",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Requested Flow Temperature": {
+  "de": "Angeforderte Vorlauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Requested DHW Temperature": {
+  "de": "Angeforderte Warmwassertemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Requested DHW Flow Temperature": {
+  "de": "Angeforderte Warmwasser-Vorlauftemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Heating Blocked": {
+  "de": "Heizung gesperrt",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Tapping Blocked": {
+  "de": "Warmwasserzapfung gesperrt",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "DHW Loading Blocked": {
+  "de": "Warmwasserladung gesperrt",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Remote Control Heating Pump": {
+  "de": "Fernsteuerung Heizungspumpe",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Backup Heater Released": {
+  "de": "Zusatzheizung freigegeben",
+  "platforms": [
+   "binary_sensor"
+  ]
+ },
+ "Cooling Released": {
+  "de": "Kühlung freigegeben",
+  "platforms": [
+   "binary_sensor"
+  ]
  }
 }

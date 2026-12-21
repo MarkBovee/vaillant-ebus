@@ -603,11 +603,13 @@ HEAT_PUMP_AND_BOILER_REGISTERS: dict[str, RegisterMeta] = {
         state_class="total_increasing",
         icon="mdi:water-boiler",
     ),
+    # A lifetime counter like `ctlv2.YieldTotal`. `total_increasing` keeps the same unit and sum statistics in Home
+    # Assistant (no recorder repair); only a drop now counts as a meter reset instead of negative energy (1.19.0).
     "ctlv3.YieldTotal": RegisterMeta(
         friendly_name="Yield Total",
         device_class="energy",
         unit="kWh",
-        state_class="total",
+        state_class="total_increasing",
         icon="mdi:counter",
         fallback_read=False,
     ),
@@ -1159,9 +1161,58 @@ HEAT_PUMP_AND_BOILER_REGISTERS: dict[str, RegisterMeta] = {
         icon="mdi:clock",
         entity_category="diagnostic",
     ),
-    "hmu.DateTime.dcfstate": RegisterMeta(friendly_name="Date/Time State", entity_category="diagnostic"),
-    "hmu.DateTime.time": RegisterMeta(friendly_name="Time", icon="mdi:clock", entity_category="diagnostic"),
-    "hmu.DateTime.date": RegisterMeta(friendly_name="Date", icon="mdi:calendar", entity_category="diagnostic"),
+    # Issue #306: fields of the controller's SetMode request. The flags are 0/1; the hot water targets read `-` while
+    # there is no hot water request. The flow target repeats `TargetFlowTemp`, so it starts disabled.
+    "hmu.SetMode.hcmode": RegisterMeta(
+        friendly_name="Requested Heating Mode", icon="mdi:thermostat-auto", entity_category="diagnostic"
+    ),
+    "hmu.SetMode.flowtempdesired": RegisterMeta(
+        friendly_name="Requested Flow Temperature",
+        device_class="temperature",
+        unit="°C",
+        state_class="measurement",
+        entity_category="diagnostic",
+        enabled=False,
+    ),
+    "hmu.SetMode.hwctempdesired": RegisterMeta(
+        friendly_name="Requested DHW Temperature",
+        device_class="temperature",
+        unit="°C",
+        entity_category="diagnostic",
+    ),
+    "hmu.SetMode.hwcflowtempdesired": RegisterMeta(
+        friendly_name="Requested DHW Flow Temperature",
+        device_class="temperature",
+        unit="°C",
+        entity_category="diagnostic",
+    ),
+    "hmu.SetMode.disablehc": RegisterMeta(
+        friendly_name="Heating Blocked", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    "hmu.SetMode.disablehwctapping": RegisterMeta(
+        friendly_name="DHW Tapping Blocked", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    "hmu.SetMode.disablehwcload": RegisterMeta(
+        friendly_name="DHW Loading Blocked", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    "hmu.SetMode.remotecontrolhcpump": RegisterMeta(
+        friendly_name="Remote Control Heating Pump", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    "hmu.SetMode.releasebackup": RegisterMeta(
+        friendly_name="Backup Heater Released", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    "hmu.SetMode.releasecooling": RegisterMeta(
+        friendly_name="Cooling Released", entity_type="binary_sensor", entity_category="diagnostic"
+    ),
+    # The clock fields start disabled: issue #305 made them appear for every HMU, and the controller's clock is shown
+    # elsewhere already.
+    "hmu.DateTime.dcfstate": RegisterMeta(friendly_name="Date/Time State", entity_category="diagnostic", enabled=False),
+    "hmu.DateTime.time": RegisterMeta(
+        friendly_name="Time", icon="mdi:clock", entity_category="diagnostic", enabled=False
+    ),
+    "hmu.DateTime.date": RegisterMeta(
+        friendly_name="Date", icon="mdi:calendar", entity_category="diagnostic", enabled=False
+    ),
     "hmu.DateTime.outsidetemp": RegisterMeta(
         friendly_name="Outside Temperature (Date/Time message)",
         device_class="temperature",

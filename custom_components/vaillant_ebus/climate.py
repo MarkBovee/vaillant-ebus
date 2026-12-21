@@ -642,26 +642,31 @@ class EbusdClimate(
             self._cancel_confirm_refresh = None
         await super().async_will_remove_from_hass()
 
-    # Cancel quick veto: hold the current day temperature as the veto setpoint
-    # until expiry. Verified against live ctlv2 hardware (2026-08-24): writing
-    # QuickVetoDuration 0 does not cancel an active veto and QuickVetoEndDate
-    # is read-only ("ERR: element not found"), so overwriting the veto temp
-    # with DayTemp is the effective soft-cancel and the veto expires on its own.
+    # Cancel quick veto: hold the current manual setpoint (DayTemp, or ManualTemp where only that exists) as the veto
+    # setpoint until expiry. Verified against live ctlv2 hardware (2026-08-24): writing QuickVetoDuration 0 does not
+    # cancel an active veto and QuickVetoEndDate is read-only ("ERR: element not found"), so overwriting the veto temp
+    # is the effective soft-cancel and the veto expires on its own.
+    # Issue #298: a ctlv3 has only `Z1ManualTemp`; reading DayTemp alone made the cancel a silent no-op. Without any
+    # setpoint value nothing is written and the caller gets an error instead of a silent success.
     async def _cancel_quick_veto(self) -> None:
         capability = self._quick_veto_capability()
         if capability is not True:
             raise HomeAssistantError(self._quick_veto_error(capability))
         end = self._device_boost_end()
-        day_temp = _float(_value(self.coordinator, f"{self._zn}DayTemp", self._circuit))
-        if day_temp is not None:
-            ok = await self._write(f"{self._zn}QuickVetoTemp", str(day_temp))
-            if ok:
-                self._quick_veto_until = None
-                if end is not None:
-                    self._boost_suppressed_end = end
-                self._apply_optimistic_target(day_temp)
-                self._schedule_confirm_refresh()
-                self.async_write_ha_state()
+        setpoint = self._manual_setpoint_register()
+        hold_temp = (
+            None if setpoint is None else _float(_value(self.coordinator, f"{self._zn}{setpoint}", self._circuit))
+        )
+        if hold_temp is None:
+            raise HomeAssistantError(f"Quick veto cannot be cancelled for {self._zn}: no manual setpoint value")
+        ok = await self._write(f"{self._zn}QuickVetoTemp", str(hold_temp))
+        if ok:
+            self._quick_veto_until = None
+            if end is not None:
+                self._boost_suppressed_end = end
+            self._apply_optimistic_target(hold_temp)
+            self._schedule_confirm_refresh()
+            self.async_write_ha_state()
 
     # Start quick veto with specified temp or config-based default for N hours.
     async def _start_quick_veto(self, temp_override: float | None = None) -> bool:

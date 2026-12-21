@@ -131,6 +131,9 @@
       "backup_heater_active": {
         "name": "Backup Heater Active"
       },
+      "backup_heater_released": {
+        "name": "Backup Heater Released"
+      },
       "circulation_pump": {
         "name": "Circulation Pump"
       },
@@ -139,6 +142,9 @@
       },
       "cooling_active": {
         "name": "Cooling Active"
+      },
+      "cooling_released": {
+        "name": "Cooling Released"
       },
       "defrost_active": {
         "name": "Defrost Active"
@@ -152,6 +158,9 @@
       "dhw_heating": {
         "name": "DHW Heating"
       },
+      "dhw_loading_blocked": {
+        "name": "DHW Loading Blocked"
+      },
       "dhw_parallel_loading": {
         "name": "DHW Parallel Loading"
       },
@@ -160,6 +169,9 @@
       },
       "dhw_tank_present": {
         "name": "DHW Tank Present"
+      },
+      "dhw_tapping_blocked": {
+        "name": "DHW Tapping Blocked"
       },
       "display_status_backup_heater_bit_0": {
         "name": "Display Status Backup Heater Bit 0"
@@ -209,6 +221,9 @@
       "heating_active": {
         "name": "Heating Active"
       },
+      "heating_blocked": {
+        "name": "Heating Blocked"
+      },
       "heating_element_stage_1": {
         "name": "Heating Element Stage 1"
       },
@@ -244,6 +259,9 @@
       },
       "quiet_mode": {
         "name": "Quiet Mode"
+      },
+      "remote_control_heating_pump": {
+        "name": "Remote Control Heating Pump"
       },
       "room_temp_threshold_hc_n": {
         "name": "Room Temp Threshold (HC{circuit})"
@@ -1131,6 +1149,18 @@
       },
       "refrigerant_high_pressure": {
         "name": "Refrigerant High Pressure"
+      },
+      "requested_dhw_flow_temperature": {
+        "name": "Requested DHW Flow Temperature"
+      },
+      "requested_dhw_temperature": {
+        "name": "Requested DHW Temperature"
+      },
+      "requested_flow_temperature": {
+        "name": "Requested Flow Temperature"
+      },
+      "requested_heating_mode": {
+        "name": "Requested Heating Mode"
       },
       "return_temperature": {
         "name": "Return Temperature"

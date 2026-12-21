@@ -218,11 +218,16 @@ def find_orphans(
     domain: str,
     generated_unique_ids: Collection[str],
     unused_zone_numbers: Collection[int] = (),
+    listed_unique_ids: Collection[str] = (),
 ) -> OrphanReport:
     orphans: list[OrphanEntity] = []
     kept: list[OrphanEntity] = []
+    prefix = f"{entry_id}_"
     for entry in registry.entities.get_entries_for_config_entry_id(entry_id):
         if entry.platform != domain:
+            continue
+        # A register ebusd still lists without a value is not stale; only its cache is empty (issue #305).
+        if str(entry.unique_id).removeprefix(prefix).casefold() in listed_unique_ids:
             continue
         # A temporary read can disappear without proving that its sensor or its settings are obsolete.
         if str(entry.unique_id).startswith(f"{entry_id}_ebusd-temporary_"):
@@ -362,6 +367,16 @@ def register_key_fold(description: Any) -> str:
     return f"{getattr(description, 'circuit', '')}.{getattr(description, 'name', '')}".casefold()
 
 
+# The unique ids (casefolded, without the config-entry prefix) of every registry row of this config entry.
+def registry_unique_id_folds(registry: Any, entry_id: str) -> set[str]:
+    prefix = f"{entry_id}_"
+    return {
+        str(entry.unique_id)[len(prefix) :].casefold()
+        for entry in list(registry.entities.values())
+        if str(entry.unique_id).startswith(prefix) and getattr(entry, "config_entry_id", entry_id) == entry_id
+    }
+
+
 # Map each generated unique id (casefolded, without the config-entry prefix) to the platform its registry rows use.
 # The entity factory keeps that platform while a register has no data (issue #152). A unique id whose rows sit on
 # different platforms is ambiguous and left out: one of them is a leftover (for example a binary_sensor row from
@@ -406,7 +421,12 @@ def stale_report(
         for entity in coordinator.entities
         if getattr(entity, "enabled_by_default", True) is False and register_key_fold(entity) not in runtime_defined
     }
-    report = find_orphans(registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers())
+    listed = (
+        coordinator.listed_without_data_unique_ids() if hasattr(coordinator, "listed_without_data_unique_ids") else ()
+    )
+    report = find_orphans(
+        registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers(), set(listed or ())
+    )
     ambiguous_zones = find_ambiguous_zones(registry, states, entry_id, domain, coordinator.unused_zone_numbers())
     dormant, kept = find_dormant(registry, states, entry_id, domain, switched_off)
     live_circuits = {

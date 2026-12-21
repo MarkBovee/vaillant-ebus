@@ -34,6 +34,9 @@ from .backend.entity_factory import (
     EntityDescription,
     EntityFactoryService,
     determined_platforms,
+    keeps_known_entity,
+    listed_without_data,
+    register_unique_id_folds,
     unused_zone_numbers,
 )
 from .backend.fallback_planner import fallback_candidate, plan_fallback_reads
@@ -47,6 +50,7 @@ from .backend.mapping import (
     split_multi_field,
 )
 from .backend.models import (
+    ALL_ZONE_NUMBERS,
     CIRCUIT_NAMES,
     COMPRESSOR_STATUS_LABELS,
     HMUX0_PRECISE_TEMPERATURE_REGISTERS,
@@ -68,6 +72,7 @@ from .backend.models import (
     is_transient_ebusd_error,
     valid_zone_owners,
     zero_idle_registers,
+    zone_controller_absent,
 )
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import (
@@ -78,6 +83,7 @@ from .backend.runtime_definitions import (
     strong_assumption_register_keys,
     uses_b555_day_writes,
 )
+from .backend.wide_reads import build_wide_reads, is_command_not_enabled, overlay_find_lines
 from .backend.writable_settings import WRITABLE_SETTING_NAMES, setting_write_text, writable_setting
 from .const import (
     CONF_EBUSD_HOST,
@@ -469,6 +475,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self._set_mode_override_payload: str | None = None
         self._analysis = AnalysisService()
         self._counter_guard = CounterGuard()
+        # Issue #303: last full-width value per mapped counter key (casefolded), and whether ebusd refused `read -def`.
+        self._wide_values: dict[str, str] = {}
+        self._wide_reads_refused = False
+        self._wide_first_read_tried: set[str] = set()
         self.entity_adders: dict[str, Callable[[list[EntityDescription]], None]] = {}
         self._post_discovery_callbacks: list[Callable[[], None]] = []
 
@@ -553,6 +563,13 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if resolved_circuit is None:
             _LOGGER.warning("Read skipped: unresolved discovered circuit for %s.%s", circuit, name)
             return None
+        # A full-width counter (issue #303) answers with its ULG value here too, never with ebusd's truncated one.
+        definition = self._wide_definition(resolved_circuit, name) if field in ("", "value") else None
+        if definition is not None:
+            answer = await self.ebus.read_temporary_definition(definition)
+            raw = answer if isinstance(answer, str) else None
+            if not self._wide_read_refused_by(resolved_circuit, name, raw):
+                return raw
         if force:
             return await self.ebus.read_register(resolved_circuit, name, field, force=True)
         return await self.ebus.read_register(resolved_circuit, name, field)
@@ -736,7 +753,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             return
         self.ebus = ebus
         self._pending_ebus = None
-        self.discovery = DiscoveryService(ebus)
+        self.discovery = DiscoveryService(ebus, find_filter=self._overlay_wide_find)
         self._forget_runtime_definitions()
         self._last_energy_poll = datetime.min
 
@@ -1106,8 +1123,15 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         pruneable_placeholder_keys = {
             key for key in placeholder_keys if prune_allowed and key.casefold() not in runtime_defined_key_folds
         }
+        # Issue #305: a register ebusd still lists without a value keeps an entity that already exists; after an ebusd
+        # restart these were removed here and the stale-entity repair offered the live rows for removal.
+        listed_folds = listed_without_data(graph)
+        known_unique_ids = self._known_entity_unique_ids()
         non_exposable_placeholder_keys = {
-            key for key in pruneable_placeholder_keys if _register_disables_fallback_placeholder(key)
+            key
+            for key in pruneable_placeholder_keys
+            if _register_disables_fallback_placeholder(key)
+            and not keeps_known_entity(key, listed_folds, known_unique_ids)
         }
         pruneable_placeholder_folds = {key.casefold() for key in pruneable_placeholder_keys}
         for entity in self.entities:
@@ -1238,8 +1262,14 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     # The old purge was hidden in the options and missed them; a repair with a preview and a confirmation is the
     # way they get removed or switched off. The report is refused while ebusd is disconnected, so a restart never
     # raises it by mistake.
+    # Issue #304: the fix flow refuses to run until ebusd's scan is settled, so an issue raised before that could only
+    # be closed; it stayed open for good on a bus that kept scanning. The issue follows the same gate: while the scan is
+    # not settled it is removed, and it comes back on the first check after the scan settles.
     async def _async_refresh_stale_entities_issue(self) -> None:
         if self._stopped or self._unload_requested:
+            return
+        if not await self._async_bus_scan_settled():
+            await repairs.async_dismiss_stale_entities(self.hass)
             return
         devices = device_registry.async_entries_for_config_entry(
             device_registry.async_get(self.hass), self._entry.entry_id
@@ -1330,7 +1360,13 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     # Zone numbers the controllers themselves declare unused (`HcNCircuitType = inactive`).
     # The cleanup treats the hand-built climate rows of any other zone as live, even while the zone reports no value.
     def unused_zone_numbers(self) -> frozenset[int]:
-        return frozenset() if self._graph is None else unused_zone_numbers(self._graph)
+        if self._graph is None:
+            return frozenset()
+        # Issue #282: without any zone controller every zone row is a leftover. The cleanup still only offers them
+        # in the repair; nothing is removed without the user's selection.
+        if self.discovery_ready and zone_controller_absent(self._graph):
+            return ALL_ZONE_NUMBERS
+        return unused_zone_numbers(self._graph)
 
     # The runtime definitions ebusd accepted and ebusd's answer to every definition sent since the last connect.
     # The discovery dump records both, so a dump shows why a defined register is missing.
@@ -1340,14 +1376,116 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             "results": dict(sorted(self._runtime_define_results.items())),
         }
 
+    # Casefolded unique ids (without the entry prefix) of the entities this entry already has: its registry rows and
+    # the platforms decided this session (the same source as the factory's platform hints).
+    def _known_entity_unique_ids(self) -> set[str]:
+        known = cleanup.registry_unique_id_folds(entity_registry.async_get(self.hass), self._entry.entry_id)
+        known.update(key.casefold() for key in self._determined_platforms)
+        return known
+
+    # Casefolded unique ids of the entities of registers ebusd still lists without a value (issue #305). The cleanup
+    # never offers their rows: the message exists, only ebusd's cache is empty, as after an ebusd restart.
+    def listed_without_data_unique_ids(self) -> set[str]:
+        if self._graph is None:
+            return set()
+        listed_folds = listed_without_data(self._graph)
+        return {
+            unique_id
+            for key in self._graph.placeholder_registers
+            if key.casefold() in listed_folds
+            for unique_id in register_unique_id_folds(key)
+        }
+
     # Casefolded `circuit.name` keys of the registers this integration defined on the current bus.
     # Discovery pruning and no-data disabling must leave these alone while ebusd has no value for them.
     def runtime_defined_key_folds(self) -> set[str]:
-        return {
+        defined = {
             f"{parts[1]}.{parts[2]}".casefold()
             for definition_key in self._runtime_definitions
             if len(parts := definition_key.split(".", 2)) == 3
         }
+        # The full-width counters of issue #303 are read by the integration itself; until the first full read their
+        # find line says `no data stored` on purpose, which must not prune or switch off their entities.
+        return defined | {key.casefold() for key in self._wide_read_plan()}
+
+    # The `read -def` definitions of the full-width counters on the current bus (issue #303); none once ebusd refused
+    # `read -def`, so the native value is used again.
+    def _wide_read_plan(self, graph: DeviceGraph | None = None) -> dict[str, str]:
+        if self._wide_reads_refused:
+            return {}
+        return build_wide_reads(graph if graph is not None else self._graph)
+
+    # Rewrite the find lines of the full-width counters (issue #303) so ebusd's truncated number never reaches an
+    # entity. Before the first discovery the plan comes from the lines themselves.
+    def _overlay_wide_find(self, lines: list[str]) -> list[str]:
+        if self._wide_reads_refused:
+            return lines
+        # A graph seeded from the register cache has no scan rows, so the plan then comes from the lines themselves;
+        # otherwise ebusd's truncated number would reach the first discovery after a restart.
+        graph = self._graph
+        if graph is None or not graph.scan_identities:
+            graph = DiscoveryService.build_device_graph(lines)
+        plan = self._wide_read_plan(graph)
+        return overlay_find_lines(lines, plan, self._wide_values) if plan else lines
+
+    # Read one register from the bus for the integration's own reads. A full-width counter (issue #303) is read with
+    # its temporary ULG definition; only a `not enabled` refusal falls back to ebusd's native message, a timeout or
+    # bus error never does. The arguments follow `EbusService.read_register`.
+    async def _read_active(
+        self, circuit: str, name: str, *, force: bool = False, max_age: int | None = None
+    ) -> str | None:
+        if self.ebus is None:
+            raise ConnectionError("ebusd is not connected")
+        definition = self._wide_definition(circuit, name)
+        if definition is not None:
+            answer = await self.ebus.read_temporary_definition(definition, raise_transport_errors=True)
+            raw = answer if isinstance(answer, str) else None
+            if not self._wide_read_refused_by(circuit, name, raw):
+                return raw
+        # Same arguments as before the full-width reads, so ebusd and test doubles see unchanged native reads.
+        if force:
+            return await self.ebus.read_register(circuit, name, force=True, raise_transport_errors=True)
+        if max_age is not None:
+            return await self.ebus.read_register(circuit, name, raise_transport_errors=True, max_age=max_age)
+        return await self.ebus.read_register(circuit, name, raise_transport_errors=True)
+
+    # The full-width counters that have no full value yet and are not planned this cycle (issue #303): one first read
+    # each per connection, so the entity does not wait for the energy interval. ebusd errors are left to the planner's
+    # error gate; the reads still go through the bus guard in the caller.
+    def _first_wide_reads(self, planned: list[tuple[str, str]]) -> list[tuple[str, str]]:
+        if self._graph is None:
+            return []
+        planned_folds = {f"{circuit}.{name}".casefold() for circuit, name in planned}
+        error_folds = {key.casefold() for key in self._graph.error_registers}
+        reads: list[tuple[str, str]] = []
+        for key in self._wide_read_plan():
+            fold = key.casefold()
+            if fold in self._wide_values or fold in planned_folds or fold in error_folds:
+                continue
+            if fold in self._wide_first_read_tried:
+                continue
+            self._wide_first_read_tried.add(fold)
+            circuit, name = key.split(".", 1)
+            reads.append((circuit, name))
+        return reads
+
+    # The full-width definition of a register on this bus (issue #303), or None for every other register.
+    def _wide_definition(self, circuit: str, name: str) -> str | None:
+        key = f"{circuit}.{name}".casefold()
+        return next((value for plan_key, value in self._wide_read_plan().items() if plan_key.casefold() == key), None)
+
+    # Record the answer of a full-width read: keep a usable value for the find overlay, and switch the full-width reads
+    # off for good when ebusd refuses `read -def`. Returns True when the caller must read the native message instead.
+    def _wide_read_refused_by(self, circuit: str, name: str, raw: str | None) -> bool:
+        key = f"{circuit}.{name}"
+        if is_command_not_enabled(raw):
+            _LOGGER.warning("ebusd refuses read -def; %s keeps ebusd's own 16-bit value", key)
+            self._wide_reads_refused = True
+            self._wide_values.clear()
+            return True
+        if raw is not None and _usable_register_value(key, raw) is not None:
+            self._wide_values[key.casefold()] = raw.strip()
+        return False
 
     # Disable existing no-data entities after rediscovery; analysis re-enables
     # them when the register later returns a real value. An enabled registry
@@ -1366,6 +1504,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         disabled = 0
         runtime_defined = self.runtime_defined_key_folds()
         controller = self._graph.heating_controller_result().node if self._graph is not None else None
+        listed_folds = listed_without_data(self._graph) if self._graph is not None else set()
         for description in descriptions:
             if (
                 str(getattr(description, "name", "") or "").casefold() == "hc1roomtempswitchon"
@@ -1376,6 +1515,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             ):
                 continue
             if description.raw_value:
+                continue
+            # A register the integration never reads itself waits for someone else to read it; ebusd still lists it,
+            # so its entity is only empty after an ebusd restart, not gone (issue #305).
+            parent_key = cleanup.register_key_fold(description)
+            if parent_key in listed_folds and _register_disables_fallback_placeholder(parent_key):
                 continue
             # Never flip the registry state of a register the integration defined itself.
             # Passive definitions legitimately have no value until the next telegram, and every disabled_by
@@ -1504,6 +1648,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self._listed_definitions.clear()
         self._last_definition_resend = datetime.min
         self._defined_on_settled_scan = False
+        # A new connection may be another ebusd: ask `read -def` again and allow one first full-width read (#303).
+        self._wide_reads_refused = False
+        self._wide_first_read_tried.clear()
 
     # Send the definitions of a circuit again when ebusd lost them (an add-on restart without a seen disconnect).
     # The record is kept until ebusd accepts a replacement, so a rejected resend never makes a register look foreign.
@@ -1669,9 +1816,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 self._counter_guard.note_unanswered(counter)
                 continue
             try:
-                raw = await self.ebus.read_register(
-                    counter.circuit, counter.name, force=True, raise_transport_errors=True
-                )
+                raw = await self._read_active(counter.circuit, counter.name, force=True)
             except ConnectionError, TimeoutError, OSError:
                 self._bus_guard.observe_transport_failure()
                 raise
@@ -2134,6 +2279,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         )
         # Every-poll values ask ebusd for a value younger than half the poll interval; all other reads may use its
         # cache (300 s by default), which keeps settings and counters off the bus (issue #260).
+        candidates.extend(self._first_wide_reads(candidates))
         live_reads = plan_live_reads(self._graph, self._runtime_definitions)
         live_max_age = max(5, int(self.update_interval.total_seconds()) // 2) if self.update_interval else 5
         _LOGGER.info("Fallback reading %d known register(s)", len(candidates))
@@ -2149,11 +2295,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             try:
                 # A probe after a pause must reach the bus: a cached answer would close the guard on a stuck adapter.
                 if self._bus_guard.probing:
-                    read = self.ebus.read_register(circuit, name, force=True, raise_transport_errors=True)
+                    read = self._read_active(circuit, name, force=True)
                 elif (circuit.casefold(), name.casefold()) in live_reads:
-                    read = self.ebus.read_register(circuit, name, raise_transport_errors=True, max_age=live_max_age)
+                    read = self._read_active(circuit, name, max_age=live_max_age)
                 else:
-                    read = self.ebus.read_register(circuit, name, raise_transport_errors=True)
+                    read = self._read_active(circuit, name)
                 try:
                     value = await read
                 except ConnectionError, TimeoutError, OSError:
@@ -2323,7 +2469,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             try:
                 now = datetime.now()
                 poll_energy = now - self._last_energy_poll >= ENERGY_POLL_INTERVAL
-                lines = await self.ebus.find_registers()
+                lines = self._overlay_wide_find(await self.ebus.find_registers())
                 if self._stopped or self._unload_requested:
                     return {"ebusd": await self._async_values_from_registers()}
                 if getattr(self.ebus, "last_find_usable", None) is False:
@@ -2362,7 +2508,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                     if self._stopped or self._unload_requested:
                         return {"ebusd": await self._async_values_from_registers()}
                     if self._runtime_definitions != previous_definitions:
-                        lines = await self.ebus.find_registers()
+                        lines = self._overlay_wide_find(await self.ebus.find_registers())
                         if self._stopped or self._unload_requested:
                             return {"ebusd": await self._async_values_from_registers()}
                         if getattr(self.ebus, "last_find_usable", None) is False:
