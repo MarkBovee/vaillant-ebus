@@ -18,7 +18,8 @@ BAI_FIXTURE = "community/ecotec_vrt380_ctlv2_discovery.yaml"
 FLAGS = ("disablehc", "disablehwctapping", "disablehwcload", "remotecontrolhcpump", "releasebackup", "releasecooling")
 
 
-# Generate the SetMode entities of a capture from its find lines (plus extra lines), keyed by field.
+# Intent: Generate the SetMode entities of a capture from its find lines (plus extra lines), keyed by field.
+# Why: the tests in this file share it.
 def _setmode_entities(fixture: str, extra: list[str] | None = None) -> dict[str, object]:
     graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(fixture) + (extra or []))
     return {

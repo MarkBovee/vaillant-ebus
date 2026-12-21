@@ -17,7 +17,8 @@ BOILER_FIXTURE = "community/ecotec_vrt380_ctlv2_discovery.yaml"
 HEAT_PUMP_FIXTURE = "community/hmux0_sw0502_ctlv3_r91g_discussion31_2026-11-26_201727_discovery.yaml"
 
 
-# Build the device graph of a fixture from its find lines, the way live discovery does.
+# Intent: Build the device graph of a fixture from its find lines, the way live discovery does.
+# Why: the tests in this file share it.
 def _graph(fixture: str, extra: list[str] | None = None):
     return DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(fixture) + (extra or []))
 

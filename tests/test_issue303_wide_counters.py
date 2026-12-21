@@ -23,7 +23,8 @@ REPORTED_REPLY = "0aff08265b02010000000000"
 VRC700_FIXTURE = "community/vrc700_issue217_2026-11-03_122414_discovery.yaml"
 
 
-# The discovery graph of an HMU00 bus with the given extra find lines.
+# Intent: The discovery graph of an HMU00 bus with the given extra find lines.
+# Why: the tests in this file share it.
 def _graph(*lines: str, scan: str = SCAN_HMU00):
     return tc.DISCOVERY.DiscoveryService.build_device_graph(
         [scan, SCAN_CTLV2, "hmu FlowTemp = 30", "ctlv2 HwcOpMode = auto", *lines]
@@ -92,7 +93,8 @@ def test_issue303_hmux0_yield_definitions_are_ulg() -> None:
     assert all(",ULG," in definition and ",UIN," not in definition for definition in yields)
 
 
-# A coordinator on an HMU00 bus whose register cache held the truncated 603, with ebusd answering `read -def`.
+# Intent: A coordinator on an HMU00 bus whose register cache held the truncated 603, with ebusd answering `read -def`.
+# Why: the tests in this file share it.
 def _coordinator(tmpdir: str, wide_answer: str | None, native_answer: str | None = "603"):
     coordinator = tc.VaillantCoordinator(tc._hass(tmpdir), tc._entry())
     coordinator._graph = _graph("hmu YieldHc = 603")

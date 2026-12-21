@@ -20,7 +20,8 @@ EXPECTED = {
 }
 
 
-# Generate the entity descriptions of the VRC 700 capture plus extra `find` lines, from the find lines on.
+# Intent: Generate the entity descriptions of the VRC 700 capture plus extra `find` lines, from the find lines on.
+# Why: the tests in this file share it.
 def _entities(extra: list[str], fixture: str = FIXTURE) -> dict[str, object]:
     graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(fixture) + extra)
     return {entity.name: entity for entity in FACTORY.EntityFactoryService().generate(graph)}

@@ -26,7 +26,8 @@ ROWS = {
 }
 
 
-# A registry row in the live shape (no user name, icon, area, labels or options).
+# Intent: A registry row in the live shape (no user name, icon, area, labels or options).
+# Why: the tests in this file share it.
 def _row(unique_id: str, entity_id: str) -> types.SimpleNamespace:
     return types.SimpleNamespace(
         entity_id=entity_id,
@@ -45,13 +46,15 @@ def _row(unique_id: str, entity_id: str) -> types.SimpleNamespace:
     )
 
 
-# The capture's find lines after an ebusd restart: the four controller registers read `no data stored` (as in the
-# capture itself) and `hmu DateTime` lists its value.
+# Intent: The capture's find lines after an ebusd restart: the four controller registers read `no data stored` (as
+#         in the capture itself) and `hmu DateTime` lists its value.
+# Why: the tests in this file share it.
 def _find_lines() -> list[str]:
     return load_find_lines(FIXTURE)
 
 
-# Build a coordinator whose registry holds the reporter's rows; every `async_update_entity` call is recorded.
+# Intent: Build a coordinator whose registry holds the reporter's rows; every `async_update_entity` call is recorded.
+# Why: the tests in this file share it.
 def _coordinator(tmpdir: str) -> tuple[VaillantCoordinator, MagicMock]:
     from homeassistant.helpers import device_registry, entity_registry
 

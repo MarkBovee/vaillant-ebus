@@ -18,7 +18,8 @@
   `GlobalSystemOff` and `PrFuelSumHc`) now stay in place instead of turning into leftovers, and the "Stale Vaillant
   eBUS entities" repair no longer offers them for removal. The `hmu.DateTime` fields (state, time, date and outside
   temperature) no longer depend on what ebusd had in its cache at startup; on a heat pump that didn't have them yet,
-  they're added switched off. Thanks @cmarqu (issue #305).
+  they're added switched off. Without a radio signal the time and date fields show as unknown. Thanks @cmarqu
+  (issue #305).
 - **Stale entities repair that could not be closed.** The repair is now only shown while ebusd's bus scan is finished,
   which is the same condition its cleanup needs. While ebusd is still scanning, it's removed, and it comes back on its
   own once the scan has finished and leftovers still exist. Thanks @AlBundy00 (issue #304).
@@ -30,7 +31,8 @@
   diagnostic category and the `-21 = off` label also when ebusd knows these registers itself, not only through the
   integration's temporary reads. Their entity ids don't change (issue #280).
 - **Controller yield and gas counters.** `YieldTotal` and the `PrFuelSum*` counters of the controller are read again every
-  15 minutes. Before, they stayed at the same value for days. Thanks @cmarqu (issue #301).
+  15 minutes. Before, they stayed at the same value for days. On a system without gas the fuel counters can now appear
+  with 0. Thanks @cmarqu (issue #301).
 - **Zone 1 leftovers on a system without a zone controller.** On a bus with no zone controller (for example a boiler
   with an E7C room unit), the "Stale Vaillant eBUS entities" repair now offers the old Zone 1 entities and the empty
   controller device for removal. Nothing is removed until you select it (issue #282).

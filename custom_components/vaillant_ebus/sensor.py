@@ -145,7 +145,8 @@ class EbusdSensor(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator], S
         # Every slot of an error register empty, in whatever form the device answers, is `none` (issue #267).
         if is_no_error_answer(self._desc.name, raw):
             return "none"
-        if raw is None or raw in ("-", "empty", "") or (raw and "no data stored" in raw):
+        # `-:-:-` and `-.-.-` are an empty clock and date field (`hmu.DateTime` without a radio signal).
+        if raw is None or raw in ("-", "-:-:-", "-.-.-", "empty", "") or (raw and "no data stored" in raw):
             # No live register data: report unknown rather than a stale cached
             # value, so a register that stops being read (e.g. a dead circuit
             # after a resolution change) cannot freeze the entity on its last

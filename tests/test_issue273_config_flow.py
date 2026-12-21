@@ -8,7 +8,8 @@ from unittest.mock import AsyncMock, MagicMock
 from tests.test_options_purge import CONFIG_FLOW
 
 
-# A user-step flow whose discovery would find the first ebusd again; `entries` are the configured entries.
+# Intent: A user-step flow whose discovery would find the first ebusd again; `entries` are the configured entries.
+# Why: the tests in this file share it.
 def _flow(entries: list[object]):
     flow = CONFIG_FLOW.VaillantConfigFlow()
     flow._discovered_host = None

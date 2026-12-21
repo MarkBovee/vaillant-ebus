@@ -13,7 +13,8 @@ EbusService = sys.modules["vaillant_ebus.backend.ebus_service"].EbusService
 VaillantCoordinator = sys.modules["vaillant_ebus.coordinator"].VaillantCoordinator
 
 
-# Build a coordinator with one restored orphan row in the registry and the given ebusd `info` answer.
+# Intent: Build a coordinator with one restored orphan row in the registry and the given ebusd `info` answer.
+# Why: the tests in this file share it.
 def _coordinator(tmpdir: str, info: dict[str, str]) -> VaillantCoordinator:
     from homeassistant.helpers import device_registry, entity_registry
 

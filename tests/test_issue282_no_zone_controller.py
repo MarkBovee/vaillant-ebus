@@ -24,7 +24,8 @@ ROWS = {
 }
 
 
-# A registry row in the live shape that points to `device_id`.
+# Intent: A registry row in the live shape that points to `device_id`.
+# Why: the tests in this file share it.
 def _row(unique_id: str, entity_id: str, device_id: str) -> types.SimpleNamespace:
     return types.SimpleNamespace(
         entity_id=entity_id,
@@ -43,7 +44,8 @@ def _row(unique_id: str, entity_id: str, device_id: str) -> types.SimpleNamespac
     )
 
 
-# A device of this entry registered under `circuit`.
+# Intent: A device of this entry registered under `circuit`.
+# Why: the tests in this file share it.
 def _device(device_id: str, circuit: str, name: str) -> types.SimpleNamespace:
     return types.SimpleNamespace(
         id=device_id,
@@ -57,7 +59,8 @@ def _device(device_id: str, circuit: str, name: str) -> types.SimpleNamespace:
     )
 
 
-# Run discovery of a capture on a coordinator whose registry holds the leftover rows, and build the cleanup report.
+# Intent: Run discovery of a capture on a coordinator whose registry holds the leftover rows, and report.
+# Why: the tests in this file share it.
 async def _report(fixture: str):
     from homeassistant.helpers import entity_registry
 

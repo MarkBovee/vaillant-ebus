@@ -19,7 +19,8 @@ VaillantCoordinator = sys.modules["vaillant_ebus.coordinator"].VaillantCoordinat
 FIXTURE = "community/ctlv3_sw0808_issue256_2026-11-23_discovery.yaml"
 
 
-# A config entry stub with default options.
+# Intent: A config entry stub with default options.
+# Why: the tests in this file share it.
 def _entry() -> MagicMock:
     entry = MagicMock()
     entry.entry_id = "entry-1"
@@ -28,7 +29,8 @@ def _entry() -> MagicMock:
     return entry
 
 
-# Build a coordinator on the ctlv3 capture with an active Z1 veto; `manual_temp` None drops the setpoint value.
+# Intent: Build a coordinator on the ctlv3 capture with an active Z1 veto; `manual_temp` None drops the setpoint value.
+# Why: the tests in this file share it.
 def _coordinator(tmpdir: str, manual_temp: str | None) -> VaillantCoordinator:
     lines = [line for line in load_find_lines(FIXTURE) if not (manual_temp is None and "Z1ManualTemp" in line)]
     graph = tc.DISCOVERY.DiscoveryService.build_device_graph(lines)
