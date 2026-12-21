@@ -434,7 +434,7 @@ def _zone_state_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> li
 # A slot or count message of a weekly program: `<prefix>_<Day><slot>` or `<prefix>_Timeslots`.
 _PROGRAM_MESSAGE = re.compile(
     r"^(?P<prefix>[A-Za-z0-9]+Timer)_(?:(?P<count>Timeslots)|(?P<day>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday"
-    r"|Sunday)(?P<slot>\d))$"
+    r"|Sunday)(?P<slot>\d+))$"
 )
 _WEEKDAY_INDEX = {day: index for index, day in enumerate(TIMER_WEEKDAYS)}
 # The count message of a program in the layout ebusd's `15.ctlv2.csv` loads.

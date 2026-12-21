@@ -76,6 +76,7 @@ from .backend.models import (
 )
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import (
+    b555_slot_limit,
     build_hybrid_temporary_reads,
     build_runtime_defines,
     is_hybrid_temporary_read,
@@ -639,6 +640,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     # Whether a weekly program is written with the integration's own whole-day messages (BASS3, issue #235).
     def timer_program_uses_day_writes(self, circuit: str, prefix: str) -> bool:
         return uses_b555_day_writes(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
+
+    # How many slots a day the integration reads for a weekly program it defines over B555 (BASS3: 3, BASV0 heating and
+    # cooling: 12), or None for a program that ebusd's own messages decode.
+    def timer_program_slot_limit(self, circuit: str, prefix: str) -> int | None:
+        return b555_slot_limit(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
     # Whether a controller-owned register exists on the discovered controller circuit.
     def has_controller_register(self, name: str) -> bool:

@@ -117,6 +117,8 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         self._edit_lock = asyncio.Lock()
         # Reads and writes of single weekdays, shared with the time program services.
         self._access = TimerProgramAccess(coordinator, prefix, self._circuit or "")
+        # How many slot messages a day the program has (3, or more on a controller whose B555 limits are known).
+        self._slot_limit = self._access.slot_limit
         # A program the integration reads over its own B555 set (BASS3) offers no editing: the write would be refused.
         self._whole_days = coordinator.timer_program_uses_day_writes(self._circuit or "", prefix) is True
         read_only = coordinator.timer_program_read_only(self._circuit or "", prefix)
@@ -156,7 +158,7 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         while day <= end_date.date():
             weekday = WEEKDAYS[day.weekday()]
             # A slot at or above the controller's count for the day is a leftover of a removed slot (issue #256).
-            for slot in range(3 if counts is None else min(3, counts[day.weekday()])):
+            for slot in range(self._slot_limit if counts is None else min(self._slot_limit, counts[day.weekday()])):
                 value = self._value(f"{self._prefix}_{weekday}{slot}")
                 event = _parse_slot(day, value, self.name or self.english_name or "", uid=f"{weekday}:{slot}")
                 if event and event.end > start_date and event.start < end_date:
