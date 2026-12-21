@@ -102,7 +102,9 @@ class VaillantConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 return await self.async_step_confirm()
 
-        if not errors:
+        # Issue #273: with an entry configured, discovery finds that same ebusd on port 8888 again and aborts, or offers
+        # it again under another host alias; a second ebusd is then only reachable through the form.
+        if not errors and not self._async_current_entries():
             found = await self._try_discover()
             if found:
                 host, port, info = found

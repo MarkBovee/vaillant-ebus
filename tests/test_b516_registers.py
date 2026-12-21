@@ -138,7 +138,7 @@ def test_b516_cooling_register_entities() -> None:
     # three must be usable in the Energy dashboard, which needs a state class.
     for key in ("hmu.CoolElecConsDay.value", "hmu.HcElecConsDay.value", "hmu.HwcElecConsDay.value"):
         assert by_key[key].meta.state_class == "total_increasing"
-    assert by_key["ctlv3.YieldTotal.value"].meta.state_class == "total"
+    assert by_key["ctlv3.YieldTotal.value"].meta.state_class == "total_increasing"
     assert by_key["ctlv3.YieldTotal.value"].meta.fallback_read is False
 
     # Power registers use the power device class with the upstream units.

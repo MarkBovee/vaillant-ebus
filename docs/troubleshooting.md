@@ -31,8 +31,10 @@ If it persists:
 Home Assistant keeps the entities of a zone or register that the integration no longer provides. They stay as
 "unavailable" and the entity list can grow with entries that never get a value.
 
-About fifteen minutes after start the integration looks for them. When it finds any, **Settings → System → Repairs**
-shows "Stale Vaillant eBUS entities". The same list is available under **Settings → Devices & services → Vaillant eBUS
+About fifteen minutes after start the integration looks for them. When it finds any, and ebusd has finished scanning
+the bus, **Settings → System → Repairs** shows "Stale Vaillant eBUS entities". While ebusd is still scanning, the repair
+is removed again and comes back after the scan. An entity whose register ebusd still lists, but without a value (as
+after an ebusd restart), is never offered. The same list is available under **Settings → Devices & services → Vaillant eBUS
 → Configure → Purge Stale Entities**. Choose the individual items to remove; nothing is selected by default. A missing
 entity or device might still be in use, so check the selection before submitting. Devices that become empty after
 entity removal are not removed automatically.

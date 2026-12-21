@@ -330,6 +330,17 @@ CONTROLLER_SLOW_COUNTERS = frozenset(
         "PrEnergySumHwc",
         "PrEnergySumHwcLastMonth",
         "PrEnergySumHwcThisMonth",
+        # Issue #301: `YieldTotal` and the gas counters `PrFuelSum*` are plain `r` in ebusd's 700/ctlv CSVs too; the
+        # VRC 700 yield stood still for days while `find` listed it.
+        "PrFuelSum",
+        "PrFuelSumHc",
+        "PrFuelSumHcLastMonth",
+        "PrFuelSumHcThisMonth",
+        "PrFuelSumHwc",
+        "PrFuelSumHwcLastMonth",
+        "PrFuelSumHwcThisMonth",
+        "SolarYieldTotal",
+        "YieldTotal",
     }
 )
 # Registers of `_hmux0_sw0406_active_definitions` (issue #205) and the power read (issue #255), re-read on every poll
@@ -418,6 +429,9 @@ BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
         "IonisationVoltageLevel",
         "ModulationDesired",
         "PrEnergyCountHc1",
+        # Issue #295: the pump power is plain `r` upstream too (`bai.*_inc.tsp`); it stayed at 15 % after the pump
+        # stopped.
+        "PumpPower",
         "PrEnergySumHc1",
         "PrEnergySumHwc1",
         "Statenumber",
@@ -627,6 +641,9 @@ def read_only_timer_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, 
 # upstream PR #496 defines flow as ext 0xfc/0x08 next to return (0x06/0x09). SW0303 answers tempv (1/16 degC, `D2C`),
 # SW0406 answers the same ids with a 4-byte float (`EXP`, issue #188: `00 80 05 42` is 33.375 degC), so the caller
 # picks the layout with `float_temperatures`.
+# The yield totals are 4-byte ULG (issue #303: the HMU00 frame `5b020100` is 66139 kWh; UIN read 603 and wrapped at
+# 65536 kWh, upstream john30/ebusd-configuration#703). The definitions use `define -r`, so the wider one replaces the
+# old UIN definition ebusd still holds.
 def _hmux0_precise_and_yield_definitions(circuit: str, float_temperatures: bool = False) -> list[str]:
     temperature_type = "EXP" if float_temperatures else "D2C"
     return [
@@ -634,12 +651,12 @@ def _hmux0_precise_and_yield_definitions(circuit: str, float_temperatures: bool 
         f",value,,IGN:4,,,,value,,{temperature_type},,°C,HMUX0 flow temperature",
         f"r,{circuit},RunDataReturnTemp,RunDataReturnTemp,31,08,B509,5402000609"
         f",value,,IGN:4,,,,value,,{temperature_type},,°C,HMUX0 return temperature",
-        f"r,{circuit},YieldHc,YieldHc,31,08,B51A,05ff3210,value,,IGN:3,,,,value,,UIN,,kWh,HMUX0 heating yield",
+        f"r,{circuit},YieldHc,YieldHc,31,08,B51A,05ff3210,value,,IGN:3,,,,value,,ULG,,kWh,HMUX0 heating yield",
         f"r,{circuit},YieldHcDay,YieldHcDay,31,08,B51A,05ff3200"
         ",value,,IGN:3,,,,value,,UIN,10,kWh,HMUX0 heating yield today",
         f"r,{circuit},YieldHcMonth,YieldHcMonth,31,08,B51A,05ff320e"
         ",value,,IGN:3,,,,value,,UIN,10,kWh,HMUX0 heating yield this month",
-        f"r,{circuit},YieldHwc,YieldHwc,31,08,B51A,05ff3216,value,,IGN:3,,,,value,,UIN,,kWh,HMUX0 DHW yield",
+        f"r,{circuit},YieldHwc,YieldHwc,31,08,B51A,05ff3216,value,,IGN:3,,,,value,,ULG,,kWh,HMUX0 DHW yield",
         f"r,{circuit},YieldHwcDay,YieldHwcDay,31,08,B51A,05ff3202"
         ",value,,IGN:3,,,,value,,UIN,10,kWh,HMUX0 DHW yield today",
         f"r,{circuit},YieldHwcMonth,YieldHwcMonth,31,08,B51A,05ff3212"

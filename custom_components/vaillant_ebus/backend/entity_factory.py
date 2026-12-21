@@ -127,6 +127,36 @@ def description_unique_id(circuit: str, name: str, field: str = "value") -> str:
     return f"ebusd_{circuit}_{suffix}"
 
 
+# The unique ids (casefolded) of every entity a register can produce: the register itself and each mapped field.
+def register_unique_id_folds(register_key: str) -> set[str]:
+    circuit, _, name = register_key.partition(".")
+    fields = [field for field in multi_field_fields(register_key) or () if field != "value"]
+    return {description_unique_id(circuit, name).casefold()} | {
+        description_unique_id(circuit, name, field).casefold() for field in fields
+    }
+
+
+# The registers ebusd still lists without a value (`no data stored`, not an `ERR:` answer). ebusd defines the message;
+# only its cache is empty, as after an ebusd restart (issue #305).
+def listed_without_data(graph: DeviceGraph) -> set[str]:
+    raw_folds = {key.casefold() for key in graph.raw_registers}
+    error_folds = {key.casefold() for key in graph.error_registers}
+    return {
+        key.casefold()
+        for key in graph.placeholder_registers
+        if key.casefold() not in raw_folds and key.casefold() not in error_folds
+    }
+
+
+# True when a register ebusd lists without a value already has an entity row (`known` holds casefolded unique ids).
+# Issue #305: after an ebusd restart, registers the integration never reads itself (`fallback_read=False`) lost their
+# entities until someone read them, and the stale-entity repair offered the live rows for removal.
+def keeps_known_entity(register_key: str, listed_folds: set[str], known: Mapping[str, str] | set[str]) -> bool:
+    if register_key.casefold() not in listed_folds:
+        return False
+    return any(unique_id in known for unique_id in register_unique_id_folds(register_key))
+
+
 # True when a raw value says something about the register's shape. None, empty, `-` and every no-data or error
 # sentinel do not: the platform chosen from them is only a guess.
 def value_has_shape(raw_value: str | None) -> bool:
@@ -480,6 +510,7 @@ class EntityFactoryService:
         unreliable_keys = unreliable_register_keys(graph)
         strong_keys = strong_assumption_register_keys(graph)
         calendar_keys = calendar_slot_register_keys(graph)
+        listed_folds = listed_without_data(graph)
         profile_metadata = {
             (owner.casefold(), name.casefold()): meta
             for profile, registers in PROFILE_REGISTER_OVERRIDES
@@ -510,7 +541,9 @@ class EntityFactoryService:
                 if is_field_key(rk):
                     continue
                 temporary = rk.casefold() in temporary_keys
-                specific_meta = profile_metadata.get((circuit.casefold(), name_lower)) if temporary else None
+                # Issue #280: the profile metadata belongs to the owner's register, whether ebusd defines it (native) or
+                # the integration reads it once (temporary); native rows fell back to raw names without it.
+                specific_meta = profile_metadata.get((circuit.casefold(), name_lower))
                 base_meta = copy(specific_meta or get_meta(circuit, name))
                 zone_setting_number = secondary_zone_setting_number(name)
                 # Why: a zone whose setting already had its control platform keeps it while the room temperature
@@ -653,8 +686,9 @@ class EntityFactoryService:
                 ):
                     continue
                 meta = _merge_overrides(base_meta, override)
-                # A metadata-only register is exposed only after ebusd returns a live value.
-                if raw is None and not meta.fallback_read:
+                # A metadata-only register is exposed only after ebusd returns a live value, unless its entity already
+                # exists and ebusd still lists the message without a value (issue #305: an ebusd restart).
+                if raw is None and not meta.fallback_read and not keeps_known_entity(rk, listed_folds, hints):
                     continue
 
                 dc = _resolve_device_circuit(rk, node, graph)

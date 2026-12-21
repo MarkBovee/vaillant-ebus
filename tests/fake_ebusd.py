@@ -51,9 +51,9 @@ MULTI_FIELD_MAP: dict[tuple[str, str], list[str]] = {
         "disablehc",
         "disablehwctapping",
         "disablehwcload",
-        "remoteControlHcPump",
-        "releaseBackup",
-        "releaseCooling",
+        "remotecontrolhcpump",
+        "releasebackup",
+        "releasecooling",
     ],
     ("hmu", "DateTime"): ["dcfstate", "btime", "bdate", "temp2"],
     ("hmu", "RunStatsCompressorHc"): ["runtime", "cycles"],
@@ -377,8 +377,10 @@ class FakeEbusdServer:
         if field_names is None:
             return raw_val
         parts_val = raw_val.split(";")
+        # ebusd matches field names without regard to case; the map uses the lower-case names of the integration.
+        folded = [name.casefold() for name in field_names]
         try:
-            idx = field_names.index(field)
+            idx = folded.index(field.casefold())
         except ValueError:
             return raw_val
         if idx >= len(parts_val):

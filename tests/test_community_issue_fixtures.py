@@ -379,7 +379,7 @@ def test_issue161_energy_metadata_and_absent_yield_path() -> None:
     yield_total = entities["ctlv3.YieldTotal.value"]
     assert yield_total.meta.device_class == "energy"
     assert yield_total.meta.unit == "kWh"
-    assert yield_total.meta.state_class == "total"
+    assert yield_total.meta.state_class == "total_increasing"
     assert yield_total.meta.fallback_read is False
 
     for key in ("hmux0.HcElecConsDay.value", "hmux0.HwcElecConsDay.value"):

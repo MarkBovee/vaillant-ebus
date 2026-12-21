@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.19.0 - 2026-12-21
+
+### Fixed
+
+- **Heating yield no longer wraps at 65,536 kWh.** On an HMU00 heat pump, ebusd reads `YieldHc` and
+  `TotalEnergyUsage` as a 2-byte number, but the heat pump sends 4 bytes. The integration now reads both values itself
+  with a temporary 4-byte definition and shows that value on the same entity; ebusd's own configuration isn't changed.
+  The integration's own HMUX0 `YieldHc` and `YieldHwc` definitions were 2 bytes too and now read 4 bytes. Thanks
+  @cmarqu (issue #303).
+
+  If your total was above 65,536 kWh, the sensor jumps up once by 65,536 kWh (for example from 603 to 66,139). The
+  energy statistics then show that jump as one large hour. You can correct that hour under Developer Tools >
+  Statistics: search for the sensor, click the adjust icon and change the value of that hour.
+- **Live entities after an ebusd restart.** After ebusd restarts, many values read `no data stored` until something
+  reads them again. Entities of such registers (for example the VRC 700 controller time, `PumpAdditionalTime`,
+  `GlobalSystemOff` and `PrFuelSumHc`) now stay in place instead of turning into leftovers, and the "Stale Vaillant
+  eBUS entities" repair no longer offers them for removal. The `hmu.DateTime` fields (state, time, date and outside
+  temperature) no longer depend on what ebusd had in its cache at startup; on a heat pump that didn't have them yet,
+  they're added switched off. Without a radio signal the time and date fields show as unknown. Thanks @cmarqu
+  (issue #305).
+- **Stale entities repair that could not be closed.** The repair is now only shown while ebusd's bus scan is finished,
+  which is the same condition its cleanup needs. While ebusd is still scanning, it's removed, and it comes back on its
+  own once the scan has finished and leftovers still exist. Thanks @AlBundy00 (issue #304).
+- **Preset "none" on a sensoCOMFORT (ctlv3).** Ending a quick veto now uses `Z1ManualTemp` when the controller has no
+  `Z1DayTemp`, as on the ctlv3. Before, nothing was written and the veto stayed on. In auto mode the cancel holds the
+  manual setpoint until the veto ends by itself. When neither value is known, Home Assistant shows an error and nothing
+  is written. This is tested against a ctlv3 capture, not on a real ctlv3 controller. Thanks @face0b1101 (issue #298).
+- **VRC 700 hybrid settings names.** Hybrid Manager, Backup Heater For and Alternative Point now get their names,
+  diagnostic category and the `-21 = off` label also when ebusd knows these registers itself, not only through the
+  integration's temporary reads. Their entity ids don't change (issue #280).
+- **Controller yield and gas counters.** `YieldTotal` and the `PrFuelSum*` counters of the controller are read again every
+  15 minutes. Before, they stayed at the same value for days. On a system without gas the fuel counters can now appear
+  with 0. Thanks @cmarqu (issue #301).
+- **Zone 1 leftovers on a system without a zone controller.** On a bus with no zone controller (for example a boiler
+  with an E7C room unit), the "Stale Vaillant eBUS entities" repair now offers the old Zone 1 entities and the empty
+  controller device for removal. Nothing is removed until you select it (issue #282).
+- **Adding a second ebusd.** When an entry already exists, the setup no longer searches for ebusd and goes straight to
+  the host and port form, so a second ebusd can be added. Two systems still share device entries, because the device
+  identifiers don't include the entry yet; that part of issue #273 is still open.
+- **Controller counters.** `SolarYieldTotal` is read again every 15 minutes too, and the sensoCOMFORT `YieldTotal`
+  is now a `total_increasing` sensor like the VRC 700 one. Its unit and statistics stay the same.
+- **Boiler pump power.** The BAI pump power (`PumpPower`) is read again on the energy interval, so it no longer stays at
+  its old value after the pump stops (issue #295).
+
+### Added
+
+- **SetMode fields of the heat pump.** The request the controller sends to an HMU heat pump (`hmu.SetMode`) now shows
+  as separate entities: the requested heating mode and temperatures, and binary sensors for heating blocked, hot water
+  blocked, backup heater released and cooling released. The requested flow temperature starts disabled because it
+  repeats the target flow temperature. Only the exact `hmu` circuit with the full 10-part value gets these entities.
+  Thanks @cmarqu (issue #306).
+
+### Not changed
+
+- The Alternative Point keeps showing `off` for `-21` and therefore has no °C unit: Home Assistant can't show a text
+  state on a temperature sensor.
+
 ## 1.18.4 - 2026-12-15
 
 ### Fixed

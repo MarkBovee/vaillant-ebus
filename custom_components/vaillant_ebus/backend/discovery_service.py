@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, NamedTuple
 
 from .hardware_profiles import VWZIO_B516_ENERGY, VWZIO_SW0500
@@ -79,14 +79,18 @@ class ScanMetadata(NamedTuple):
 
 
 class DiscoveryService:
-    # Keep the ebusd service that discovery reads from.
-    def __init__(self, ebus: EbusService) -> None:
+    # Keep the ebusd service that discovery reads from. `find_filter` rewrites the find lines before the graph is built
+    # (the full-width counters of issue #303), so discovery sees the same values as the polls.
+    def __init__(self, ebus: EbusService, find_filter: Callable[[list[str]], list[str]] | None = None) -> None:
         self._ebus = ebus
+        self._find_filter = find_filter
 
     # Build a device graph only from a find response with usable rows.
     # Error-only register lines can otherwise masquerade as discovered nodes.
     async def discover(self) -> DeviceGraph:
         find_lines = await self._ebus.find_registers()
+        if self._find_filter is not None:
+            find_lines = self._find_filter(find_lines)
         if getattr(self._ebus, "last_find_usable", None) is False:
             _LOGGER.warning("Skipping graph build from an empty/error-only ebusd find response")
             return DeviceGraph(nodes={}, raw_registers={}, placeholder_registers=set())
@@ -241,7 +245,10 @@ class DiscoveryService:
             return True
         if n_lower.startswith(("installer", "phonenumber", "keycode", "maintenancedate", "maintenancedue")):
             return True
-        if n_lower in ("general_valuerange", "date_time", "datetime"):
+        # `hmu.DateTime` has mapped fields since 1.13.4 (issue #205). Hiding it made its entities exist only when the
+        # integration's own read added the register after a `find` without data, so they vanished whenever ebusd
+        # listed a value (issue #305).
+        if n_lower in ("general_valuerange", "date_time", "datetime") and rk_lower != "hmu.datetime":
             return True
         if c_lower == "broadcast" and n_lower in HIDDEN_BROADCAST:
             return True

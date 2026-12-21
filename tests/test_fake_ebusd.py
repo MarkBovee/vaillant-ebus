@@ -113,7 +113,8 @@ def test_f34_issue152_fixture_preserves_real_topology() -> None:
 
 # dumpvalues.yaml records field names for multi-field registers
 # Intent: every field listed in MULTI_FIELD_MAP for each circuit/register exists in dumpvalues.yaml.
-# Why: keeps the documented multi-field reference in sync with the fake-ebusd multi-field map.
+# Why: keeps the documented multi-field reference in sync with the fake-ebusd multi-field map (case-insensitive, like
+#      ebusd's field lookup; the map uses the integration's lower-case field keys of issue #306).
 def test_dumpvalues_field_names_match_multi_field_map() -> None:
     from tests.fake_ebusd import MULTI_FIELD_MAP
 
@@ -124,8 +125,10 @@ def test_dumpvalues_field_names_match_multi_field_map() -> None:
         if reg_fields is None:
             reg_fields = dump.get("ebusd/hmux0", {}).get(name)
         assert reg_fields is not None, f"{circuit}.{name} ontbreekt in dumpvalues.yaml"
+        # ebusd field names are case-insensitive; the map spells them the way the integration's field keys do.
+        dump_fields = {str(dump_field).casefold() for dump_field in reg_fields}
         for field in fields:
-            assert field in reg_fields, f"{circuit}.{name} field {field} ontbreekt in dumpvalues.yaml"
+            assert field.casefold() in dump_fields, f"{circuit}.{name} field {field} ontbreekt in dumpvalues.yaml"
 
 
 # state returns acquired message

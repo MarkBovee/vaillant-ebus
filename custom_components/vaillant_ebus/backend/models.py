@@ -1131,6 +1131,24 @@ def unused_zone_numbers(graph: DeviceGraph) -> frozenset[int]:
     return frozenset({number for _, number in declared} - in_use)
 
 
+# Every zone number a hand-built zone entity can carry, for a bus that has no zone controller at all.
+ALL_ZONE_NUMBERS = frozenset(range(1, 100))
+_ZONE_REGISTER_NAME = re.compile(r"^(?:Z|Hc)\d+", re.IGNORECASE)
+
+
+# True when a live discovery (scan rows present) shows no zone controller: no zone or heating circuit node and no
+# `Z<N>*`/`Hc<N>*` register on any circuit. Issue #282: a boiler with an E7C room unit kept the Zone 1 rows of an
+# earlier release for ever, because only a controller can declare a zone unused and there was none.
+def zone_controller_absent(graph: DeviceGraph) -> bool:
+    if not graph.nodes or not graph.scan_identities:
+        return False
+    if any(node.zone_circuits or node.device_type == DeviceType.ZONE for node in graph.nodes.values()):
+        return False
+    # An `ERR:` answer for a zone register still says the controller is there.
+    keys = (*graph.raw_registers, *graph.placeholder_registers, *graph.error_registers)
+    return not any(_ZONE_REGISTER_NAME.match(key.partition(".")[2]) for key in keys)
+
+
 # Map each valid zone to its single owning circuit; a zone claimed by two circuits belongs to none.
 # The coordinator and the entity factory share this so a zone-based decision cannot drift between them.
 def valid_zone_owners(graph: DeviceGraph) -> dict[str, str]:
