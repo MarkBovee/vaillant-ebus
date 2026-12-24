@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEntityFeature, CalendarEvent
@@ -14,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .backend.timer_program import SLOT_COUNT_SUFFIXES, TimeSlot, parse_slot_counts
+from .backend.timer_program import END_OF_DAY, SLOT_COUNT_SUFFIXES, TimeSlot, parse_slot_counts
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
 from .entity_naming import TranslatedNameMixin
@@ -300,17 +300,19 @@ def _parse_slot(day: date, value: str | None, name: str, uid: str | None = None)
 
 
 # Turn an event's start and end into a slot of one day.
-# The controller has no slot across midnight, so the event must start and end on the same date.
+# The controller has no slot across midnight, so the event must start and end on the same date. A slot that runs to
+# midnight is the exception: the calendar shows it ending at 00:00 on the next day (`_parse_slot`), and the controller
+# calls that end 24:00, so an edit of such an event has to map back to it.
 def _slot_from_times(start: Any, end: Any, temperature: float | None = None) -> TimeSlot:
     if not isinstance(start, datetime) or not isinstance(end, datetime):
         raise HomeAssistantError("A time slot needs a start and end time, not a whole day")
-    if dt_util.as_local(end).date() != dt_util.as_local(start).date():
-        raise HomeAssistantError("A time slot must start and end on the same day")
-    return TimeSlot(
-        dt_util.as_local(start).time().replace(second=0, microsecond=0),
-        dt_util.as_local(end).time().replace(second=0, microsecond=0),
-        temperature,
-    )
+    local_start, local_end = dt_util.as_local(start), dt_util.as_local(end)
+    end_time = local_end.time().replace(second=0, microsecond=0)
+    if local_end.date() != local_start.date():
+        if local_end.date() != local_start.date() + timedelta(days=1) or end_time != time.min:
+            raise HomeAssistantError("A time slot must start and end on the same day")
+        end_time = END_OF_DAY
+    return TimeSlot(local_start.time().replace(second=0, microsecond=0), end_time, temperature)
 
 
 # List the weekdays an event covers: each BYDAY of a weekly rule, else the weekday of its start.
