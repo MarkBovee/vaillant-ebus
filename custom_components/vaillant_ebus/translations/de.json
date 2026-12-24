@@ -699,6 +699,12 @@
       "environment_energy_heating": {
         "name": "Umweltenergie (Heizen)"
       },
+      "environment_power": {
+        "name": "Umweltleistung"
+      },
+      "environment_power_high_resolution": {
+        "name": "Umweltleistung (hochauflösend)"
+      },
       "error": {
         "name": "Fehler",
         "state": {

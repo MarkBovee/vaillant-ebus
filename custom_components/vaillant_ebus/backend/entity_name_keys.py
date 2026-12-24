@@ -200,6 +200,8 @@ ENTITY_NAMES: dict[str, tuple[str, tuple[str, ...]]] = {
     "Fan 2 Starts": ("fan_2_starts", ("sensor",)),
     "Fan Hours": ("fan_hours", ("sensor",)),
     "Flow Pressure": ("flow_pressure", ("sensor",)),
+    "Environment Power": ("environment_power", ("sensor",)),
+    "Environment Power (High Resolution)": ("environment_power_high_resolution", ("sensor",)),
     "Flow Temperature": ("flow_temperature", ("sensor",)),
     "Flow Temperature (HC{circuit})": ("flow_temperature_hc_n", ("sensor",)),
     "Flow Temperature (Status message)": ("flow_temperature_status_message", ("sensor",)),

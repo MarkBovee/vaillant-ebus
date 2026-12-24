@@ -1145,6 +1145,18 @@
    "sensor"
   ]
  },
+ "Environment Power": {
+  "de": "Umweltleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Power (High Resolution)": {
+  "de": "Umweltleistung (hochauflösend)",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Flow Temperature": {
   "de": "Vorlauftemperatur",
   "platforms": [

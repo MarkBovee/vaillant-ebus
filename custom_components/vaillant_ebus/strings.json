@@ -823,6 +823,12 @@
       "environment_energy_heating": {
         "name": "Environment Energy (Heating)"
       },
+      "environment_power": {
+        "name": "Environment Power"
+      },
+      "environment_power_high_resolution": {
+        "name": "Environment Power (High Resolution)"
+      },
       "error": {
         "name": "Error",
         "state": {

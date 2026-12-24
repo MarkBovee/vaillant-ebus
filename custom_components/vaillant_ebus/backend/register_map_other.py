@@ -38,6 +38,21 @@ def _sensor_input_fields(register: str, inputs: Iterable[int | str], enabled: bo
 
 
 SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
+    # geoTHERM (`08.ehp.csv`, issue #318): units and scales from the upstream templates.
+    "ehp.FlowTemp": RegisterMeta(friendly_name="Flow Temperature", device_class="temperature", unit="°C"),
+    "ehp.SourceTempInput": RegisterMeta(friendly_name="Source Temp Input", device_class="temperature", unit="°C"),
+    "ehp.YieldTotal": RegisterMeta(
+        friendly_name="Environment Energy", device_class="energy", unit="kWh", state_class="total_increasing"
+    ),
+    "ehp.ActualEnvironmentPower": RegisterMeta(
+        friendly_name="Environment Power", device_class="power", unit="kW", state_class="measurement"
+    ),
+    "ehp.ActualEnvironmentPowerFine": RegisterMeta(
+        friendly_name="Environment Power (High Resolution)",
+        device_class="power",
+        unit="kW",
+        state_class="measurement",
+    ),
     # Broadcast (System)
     "Broadcast.Outsidetemp": RegisterMeta(
         friendly_name="Outside Temperature",

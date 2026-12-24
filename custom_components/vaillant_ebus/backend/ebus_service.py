@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import TypedDict
 
 from .discovery_service import has_usable_find_records
-from .mapping import RECOVAIR_TEMPERATURE_REGISTERS
+from .mapping import SENSOR_STATUS_REGISTERS
 from .models import (
     ERROR_HISTORY_NEWEST_INDEX,
     ERROR_HISTORY_REGISTER,
@@ -645,9 +645,9 @@ class EbusService:
                 raise ConnectionError(f"ebusd read failed for {circuit}.{name}: {result.error}")
             return None
         raw = result.data.strip()
-        # For recoVAIR temperatures, `ok` is the second measurement field.
+        # For recoVAIR and geoTHERM temperatures, `ok` is the second field, not an ebusd suffix.
         # Retain it so splitting can expose status and reject a faulty sensor.
-        if not field and f"{circuit}.{name}".casefold() in {key.casefold() for key in RECOVAIR_TEMPERATURE_REGISTERS}:
+        if not field and f"{circuit}.{name}".casefold() in {key.casefold() for key in SENSOR_STATUS_REGISTERS}:
             return raw if raw else None
         value = _strip_suffix(raw) if raw else None
         # `find` lists the fault log with its index in front (`0;1;-:-;-.-.-;28`); the read answers without it. Put it

@@ -449,7 +449,10 @@ def parent_register_name(register_key: str) -> str:
 RECOVAIR_TEMPERATURE_REGISTERS = frozenset(
     f"v32.{name}" for name in ("OutsideAirTemp", "SupplyAirTemp", "ExhaustAirTemp", "ExitAirTemp")
 )
-MULTI_FIELD_FIELDS.update({key: ["value", "sensor"] for key in RECOVAIR_TEMPERATURE_REGISTERS})
+# The geoTHERM brine and flow sensors use the same `temp;sensor status` layout (`08.ehp.csv` `tempsensor`, issue #318).
+EHP_TEMPERATURE_REGISTERS = frozenset({"ehp.FlowTemp", "ehp.SourceTempInput"})
+SENSOR_STATUS_REGISTERS = RECOVAIR_TEMPERATURE_REGISTERS | EHP_TEMPERATURE_REGISTERS
+MULTI_FIELD_FIELDS.update({key: ["value", "sensor"] for key in SENSOR_STATUS_REGISTERS})
 
 
 # Split a raw multi-field value on ';' into named fields; the raw value stays available under 'value'.
@@ -465,7 +468,7 @@ def split_multi_field(register_key: str, raw: str | None) -> dict[str, str | Non
         values.update(dict.fromkeys(fields))
         return values
     values.update({field: parts[i] if i < len(parts) else None for i, field in enumerate(fields)})
-    if register_key.casefold() in {key.casefold() for key in RECOVAIR_TEMPERATURE_REGISTERS}:
+    if register_key.casefold() in {key.casefold() for key in SENSOR_STATUS_REGISTERS}:
         if str(values.get("sensor") or "").strip().casefold() not in {"ok", "0"}:
             values["value"] = None
     return values
