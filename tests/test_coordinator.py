@@ -6067,23 +6067,86 @@ def device_registry_module() -> types.ModuleType:
     return sys.modules["homeassistant.helpers.device_registry"]
 
 
-# Intent: child device info resolves via_device_id from the device registry for a parented circuit.
-# Why: protects HA device hierarchy linking child circuits to their parent device.
-async def test_get_device_info_with_parent() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
-        c = VaillantCoordinator(_hass(tmpdir), _entry())
-        graph = _make_graph()
-        c._graph = graph
-        c.ebus = MagicMock()
-        c.ebus.version = "23.2"
+class _ScopedRegistry:
+    """The registry of Home Assistant 2026.8 and newer: a lookup scoped to one config entry."""
 
-        registry = MagicMock()
-        parent = SimpleNamespace(id="parent-device-id", config_entries={c._entry.entry_id})
-        registry.async_get_device.return_value = parent
-        with patch.object(device_registry_module(), "async_get", return_value=registry):
-            info = c.get_device_info("ctlv2")
+    # Intent: hold one parent device owned by the given config entry.
+    # Why: the scoped lookup must be the only way a test double of the new core answers.
+    def __init__(self, owner: str) -> None:
+        self.owner = owner
+
+    # Intent: answer only for the owning config entry, like core's scoped lookup.
+    # Why: a parent of another entry must not be linked.
+    def async_get_device_by_identifier(self, identifier: tuple[str, str], config_entry_id: str) -> object | None:
+        return SimpleNamespace(id="parent-device-id") if config_entry_id == self.owner else None
+
+
+class _LegacyRegistry:
+    """The registry of Home Assistant 2026.3 to 2026.7: no scoped lookup."""
+
+    # Intent: hold one parent device (or none) with its owning config entries.
+    # Why: older cores answer by identifier only, so ownership is checked by the integration.
+    def __init__(self, device: object | None) -> None:
+        self.device = device
+
+    # Intent: return the stored parent for any identifier.
+    # Why: mirrors core's unscoped lookup.
+    def async_get_device(self, identifiers: set[tuple[str, str]]) -> object | None:
+        return self.device
+
+
+# Intent: device info of a child circuit, built against the given registry double.
+# Why: every parent-link test differs only in the registry.
+def _child_info(tmpdir: str, registry: object) -> tuple[dict[str, object], str]:
+    c = VaillantCoordinator(_hass(tmpdir), _entry())
+    c._graph = _make_graph()
+    c.ebus = MagicMock()
+    c.ebus.version = "23.2"
+    if isinstance(registry, _ScopedRegistry) and registry.owner == "this":
+        registry.owner = c._entry.entry_id
+    if isinstance(registry, _LegacyRegistry) and getattr(registry.device, "config_entries", None) == {"this"}:
+        registry.device.config_entries = {c._entry.entry_id}
+    with patch.object(device_registry_module(), "async_get", return_value=registry):
+        return c.get_device_info("ctlv2"), c._entry.entry_id
+
+
+# Intent: from 2026.8 a child links with via_device_id and never sends via_device.
+# Why: via_device is removed in 2027.8.
+async def test_get_device_info_links_by_id_on_new_cores() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        info, _ = _child_info(tmpdir, _ScopedRegistry("this"))
+
         assert info.get("via_device_id") == "parent-device-id"
         assert "via_device" not in info
+
+
+# Intent: before 2026.8 a child links with via_device and never sends via_device_id.
+# Why: core 2026.3 passes the device info into a function without that parameter, so entity setup fails.
+async def test_get_device_info_links_by_identifier_on_old_cores() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        parent = SimpleNamespace(id="parent-device-id", config_entries={"this"})
+        info, _ = _child_info(tmpdir, _LegacyRegistry(parent))
+
+        assert info.get("via_device") == ("vaillant_ebus", _make_graph().nodes["ctlv2"].parent)
+        assert "via_device_id" not in info
+
+
+# Intent: a missing parent, or one of another config entry, adds no link on either kind of core.
+# Why: with two ebusd entries the same circuit name must not link to the other system's parent.
+@pytest.mark.parametrize(
+    "registry",
+    [
+        _ScopedRegistry("other-entry"),
+        _LegacyRegistry(None),
+        _LegacyRegistry(SimpleNamespace(id="other", config_entries={"other-entry"})),
+    ],
+    ids=["new-other-entry", "old-missing", "old-other-entry"],
+)
+async def test_get_device_info_omits_a_foreign_or_missing_parent(registry: object) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        info, _ = _child_info(tmpdir, registry)
+
+        assert "via_device_id" not in info and "via_device" not in info
 
 
 # Intent: get_device_info still returns hmu identifiers without a graph or ebus.
@@ -6096,39 +6159,6 @@ async def test_get_device_info_no_graph_fallback() -> None:
 
         info = c.get_device_info("hmu")
         assert "hmu" in str(info["identifiers"])
-
-
-# Intent: a registry lookup failure omits via_device_id instead of raising.
-# Why: protects device info generation when the parent device is not yet registered.
-async def test_get_device_info_omits_parent_when_registry_lookup_fails() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
-        c = VaillantCoordinator(_hass(tmpdir), _entry())
-        c._graph = _make_graph()
-        c.ebus = MagicMock()
-        c.ebus.version = "23.2"
-        registry = MagicMock()
-        registry.async_get_device.return_value = None
-        with patch.object(device_registry_module(), "async_get", return_value=registry):
-            info = c.get_device_info("ctlv2")
-
-        assert "via_device_id" not in info
-
-
-# Intent: a parent device that belongs to another config entry is not linked to this entry's child.
-# Why: with two ebusd entries, the same circuit name must not link a child to the other system's parent.
-async def test_get_device_info_ignores_parent_of_another_entry() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
-        c = VaillantCoordinator(_hass(tmpdir), _entry())
-        c._graph = _make_graph()
-        c.ebus = MagicMock()
-        c.ebus.version = "23.2"
-        registry = MagicMock()
-        other = SimpleNamespace(id="other-entry-device", config_entries={"other-entry"})
-        registry.async_get_device.return_value = other
-        with patch.object(device_registry_module(), "async_get", return_value=registry):
-            info = c.get_device_info("ctlv2")
-
-        assert "via_device_id" not in info
 
 
 # Intent: setup calls connect, then find, then define, and produces entities.

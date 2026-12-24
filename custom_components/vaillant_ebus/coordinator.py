@@ -2127,32 +2127,36 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         ref = device_name_ref(name) if DEVICE_NAME_TRANSLATION_SUPPORTED else None
         if ref is not None:
             translation = {"translation_key": ref[0], "translation_placeholders": ref[1]}
-        info = DeviceInfo(
-            identifiers={(DOMAIN, circuit)},
-            name=name,
-            manufacturer=manufacturer,
-            model=name,
-            sw_version=scan_sw or ebusd_version,
-            hw_version=scan_hw,
+        fields: dict[str, Any] = {
+            "identifiers": {(DOMAIN, circuit)},
+            "name": name,
+            "manufacturer": manufacturer,
+            "model": name,
+            "sw_version": scan_sw or ebusd_version,
+            "hw_version": scan_hw,
             **translation,
-        )
+        }
         if parent:
-            parent_device_id = self._parent_device_id(parent)
-            if parent_device_id is not None:
-                info["via_device_id"] = parent_device_id
-            else:
+            link = self._parent_link(parent)
+            if not link:
                 _LOGGER.debug("Parent device %s is not registered yet", parent)
-        return info
+            fields.update(link)
+        # Built in one call: Home Assistant deprecates changing `DeviceInfo` like a dict.
+        return DeviceInfo(**fields)
 
-    # Find the parent device that belongs to this config entry.
-    # Why: async_get_device_id_by_identifier only exists from Home Assistant 2026.8, but the integration
-    # declares 2026.3. async_get_device works on both, and the config entry check keeps the old lookup scope.
-    def _parent_device_id(self, parent: str) -> str | None:
+    # Link a child device to its parent, only when the parent belongs to this config entry (two ebusd entries can use
+    # the same circuit names). From 2026.8 the registry has a lookup scoped to the config entry and accepts
+    # `via_device_id`; older cores reject that key and take `via_device`. The class is asked, not the instance, so a
+    # test double without the method counts as an older core.
+    def _parent_link(self, parent: str) -> dict[str, Any]:
         registry = device_registry.async_get(self.hass)
-        parent_device = registry.async_get_device(identifiers={(DOMAIN, parent)})
-        if parent_device is None or self._entry.entry_id not in parent_device.config_entries:
-            return None
-        return parent_device.id
+        if hasattr(type(registry), "async_get_device_by_identifier"):
+            scoped = registry.async_get_device_by_identifier((DOMAIN, parent), self._entry.entry_id)
+            return {} if scoped is None else {"via_device_id": scoped.id}
+        device = registry.async_get_device(identifiers={(DOMAIN, parent)})
+        if device is None or self._entry.entry_id not in device.config_entries:
+            return {}
+        return {"via_device": (DOMAIN, parent)}
 
     # Select a unique discovered owner for a logical register map entry.
     def _fallback_candidate(self, logical_circuit: str, name: str) -> str | None:
