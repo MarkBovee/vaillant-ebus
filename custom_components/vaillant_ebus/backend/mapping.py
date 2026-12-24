@@ -374,6 +374,7 @@ MULTI_FIELD_FIELDS: dict[str, list[str]] = {
     "hmu.CompressorHwc": ["runtime", "cycles"],
     "hmu.RunStatsCompressorHc": ["runtime", "cycles"],
     "hmu.RunStatsCompressorHwc": ["runtime", "cycles"],
+    "vwzio.RunStatsImmersionHeaterHc": ["runtime", "cycles"],
     "vwzio.RunStatsImmersionHeaterHwc": ["runtime", "cycles"],
     "hmu.RunDataElPowerConsumption": ["value"],
     # v32 gas boiler (ecoTEC plus via VR32, bai.308523.inc + hcmode.inc).

@@ -682,6 +682,48 @@ HEAT_PUMP_AND_BOILER_REGISTERS: dict[str, RegisterMeta] = {
         entity_type="sensor",
         fallback_read=False,
     ),
+    # Backup heater counters read on VWZIO SW0901/SW0902 (issue #312, upstream PR #598).
+    "vwzio.RunStatsImmersionHeaterHc": RegisterMeta(
+        friendly_name="Backup Heater Heating Stats",
+        icon="mdi:information",
+        entity_category="diagnostic",
+        enabled=False,
+        fallback_read=False,
+    ),
+    "vwzio.RunStatsImmersionHeaterHc.runtime": RegisterMeta(
+        friendly_name="Backup Heater Runtime (Heating)",
+        device_class="duration",
+        unit="min",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        entity_type="sensor",
+        fallback_read=False,
+    ),
+    "vwzio.RunStatsImmersionHeaterHc.cycles": RegisterMeta(
+        friendly_name="Backup Heater Starts (Heating)",
+        icon="mdi:counter",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        entity_type="sensor",
+        fallback_read=False,
+    ),
+    "vwzio.ImmersionHeaterHours": RegisterMeta(
+        friendly_name="Backup Heater Runtime",
+        device_class="duration",
+        unit="h",
+        state_class="total_increasing",
+        entity_category="diagnostic",
+        entity_type="sensor",
+        fallback_read=False,
+    ),
+    "vwzio.ImmersionHeaterPower": RegisterMeta(
+        friendly_name="Backup Heater Power",
+        device_class="power",
+        unit="kW",
+        state_class="measurement",
+        entity_type="sensor",
+        fallback_read=False,
+    ),
     # CSV/find-based electric registers that supplement the runtime-defined
     # b516 counters above (issue #50). Units follow the upstream 08.hmu.tsp
     # definitions: energy is UIN kWh, RunDataElectricPowerConsumption is EXP W,

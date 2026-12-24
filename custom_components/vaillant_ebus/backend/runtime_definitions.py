@@ -27,6 +27,7 @@ from .hardware_profiles import (
     VRC700_SW0614,
     VWZIO_B516_ENERGY,
     VWZIO_B516_ENERGY_SPLIT,
+    VWZIO_HW5103_HEATER,
     HardwareProfile,
     day_message_programs,
     node_matches,
@@ -1291,6 +1292,19 @@ def build_runtime_defines(
                 f"r,{profile_circuit},{name},{name},31,76,B516,{selector},ign,,IGN:7,,,,value,,EXP,1000,kWh,{description}"
                 for name, selector, description in registers
             )
+    heater_owner = profile_owner(graph, VWZIO_HW5103_HEATER)
+    if heater_owner is not None:
+        counters = "ign,,IGN:1,,,,runtime,,ULG,,min,,cycles,,ULG"
+        defines.extend(
+            [
+                f"r,{heater_owner},RunStatsImmersionHeaterHc,RunStatsImmersionHeaterHc,31,76,B511,1801,{counters}",
+                f"r,{heater_owner},RunStatsImmersionHeaterHwc,RunStatsImmersionHeaterHwc,31,76,B511,1802,{counters}",
+                f"r,{heater_owner},ImmersionHeaterHours,ImmersionHeaterHours,31,76,B51A,05ff3246,value,,IGN:3,,,,value"
+                ",,UIN,,h",
+                f"r,{heater_owner},ImmersionHeaterPower,ImmersionHeaterPower,31,76,B51A,05ff324c,value,,IGN:3,,,,value"
+                ",,UIN,10,kW",
+            ]
+        )
     if not is_hmux0_0303_0504:
         # Only the active SW0303 read is gated here; the passive SW0407 decode is added by its own firmware gate.
         defines = [

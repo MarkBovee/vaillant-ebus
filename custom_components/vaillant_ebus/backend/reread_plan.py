@@ -118,6 +118,9 @@ def _is_energy_polled_definition(access: str, name: str, message: str, definitio
         or (message == "B524" and name in INTEGRATION_POLLED_CONTROLLER_REGISTERS)
         or (message == "B51A" and name in HEAT_PUMP_SETTING_NAMES)
         or (message == "B509" and (name in HMUX0_SW0406_ENERGY_READ_REGISTERS or name.startswith("RunStats")))
+        # The VWZIO backup heater counters (#312).
+        or (message == "B511" and name.startswith("RunStatsImmersionHeater"))
+        or (message == "B51A" and name.startswith("ImmersionHeater"))
         # Only the hot water slots of issue #208 here; the silent mode and BASS3 calendar slots follow the 15-minute
         # `_calendar_slot_reads` rule (issue #256), limited to the slots the controller counts.
         or (message == "B555" and name.startswith("HwcTimer_") and definition.endswith(HWC_TIMER_SLOT_FIELDS))

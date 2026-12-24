@@ -83,6 +83,36 @@
    "sensor"
   ]
  },
+ "Backup Heater Heating Stats": {
+  "de": "Zusatzheizgerät Heizen Statistik",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Runtime (Heating)": {
+  "de": "Zusatzheizgerät Laufzeit (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Starts (Heating)": {
+  "de": "Zusatzheizgerät Starts (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Runtime": {
+  "de": "Zusatzheizgerät Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Power": {
+  "de": "Zusatzheizgerät Leistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Backup Heater DHW Stats": {
   "de": "Zusatzheizgerät Warmwasser Statistik",
   "platforms": [
