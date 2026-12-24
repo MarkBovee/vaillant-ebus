@@ -54,6 +54,7 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#281",
         "#227 VRC470",
         "#317 VRT350",
+        "#317 timers",
         "#227 BAI",
         "#171",
         "#213",
@@ -72,8 +73,8 @@ def test_rules_name_their_issue_and_keep_planning_order() -> None:
         "#291",
     ]
     cadences = [rule.cadence for rule in REREAD.REREAD_RULES]
-    assert cadences[:13] == [REREAD.Cadence.ENERGY_INTERVAL] * 13
-    assert set(cadences[13:-6]) == {REREAD.Cadence.EVERY_POLL}
+    assert cadences[:14] == [REREAD.Cadence.ENERGY_INTERVAL] * 14
+    assert set(cadences[14:-6]) == {REREAD.Cadence.EVERY_POLL}
     assert cadences[-6:] == [REREAD.Cadence.PLACEHOLDER_INTERVAL] * 6
 
 

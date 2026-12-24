@@ -15,6 +15,8 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 MAX_SLOTS_PER_DAY = 3
 # Message suffixes that hold the slot count per weekday; the name differs between ebusd configurations.
 SLOT_COUNT_SUFFIXES = ("Timeframes", "Timeslots")
+# Programs that a VRT 350 or VRC 470 keeps as one message per weekday (`15.350.csv`, `15.470.csv`, issue #317).
+DAY_MESSAGE_PROGRAMS = ("HcTimer", "HwcTimer", "CcTimer")
 # A slot that runs until midnight ends at `24:00` on the controller; `time` has no such value, so the last moment of
 # the day stands for it.
 END_OF_DAY = time.max
@@ -48,6 +50,17 @@ def parse_slot(value: str | None) -> TimeSlot | None:
         return None
     temperature = _parse_temperature(parts[2]) if len(parts) > 2 else None
     return TimeSlot(start, end, temperature)
+
+
+# Parse a whole-day message: three `from;to` pairs and the day selector the controller was set up with
+# (`06:00;21:30;-:-;-:-;-:-;-:-;Mo_Fr`). A pair with `-:-` or the same start and end is unused. None when the answer
+# is no such message (`no data stored`, an error).
+def parse_day_message(value: str | None) -> tuple[list[TimeSlot], str] | None:
+    parts = [part.strip() for part in value.split(";")] if value else []
+    if len(parts) != 7:
+        return None
+    slots = [parse_slot(f"{parts[index]};{parts[index + 1]}") for index in (0, 2, 4)]
+    return [slot for slot in slots if slot is not None and slot.start != slot.end], parts[6]
 
 
 # Report whether a slot answer carries a temperature column, also for an empty slot (`00:00;00:00;-`).

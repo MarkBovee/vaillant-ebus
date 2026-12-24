@@ -28,6 +28,7 @@ from .hardware_profiles import (
     VWZIO_B516_ENERGY,
     VWZIO_B516_ENERGY_SPLIT,
     HardwareProfile,
+    day_message_programs,
     node_matches,
     profile_owner,
     scan_matches,
@@ -702,6 +703,8 @@ def read_only_timer_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, 
         for program in timers.programs:
             if program.prefix not in timers.writable:
                 programs.add((timers.circuit.casefold(), program.prefix.casefold()))
+    # No write of a whole-day message is tested (VRT 350 and VRC 470, issue #317).
+    programs.update((circuit.casefold(), prefix.casefold()) for circuit, prefix in day_message_programs(graph))
     # A silent mode program on any controller other than the tested CTLV3 SW0808 stays read-only, also when its
     # configuration lists all slots (which would create an editable calendar).
     if graph is not None and not silent_timer_slot_definitions(graph):

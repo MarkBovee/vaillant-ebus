@@ -77,3 +77,40 @@ def test_old_definitions_on_the_boiler_interface_stay_withheld() -> None:
     RUNTIME.build_runtime_defines(_graph(), datetime(2026, 1, 15, 12), withheld)
 
     assert {("350", "manualcoolingstartdate"), ("bai", "manualcoolingstartdate")} <= withheld
+
+
+# Intent: a whole-day message gives its slots and day selector; unused pairs are dropped.
+# Why: `-:-` and a pair with the same start and end both mean no slot.
+def test_day_message_parsing() -> None:
+    timer = load_backend("timer_program")
+
+    slots, selector = timer.parse_day_message("06:00;16:20;22:00;22:00;-:-;-:-;Mo_Fr")
+
+    assert [(slot.start.hour, slot.end.hour) for slot in slots] == [(6, 16)]
+    assert selector == "Mo_Fr"
+    assert timer.parse_day_message("no data stored") is None
+    assert timer.parse_day_message(None) is None
+
+
+# Intent: the three programs of a VRT 350 are whole-day messages, read-only, and re-read on the energy interval.
+# Why: ebusd defines them as plain `r`, and no write of them is tested.
+def test_vrt350_programs_are_read_only_and_re_read() -> None:
+    graph = _graph()
+    profiles = load_backend("hardware_profiles")
+
+    programs = profiles.day_message_programs(graph)
+
+    assert programs == {("350", "HcTimer"), ("350", "HwcTimer"), ("350", "CcTimer")}
+    assert {("350", "hctimer"), ("350", "hwctimer"), ("350", "cctimer")} <= RUNTIME.read_only_timer_programs(graph)
+    reads = REREAD.plan_rereads(graph, {}, include_energy=True)
+    assert len([name for circuit, name in reads if circuit == "350" and "Timer_" in name]) == 21
+
+
+# Intent: a controller with per-slot messages has no whole-day programs.
+# Why: basv and bass also list the combined names; their programs are read per slot.
+def test_other_controllers_have_no_whole_day_programs() -> None:
+    graph = DISCOVERY.DiscoveryService.build_device_graph(
+        load_find_lines("community/arotherm_plus_basv3_discovery.yaml")
+    )
+
+    assert load_backend("hardware_profiles").day_message_programs(graph) == frozenset()

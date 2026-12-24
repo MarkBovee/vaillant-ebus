@@ -26,6 +26,7 @@ from .hardware_profiles import (
     VRT350,
     VRT350_PLAIN_READ_REGISTERS,
     controller_owner,
+    day_message_programs,
     has_current_unique_scan_identity,
     node_matches,
     profile_owner,
@@ -60,6 +61,7 @@ from .runtime_definitions import (
     INTEGRATION_POLLED_CONTROLLER_REGISTERS,
     TIMER_WEEKDAYS,
 )
+from .timer_program import WEEKDAYS
 
 # Register names of the HMUX0 precise (1/16 degC) temperatures that need an explicit active read.
 HMUX0_PRECISE_TEMPERATURE_NAMES = ("RunDataFlowTemp", "RunDataReturnTemp")
@@ -264,6 +266,11 @@ def _vrt350_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> 
     if owner is None:
         return []
     return _discovered_reads(graph, VRT350_PLAIN_READ_REGISTERS, owner)
+
+
+# Nominate the whole-day timer messages of a VRT 350 or VRC 470, so their calendars follow the controller (#317).
+def _day_message_program_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return [(circuit, f"{prefix}_{day}") for circuit, prefix in sorted(day_message_programs(graph)) for day in WEEKDAYS]
 
 
 # Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
@@ -488,6 +495,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#281", Cadence.ENERGY_INTERVAL, _e7c_room_controller_reads),
     RereadRule("#227 VRC470", Cadence.ENERGY_INTERVAL, _vrc470_plain_reads),
     RereadRule("#317 VRT350", Cadence.ENERGY_INTERVAL, _vrt350_plain_reads),
+    RereadRule("#317 timers", Cadence.ENERGY_INTERVAL, _day_message_program_reads),
     RereadRule("#227 BAI", Cadence.ENERGY_INTERVAL, _boiler_plain_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),

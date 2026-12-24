@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .models import DeviceGraph, DeviceNode, ScanIdentity
+from .timer_program import DAY_MESSAGE_PROGRAMS, WEEKDAYS
 
 
 @dataclass(frozen=True)
@@ -444,6 +445,28 @@ def controller_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str
     ):
         return None
     return controller.circuit
+
+
+# Controllers whose timer programs are one message per weekday, which the integration shows read-only.
+_DAY_MESSAGE_TIMER_PROFILES = (VRT350, VRC470)
+
+
+# The (circuit, prefix) weekly programs of the resolved controller that are one message per weekday: all seven are
+# listed and no per-slot message is.
+def day_message_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, str]]:
+    owners = [owner for profile in _DAY_MESSAGE_TIMER_PROFILES if (owner := controller_owner(graph, profile))]
+    if graph is None or not owners:
+        return frozenset()
+    keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)}
+    return frozenset(
+        (owner, prefix)
+        for owner in owners
+        for prefix in DAY_MESSAGE_PROGRAMS
+        if all(
+            f"{owner}.{prefix}_{day}".casefold() in keys and f"{owner}.{prefix}_{day}0".casefold() not in keys
+            for day in WEEKDAYS
+        )
+    )
 
 
 # Whether a complete scan row is covered by a profile (used where the owner comes from scan rows).

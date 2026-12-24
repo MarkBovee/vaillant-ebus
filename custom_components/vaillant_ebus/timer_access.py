@@ -23,6 +23,7 @@ from .backend.timer_program import (
     build_day_writes,
     ensure_all_slots_visible,
     has_temperature_column,
+    parse_day_message,
     parse_slot,
     parse_slot_counts,
 )
@@ -48,6 +49,8 @@ class DayRead:
     readable: int
     # How many slots a day this program has messages for: 3, or more where the controller holds more (BASV0 heating).
     limit: int = MAX_SLOTS_PER_DAY
+    # The day selector of a whole-day message (`Mo_Fr`), which may cover more weekdays than this one.
+    day_selector: str | None = None
 
     # Whether every slot the controller counts is visible, so the day can be shown and rewritten safely.
     @property
@@ -79,6 +82,8 @@ class TimerProgramAccess:
     # Read one weekday without judging it: slots, layout, count and how many slot messages decode.
     # `force` reads past ebusd's cache; a read for display may use the cache.
     async def inspect_day(self, day: str, force: bool = True) -> DayRead:
+        if self.coordinator.timer_program_day_message(self.circuit, self.prefix) is True:
+            return await self._inspect_day_message(day, force)
         limit = self.slot_limit
         raw = [await self._read(f"{self.prefix}_{day}{index}", force) for index in range(limit)]
         counted = await self._slot_count(day, force)
@@ -95,6 +100,17 @@ class TimerProgramAccess:
             readable=readable,
             limit=limit,
         )
+        self._last_reads[day] = read
+        return read
+
+    # Read a weekday that is one message (VRT 350, VRC 470). Each day shows what its own message answers: the day
+    # selector is passed on and never used to fill other days.
+    async def _inspect_day_message(self, day: str, force: bool) -> DayRead:
+        parsed = parse_day_message(await self._read(f"{self.prefix}_{day}", force))
+        slots, selector = parsed if parsed is not None else ([], None)
+        readable = 0 if parsed is None else MAX_SLOTS_PER_DAY
+        self.readable_slots[day] = readable
+        read = DayRead(slots=slots, with_temperature=False, counted=None, readable=readable, day_selector=selector)
         self._last_reads[day] = read
         return read
 
@@ -135,7 +151,10 @@ class TimerProgramAccess:
         # A program the integration reads over its own B555 definitions has no tested write message on that
         # controller (silent mode on CTLV3, every BASS3 program): refuse before the first bus write, with a clear
         # message. `async_write_registers` refuses the same messages for every other write path.
-        if self.coordinator.timer_program_read_only(self.circuit, self.prefix):
+        if (
+            self.coordinator.timer_program_read_only(self.circuit, self.prefix)
+            or self.coordinator.timer_program_day_message(self.circuit, self.prefix) is True
+        ):
             raise HomeAssistantError(f"{self.prefix} can only be read on this controller; nothing was changed")
         # The hidden-slot guard lives here, not in the callers: the PR #229 action skipped it once, and the count
         # write would have dropped slots this configuration cannot read. Without an inspection there is nothing to

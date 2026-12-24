@@ -41,7 +41,7 @@ from .backend.entity_factory import (
 )
 from .backend.fallback_planner import fallback_candidate, plan_fallback_reads
 from .backend.graph_merge import is_stale_legacy_alias, merge_device_graphs, merge_entities
-from .backend.hardware_profiles import unreliable_register_keys
+from .backend.hardware_profiles import day_message_programs, unreliable_register_keys
 from .backend.mapping import (
     REGISTER_MAP,
     get_meta,
@@ -639,6 +639,14 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     def timer_program_read_only(self, circuit: str, prefix: str) -> bool:
         resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
         return (resolved, prefix.casefold()) in read_only_timer_programs(self._graph)
+
+    # Whether a weekly program is one message per weekday (VRT 350, VRC 470, issue #317).
+    def timer_program_day_message(self, circuit: str, prefix: str) -> bool:
+        resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
+        return any(
+            (owner.casefold(), name.casefold()) == (resolved, prefix.casefold())
+            for owner, name in day_message_programs(self._graph)
+        )
 
     # Whether a weekly program is written with the integration's own whole-day messages (BASS3, issue #235).
     def timer_program_uses_day_writes(self, circuit: str, prefix: str) -> bool:

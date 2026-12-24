@@ -63,6 +63,7 @@ async def async_read_time_program(
     access = TimerProgramAccess(coordinator, program, timer_circuit(coordinator, program, circuit))
     days: dict[str, list[dict[str, Any]]] = {}
     incomplete: list[str] = []
+    day_selectors: dict[str, str] = {}
     with_temperature = False
     readable = False
     for day in WEEKDAYS:
@@ -72,6 +73,8 @@ async def async_read_time_program(
         days[day.lower()] = [slot_to_output(slot) for slot in read.slots]
         if not read.complete:
             incomplete.append(day.lower())
+        if read.day_selector is not None:
+            day_selectors[day.lower()] = read.day_selector
     if not readable:
         raise HomeAssistantError(f"{program} is not available on this controller")
     return {
@@ -80,6 +83,8 @@ async def async_read_time_program(
         "temperature": with_temperature,
         "days": days,
         "incomplete": incomplete,
+        # Only a controller with whole-day messages answers one (issue #317).
+        **({"day_selector": day_selectors} if day_selectors else {}),
     }
 
 

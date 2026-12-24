@@ -14,7 +14,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .backend.timer_program import END_OF_DAY, SLOT_COUNT_SUFFIXES, TimeSlot, parse_slot_counts
+from .backend.timer_program import (
+    END_OF_DAY,
+    SLOT_COUNT_SUFFIXES,
+    TimeSlot,
+    parse_day_message,
+    parse_slot_counts,
+    slot_to_output,
+)
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
 from .entity_naming import TranslatedNameMixin
@@ -69,15 +76,22 @@ async def async_setup_entry(
                 "Cooling Program" if number == "1" else f"Cooling Program {number}",
                 (f"Z{number}CoolingTimer", circuit, zone),
             )
+        # A VRT 350 or VRC 470 keeps one message per weekday; its heating program is `HcTimer` (issue #317).
+        controller = coordinator.heating_circuit
+        if coordinator.timer_program_day_message(controller, "HcTimer") is True:
+            schedules["Zone Program"] = ("HcTimer", controller, controller)
         available = [
             (name, prefix, circuit, device_circuit)
             for name, (prefix, circuit, device_circuit) in schedules.items()
             if prefix not in added_prefixes
             and circuit is not None
             and (
-                coordinator.has_zone_register(circuit, device_circuit, f"{prefix[2:]}_Monday0")
-                if device_circuit.startswith("z")
-                else coordinator.has_controller_register(f"{prefix}_Monday0")
+                coordinator.timer_program_day_message(circuit, prefix) is True
+                or (
+                    coordinator.has_zone_register(circuit, device_circuit, f"{prefix[2:]}_Monday0")
+                    if device_circuit.startswith("z")
+                    else coordinator.has_controller_register(f"{prefix}_Monday0")
+                )
             )
         ]
         if not available:
@@ -119,6 +133,8 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         self._access = TimerProgramAccess(coordinator, prefix, self._circuit or "")
         # How many slot messages a day the program has (3, or more on a controller whose B555 limits are known).
         self._slot_limit = self._access.slot_limit
+        # One message per weekday instead of one per slot (issue #317).
+        self._day_message = coordinator.timer_program_day_message(self._circuit or "", prefix) is True
         # A program the integration reads over its own B555 set (BASS3) offers no editing: the write would be refused.
         self._whole_days = coordinator.timer_program_uses_day_writes(self._circuit or "", prefix) is True
         read_only = coordinator.timer_program_read_only(self._circuit or "", prefix)
@@ -158,13 +174,20 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         while day <= end_date.date():
             weekday = WEEKDAYS[day.weekday()]
             # A slot at or above the controller's count for the day is a leftover of a removed slot (issue #256).
-            for slot in range(self._slot_limit if counts is None else min(self._slot_limit, counts[day.weekday()])):
-                value = self._value(f"{self._prefix}_{weekday}{slot}")
+            limit = self._slot_limit if counts is None else min(self._slot_limit, counts[day.weekday()])
+            for slot, value in enumerate(self._slot_values(weekday, limit)):
                 event = _parse_slot(day, value, self.name or self.english_name or "", uid=f"{weekday}:{slot}")
                 if event and event.end > start_date and event.start < end_date:
                     events.append(event)
             day += timedelta(days=1)
         return events
+
+    # The `from;to` values of one weekday: one register per slot, or the pairs of the day's single message.
+    def _slot_values(self, weekday: str, limit: int) -> list[str | None]:
+        if not self._day_message:
+            return [self._value(f"{self._prefix}_{weekday}{slot}") for slot in range(limit)]
+        parsed = parse_day_message(self._value(f"{self._prefix}_{weekday}"))
+        return [f"{entry['start']};{entry['end']}" for entry in map(slot_to_output, parsed[0] if parsed else [])]
 
     # Add a slot on every weekday the new event covers: its own weekday, or each BYDAY of a weekly rule.
     # The controller only stores weekly slots, so a single event is stored as a weekly slot too (issue #208).
