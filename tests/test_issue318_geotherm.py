@@ -59,3 +59,20 @@ async def test_geotherm_read_keeps_the_sensor_status() -> None:
     service._writer = service._reader = object()
 
     assert await service.read_register("ehp", "FlowTemp") == "38.69;ok"
+
+
+# Intent: the hot water mode and status of the geoTHERM reach sensors, one per value.
+# Why: both lines hold several values, so they were skipped and the hot water device showed no data.
+def test_hot_water_mode_and_status_are_split_into_sensors() -> None:
+    graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(FIXTURE))
+    hwc = {
+        (entity.name, entity.field): entity
+        for entity in FACTORY.EntityFactoryService().generate(graph)
+        if entity.circuit == "hwc"
+    }
+
+    assert hwc[("Status", "temp_1")].raw_value == "51.38"
+    assert hwc[("Status", "onoff")].raw_value == "off"
+    assert hwc[("Mode", "hwcmode")].raw_value == "auto"
+    assert hwc[("Mode", "temp")].raw_value == "45"
+    assert ("Mode", "value") not in hwc and ("Status", "value") not in hwc

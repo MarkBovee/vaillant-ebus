@@ -2163,6 +2163,7 @@
  "Status": {
   "de": "Status",
   "platforms": [
+   "binary_sensor",
    "sensor"
   ]
  },
@@ -2572,6 +2573,55 @@
   "de": "Kühlung freigegeben",
   "platforms": [
    "binary_sensor"
+  ]
+ },
+ "Setpoint Temperature": {
+  "de": "Solltemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Temperature": {
+  "de": "Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Desired Temperature": {
+  "de": "Gewünschte Temperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mode Temperature": {
+  "de": "Betriebsarttemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Operating Mode 2": {
+  "de": "Betriebsart 2",
+  "platforms": [
+   "binary_sensor",
+   "sensor"
+  ]
+ },
+ "Circuit Type": {
+  "de": "Kreistyp",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Mode Raw Byte": {
+  "de": "Betriebsart Rohbyte",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Day Night Mode": {
+  "de": "Tag-/Nachtmodus",
+  "platforms": [
+   "sensor"
   ]
  }
 }

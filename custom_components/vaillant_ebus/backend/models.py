@@ -820,6 +820,8 @@ class DeviceGraph:
     # Keys ebusd lists as `no data stored`: nothing read them since ebusd started, so the device may well have them.
     # An `(empty ...)` or error answer is not in here: the device was asked and had nothing (issue #305).
     unread_registers: set[str] = field(default_factory=set)
+    # Casefolded keys ebusd can only write (issue #318); empty when it was not asked.
+    write_only_registers: frozenset[str] = frozenset()
 
     # Register names that identify the heating/DHW controller. Their source
     # circuit is authoritative even when ebusd exposes them under a logical

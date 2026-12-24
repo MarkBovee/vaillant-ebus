@@ -698,6 +698,14 @@ class EntityFactoryService:
                     continue
                 if raw is None and rk.casefold() in withheld_keys:
                     continue
+                # A message ebusd can only write never has a value, so an unmapped one is no sensor (issue #318).
+                if (
+                    raw is None
+                    and rk.casefold() in graph.write_only_registers
+                    and not base_meta.friendly_name
+                    and override.get("enabled") is not True
+                ):
+                    continue
 
                 dc = _resolve_device_circuit(rk, node, graph)
                 if dc is None:

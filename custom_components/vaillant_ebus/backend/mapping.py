@@ -310,6 +310,10 @@ MULTI_FIELD_FIELDS: dict[str, list[str]] = {
     "hmu.DateTime": ["dcfstate", "time", "date", "outsidetemp"],
     # Issue #306: the controller's passive request to the heat pump (`uw,hmu,SetMode,,08,b510,00` in ebusd's
     # `08.hmu.csv`), field names in ebusd's order. Exact `hmu` circuit only (`EXACT_CIRCUIT_MULTI_FIELDS`).
+    # Issue #318: geoTHERM hot water controller at 25. The layouts are ebusd's own definitions in the reporter's
+    # `find -d -f`; `IGN` parts do not appear in the value.
+    "hwc.Mode": ["temp", "hwcmode", "hwcmode_1", "mctype", "hex", "daynight"],
+    "hwc.Status": ["temp", "onoff", "temp_1", "temp_2"],
     "hmu.SetMode": [
         "hcmode",
         "flowtempdesired",
@@ -400,7 +404,7 @@ MULTI_FIELD_FIELDS: dict[str, list[str]] = {
 
 # Multi-field registers whose layout is only known on their exact circuit. `hmu.SetMode` is evidenced on the HMU00 with
 # a VRC 700 (issue #306); an HMUX0 or a boiler with a message of the same name gets no fields from it.
-EXACT_CIRCUIT_MULTI_FIELDS = frozenset({"hmu.setmode"})
+EXACT_CIRCUIT_MULTI_FIELDS = frozenset({"hmu.setmode", "hwc.mode", "hwc.status"})
 
 
 # Resolve multi-field metadata without depending on register-name casing.
