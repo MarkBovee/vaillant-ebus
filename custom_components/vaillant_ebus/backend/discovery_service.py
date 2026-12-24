@@ -1000,6 +1000,7 @@ _SCAN_TO_DEVICE: dict[str, DeviceType] = {
     "bass": DeviceType.HEATING_CONTROLLER,
     "bass3": DeviceType.HEATING_CONTROLLER,
     "bai": DeviceType.HEATING_CONTROLLER,
+    "35000": DeviceType.HEATING_CONTROLLER,
     "47000": DeviceType.HEATING_CONTROLLER,
     "70000": DeviceType.HEATING_CONTROLLER,
     "vwz": DeviceType.PASSIVE_COOLING,

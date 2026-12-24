@@ -1861,7 +1861,7 @@ async def test_issue179_b524_definitions_skip_bai_boiler_interface() -> None:
         c._graph = DISCOVERY.DiscoveryService.build_device_graph(
             load_find_lines("community/vrc350_issue179_2026-10-06_082936_discovery.yaml")
         )
-        assert c._graph.heating_controller_result().circuit == "bai"
+        assert c._graph.heating_controller_result().circuit == "350"
 
         await c._define_custom_registers()
 

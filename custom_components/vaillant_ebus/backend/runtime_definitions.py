@@ -269,9 +269,9 @@ def is_hybrid_temporary_read(definition: str) -> bool:
     return any(parts[2] == name and parts[7] == f"02000000{ident}00" for name, ident, _ in CONTROLLER_HYBRID_SETTINGS)
 
 
-# Scan id prefixes of resolved controllers that do not speak B524 (issue #179 for BAI; VRC 470 `47000` answers
-# `invalid position in decode`). Their B524 runtime definitions are withheld.
-_NO_B524_SCAN_TYPES = ("BAI", "47000")
+# Scan id prefixes of resolved controllers that do not speak B524, so their B524 definitions are withheld: BAI
+# (issue #179), VRC 470 `47000` (`invalid position in decode`), VRT 350 `35000` (answers `00`, issue #317).
+_NO_B524_SCAN_TYPES = ("BAI", "35000", "47000")
 
 
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
@@ -1094,6 +1094,13 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             and resolution.node.scan_type.upper().startswith(_NO_B524_SCAN_TYPES)
         ):
             withheld_registers.add((resolution.node.circuit.casefold(), parts[2].casefold()))
+            # Up to 1.19.0 a BAI was taken for the controller beside a VRT 350 (issue #317), and ebusd keeps what was
+            # defined on it until it restarts. Those names stay withheld there.
+            withheld_registers.update(
+                (node.circuit.casefold(), parts[2].casefold())
+                for node in graph.nodes.values()
+                if node.scan_type.upper().startswith("BAI")
+            )
             return None
         resolved = resolution.circuit or parts[1]
         if (

@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from .hardware_profiles import VRC700_SW0614
+from .hardware_profiles import VRC700_SW0614, VRT350
 from .models import RegisterMeta
+
+# Metadata for controllers that `controller_owner` resolves. The VRT 350 numbers its DHW mode differently from a
+# VRC 700 (`15.350.csv`: 0 off, 1 on, 2 auto) and no write is tested, so it is a read-only sensor there (issue #317).
+CONTROLLER_REGISTER_OVERRIDES = (
+    (
+        VRT350,
+        {"HwcOPMode": RegisterMeta(friendly_name="DHW Operation Mode", entity_category="diagnostic")},
+    ),
+)
 
 # These metadata entries apply only to the discovered owner of the matching hardware profile.
 PROFILE_REGISTER_OVERRIDES = (

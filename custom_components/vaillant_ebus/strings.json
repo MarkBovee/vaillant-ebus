@@ -709,6 +709,9 @@
       "dhw_lock_time": {
         "name": "DHW Lock Time"
       },
+      "dhw_operation_mode": {
+        "name": "DHW Operation Mode"
+      },
       "dhw_runtime": {
         "name": "DHW Runtime"
       },

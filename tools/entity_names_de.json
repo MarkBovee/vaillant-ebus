@@ -616,7 +616,8 @@
  "DHW Operation Mode": {
   "de": "Modus Warmwasser",
   "platforms": [
-   "select"
+   "select",
+   "sensor"
   ]
  },
  "DHW Parallel Loading": {

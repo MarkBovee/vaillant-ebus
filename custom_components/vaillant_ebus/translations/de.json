@@ -585,6 +585,9 @@
       "dhw_lock_time": {
         "name": "Sperrzeit Warmwasser"
       },
+      "dhw_operation_mode": {
+        "name": "Modus Warmwasser"
+      },
       "dhw_runtime": {
         "name": "Laufzeit Warmwasser"
       },

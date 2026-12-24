@@ -23,6 +23,9 @@ from .hardware_profiles import (
     HMU00_B509_POWER,
     VRC470,
     VRC470_PLAIN_READ_REGISTERS,
+    VRT350,
+    VRT350_PLAIN_READ_REGISTERS,
+    controller_owner,
     has_current_unique_scan_identity,
     node_matches,
     profile_owner,
@@ -255,33 +258,12 @@ def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str])
     return _discovered_reads(graph, names, controller.circuit)
 
 
-# Require a complete VRC470 identity and an unambiguous resolved controller before re-read nomination.
-def _vrc470_owner(graph: DeviceGraph) -> str | None:
-    controller = graph.heating_controller_result().node
-    if controller is None or not node_matches(VRC470, controller):
-        return None
-    identities = [
-        (row.address.casefold(), row.scan_sw.casefold(), row.scan_hw.casefold())
-        for row in graph.scan_identities
-        if row.complete and row.scan_type.casefold() == "47000"
-    ]
-    if not identities:
-        return None
-    firmware_hardware = {(software, hardware) for _, software, hardware in identities}
-    if len(firmware_hardware) != 1:
-        return None
-    if any(not row.complete and row.scan_type.casefold() == "47000" for row in graph.scan_identities):
-        return None
-    if controller.scan_address and not any(
-        address == controller.scan_address.casefold() for address, _, _ in identities
-    ):
-        return None
-    if not any(
-        software == controller.scan_sw.casefold() and hardware == controller.scan_hw.casefold()
-        for _, software, hardware in identities
-    ):
-        return None
-    return controller.circuit
+# Nominate the plain-`r` live values of a VRT 350 on the resolved heating controller (issue #317).
+def _vrt350_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    owner = controller_owner(graph, VRT350)
+    if owner is None:
+        return []
+    return _discovered_reads(graph, VRT350_PLAIN_READ_REGISTERS, owner)
 
 
 # Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
@@ -294,7 +276,7 @@ def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, st
 # heating circuit (`Hc1DayTemp`, `Hc1OPMode`) where `_CONTROLLER_PLAIN_READ` expects CTLV2 zones, so they froze at the
 # first read.
 def _vrc470_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
-    owner = _vrc470_owner(graph)
+    owner = controller_owner(graph, VRC470)
     if owner is None:
         return []
     return _discovered_reads(graph, VRC470_PLAIN_READ_REGISTERS, owner)
@@ -505,6 +487,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#227 run data", Cadence.ENERGY_INTERVAL, _heat_pump_run_data_reads),
     RereadRule("#281", Cadence.ENERGY_INTERVAL, _e7c_room_controller_reads),
     RereadRule("#227 VRC470", Cadence.ENERGY_INTERVAL, _vrc470_plain_reads),
+    RereadRule("#317 VRT350", Cadence.ENERGY_INTERVAL, _vrt350_plain_reads),
     RereadRule("#227 BAI", Cadence.ENERGY_INTERVAL, _boiler_plain_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),

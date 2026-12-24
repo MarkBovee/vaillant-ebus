@@ -225,6 +225,39 @@ VRC470 = HardwareProfile(
     device_type="HEATING_CONTROLLER",
     evidence="bai00_vrc470_2026-12-10 capture; ebusd-configuration 15.470.csv (plain `r`, no poll priority)",
 )
+# VRT 350 (scan id `35000`, circuit `350`, issue #317). ebusd's `15.350.csv` defines the live values as plain `r`, so
+# they stand still from the first read, as on the VRC 470. It too answers at `scan.15` and `scan.26`.
+VRT350 = HardwareProfile(
+    name="vrt350",
+    scan_type="35000",
+    device_type="HEATING_CONTROLLER",
+    evidence="vrc350_issue179_2026-10-06 capture (SW0114/HW7102); ebusd-configuration 15.350.csv",
+)
+# The plain-`r` live values of `15.350.csv` that the energy poll re-reads on a VRT 350.
+VRT350_PLAIN_READ_REGISTERS = frozenset(
+    {
+        "ActualRoomTempDesiredHc1",
+        "CirPump",
+        "DcfIsValid",
+        "DisplayedHc1RoomTempDesired",
+        "DisplayedHwcStorageTemp",
+        "DisplayedRoomTemp",
+        "GlobalSystemOff",
+        "Hc1DayTemp",
+        "Hc1NightTemp",
+        "Hc1OPMode",
+        "Hc1QuickVetoTemp",
+        "Hc1SFMode",
+        "HwcActualTempDesired",
+        "HwcCircuitActive",
+        "HwcLoadingIn430Active",
+        "HwcOPMode",
+        "LegioProtectActive",
+        "RoomTemp",
+        "StatusDcf",
+        "Time",
+    }
+)
 # Any BAI boiler interface (`BAI00`, ...). ebusd's `bai` CSV defines the boiler's live values and counters as plain `r`;
 # the re-read rule nominates them on every node this profile matches, so a heat pump that lists the same names
 # (`HcHours`, `HcStarts`) gets no extra reads.
@@ -389,6 +422,28 @@ def profile_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str | 
         if node_matches(profile, node) and has_current_unique_scan_identity(graph, node)
     ]
     return matches[0].circuit if len(matches) == 1 else None
+
+
+# The circuit of the resolved heating controller when it matches a profile with a complete, consistent identity. For
+# controllers ebusd lists at two scan addresses (`scan.15` and `scan.26`), which `profile_owner` never resolves.
+def controller_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str | None:
+    controller = graph.heating_controller_result().node if graph is not None else None
+    if graph is None or controller is None or not node_matches(profile, controller):
+        return None
+    scan_type = profile.scan_type.casefold()
+    rows = [row for row in graph.scan_identities if row.scan_type.casefold() == scan_type]
+    if not rows or not all(row.complete for row in rows):
+        return None
+    if len({(row.scan_sw.casefold(), row.scan_hw.casefold()) for row in rows}) != 1:
+        return None
+    if controller.scan_address and controller.scan_address.casefold() not in {row.address.casefold() for row in rows}:
+        return None
+    if (controller.scan_sw.casefold(), controller.scan_hw.casefold()) != (
+        rows[0].scan_sw.casefold(),
+        rows[0].scan_hw.casefold(),
+    ):
+        return None
+    return controller.circuit
 
 
 # Whether a complete scan row is covered by a profile (used where the owner comes from scan rows).

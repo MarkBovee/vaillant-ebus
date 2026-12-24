@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from copy import copy
 from typing import Any
 
-from .hardware_profiles import profile_owner, unreliable_register_keys
+from .hardware_profiles import controller_owner, profile_owner, unreliable_register_keys
 from .mapping import (
     ELOBLOCK_GAS_REGISTERS,
     REGISTER_MAP,
@@ -31,7 +31,7 @@ from .models import (
     valid_zone_owners,
     zone_reports_room_temperature,
 )
-from .register_map_controller import PROFILE_REGISTER_OVERRIDES
+from .register_map_controller import CONTROLLER_REGISTER_OVERRIDES, PROFILE_REGISTER_OVERRIDES
 from .runtime_definitions import calendar_slot_register_keys, strong_assumption_register_keys
 from .writable_settings import WRITABLE_SETTING_NAMES, setting_labels, writable_setting
 
@@ -515,6 +515,11 @@ class EntityFactoryService:
             (owner.casefold(), name.casefold()): meta
             for profile, registers in PROFILE_REGISTER_OVERRIDES
             if (owner := profile_owner(graph, profile)) is not None
+            for name, meta in registers.items()
+        } | {
+            (owner.casefold(), name.casefold()): meta
+            for profile, registers in CONTROLLER_REGISTER_OVERRIDES
+            if (owner := controller_owner(graph, profile)) is not None
             for name, meta in registers.items()
         }
 

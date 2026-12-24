@@ -106,7 +106,7 @@ ENTITY_NAMES: dict[str, tuple[str, tuple[str, ...]]] = {
     "DHW Holiday End": ("dhw_holiday_end", ("date", "sensor")),
     "DHW Holiday Start": ("dhw_holiday_start", ("date", "sensor")),
     "DHW Lock Time": ("dhw_lock_time", ("sensor",)),
-    "DHW Operation Mode": ("dhw_operation_mode", ("select",)),
+    "DHW Operation Mode": ("dhw_operation_mode", ("select", "sensor")),
     "DHW Parallel Loading": ("dhw_parallel_loading", ("binary_sensor",)),
     "DHW Runtime": ("dhw_runtime", ("sensor",)),
     "DHW SF Mode": ("dhw_sf_mode", ("sensor",)),
