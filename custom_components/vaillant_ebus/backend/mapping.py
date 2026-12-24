@@ -592,6 +592,51 @@ REGISTER_MAP.update(
 )
 
 
+# Temperatures and pressures that are a setting, limit or chosen target, not a reading (issue #311). Every other
+# read-only temperature or pressure sensor gets long-term statistics, including the flow targets the control loop
+# calculates, which change over the day.
+SETTING_SENSORS_WITHOUT_STATISTICS: frozenset[str] = frozenset(
+    {
+        "hmu.BrineFrostProtection",
+        "hmu.SetMode.hwctempdesired",
+        "hmu.SetMode.hwcflowtempdesired",
+        "bai.StorageTempDesired",
+        "ctlv2.HcBivalencePoint",
+        "ctlv2.HcEmergencyTemp",
+        *(f"ctlv2.Hc{number}HeatingFlowTemp{bound}" for number in (1, 2, 3) for bound in ("Max", "Min")),
+        "ctlv2.Z1CoolingTempDesired",
+        "v32.StorageTempDesired",
+        "v32.FlowTempMax",
+        "v32.ReturnTempMax",
+        "v32.Maintenancedata_HwcTempMax",
+        "e7c.HeatingTempSet",
+        "e7c.HeatingOverrideTemp",
+        "e7c.VacationTempSet",
+        "e7c.HeatingTemp1",
+        "e7c.HeatingTemp2",
+        "e7c.RoomTempMaxAllowed",
+        "e7c.RoomTempCorr",
+        "e7c.RoomTempCorrFact",
+    }
+)
+
+
+# Report whether an entry is a measured temperature or pressure that should keep long-term statistics.
+def _is_live_measurement(key: str, meta: RegisterMeta) -> bool:
+    return (
+        meta.device_class in ("temperature", "pressure")
+        and not meta.writable
+        and meta.entity_type in ("", "sensor")
+        and key not in SETTING_SENSORS_WITHOUT_STATISTICS
+    )
+
+
+for _key, _meta in list(REGISTER_MAP.items()):
+    if _is_live_measurement(_key, _meta) and not _meta.state_class:
+        REGISTER_MAP[_key] = replace(_meta, state_class="measurement")
+del _key, _meta
+
+
 # Encode the W/V/QQ date bytes of the b516 energy-statistics API (upstream
 # john30/ebusd-configuration issue #490). W is a month nibble that restarts at
 # 0 for the last five months of the year, V a day nibble, and QQ counts
