@@ -114,3 +114,12 @@ def test_other_controllers_have_no_whole_day_programs() -> None:
     )
 
     assert load_backend("hardware_profiles").day_message_programs(graph) == frozenset()
+
+
+# Intent: the boiler's cooling date names left over from an earlier definition get no entity; other boiler values do.
+# Why: they stayed without a value until ebusd restarted.
+def test_withheld_names_without_a_value_get_no_entity() -> None:
+    entities = FACTORY.EntityFactoryService().generate(_graph())
+
+    assert not [entity for entity in entities if "ManualCooling" in entity.unique_id]
+    assert [entity for entity in entities if entity.circuit == "bai"]

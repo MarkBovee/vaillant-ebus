@@ -123,7 +123,8 @@ PLACEHOLDER_POLL_INTERVAL = timedelta(minutes=15)
 ENERGY_POLL_INTERVAL = timedelta(minutes=5)
 # Register-cache entry that holds the last proven heat pump product name (issue #310).
 HEAT_PUMP_PRODUCT_CACHE_KEY = "_heat_pump_product"
-# Cache key of the quick veto messages the integration defined, `;`-separated casefolded `circuit.name` (issue #319).
+# Cache key of the quick veto messages the integration defined: `<ebusd version>|` and the casefolded `circuit.name`
+# keys, `;`-separated (issue #319).
 QUICK_VETO_CACHE_KEY = "_quick_veto_defined"
 # The program prefix of a weekly timer message (`SilentTimer_Monday`, `Z1Timer_Tuesday1`, `HwcTimer_Timeslots`).
 _TIMER_PROGRAM_MESSAGE = re.compile(r"^([a-z][a-z0-9]*timer)_", re.IGNORECASE)
@@ -443,6 +444,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # Quick veto registers this integration defined, kept in the register cache. After a restart ebusd still lists
         # them, and by name alone they look like ebusd's own, so they would never be defined again (issue #319).
         self._quick_veto_defined: set[str] = set()
+        # The ebusd version they were defined on: another version may bring its own registers of these names.
+        self._quick_veto_version = ""
         self._cancel_delayed_rediscovery: Callable[[], None] | None = None
         self._delayed_rediscovery_scheduled = False
         self._delayed_rediscovery_retry_count = 0
@@ -712,7 +715,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if self._stopped or self._unload_requested:
             return
         self._remembered_heat_pump = str(cache.get(HEAT_PUMP_PRODUCT_CACHE_KEY, ""))
-        self._quick_veto_defined |= set(filter(None, str(cache.get(QUICK_VETO_CACHE_KEY, "")).split(";")))
+        version, _, keys = str(cache.get(QUICK_VETO_CACHE_KEY, "")).rpartition("|")
+        self._quick_veto_version = version
+        self._quick_veto_defined |= set(filter(None, keys.split(";")))
         find_lines: list[str] = []
         cached_registers: dict[str, EbusdRegister] = {}
         seen_keys: set[str] = set()
@@ -1753,6 +1758,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         ):
             return
         self._withheld_runtime_registers.clear()
+        self._forget_quick_veto_of_other_ebusd()
         # Definitions may target hardware not present on this bus. ebusd
         # reports those as unavailable; fallback/entity filtering handles that.
         # Keep only definitions verified by upstream or community evidence here.
@@ -1847,11 +1853,22 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             return {}
         return values
 
+    # Forget the remembered quick veto messages once ebusd reports another version. An upgraded ebusd has restarted
+    # without our definitions, so a name it lists then is from its own configuration and must not be replaced.
+    def _forget_quick_veto_of_other_ebusd(self) -> None:
+        version = self.ebus.version if self.ebus else None
+        if not isinstance(version, str) or not version:
+            return
+        if self._quick_veto_version and version != self._quick_veto_version:
+            self._quick_veto_defined.clear()
+        self._quick_veto_version = version
+
     # What the register cache keeps besides values. The keys have no dot, so the loader never takes them for registers.
     def _remembered_cache_entries(self) -> dict[str, str]:
         entries = self._heat_pump_product_cache()
         if self._quick_veto_defined:
-            entries[QUICK_VETO_CACHE_KEY] = ";".join(sorted(self._quick_veto_defined))
+            keys = ";".join(sorted(self._quick_veto_defined))
+            entries[QUICK_VETO_CACHE_KEY] = f"{self._quick_veto_version}|{keys}"
         return entries
 
     # The product name to keep in the register cache, so a restart names new entities right before the bus scan is

@@ -700,6 +700,17 @@ def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]
     )
 
 
+# The `circuit.name` keys (casefolded) of registers whose definition is withheld because the circuit cannot answer it.
+# Listed without a value they are leftovers of an earlier definition, so they get no entity (VRT 350 bus, issue #317).
+def withheld_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
+    if graph is None:
+        return frozenset()
+    withheld: set[tuple[str, str]] = set()
+    # The date only enters the B516 day/month ids, never a name.
+    build_runtime_defines(graph, datetime(2026, 1, 1), withheld)
+    return frozenset(f"{circuit}.{name}".casefold() for circuit, name in withheld)
+
+
 # The `circuit.name` keys (casefolded) of the slot and count messages the integration defines for a calendar. The
 # entity factory creates no sensors for them; ebusd's own slot messages are not in this set and keep their entities.
 def calendar_slot_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
