@@ -23,11 +23,12 @@ from tests.fake_ebusd import load_discovery_dump, load_find_lines
 
 mock_homeassistant = sys.modules["homeassistant"]
 
+from vaillant_ebus.backend import reread_plan  # noqa: E402
 from vaillant_ebus.backend.ebus_service import EbusService  # noqa: E402
 from vaillant_ebus.backend.models import SendResult  # noqa: E402
 from vaillant_ebus.backend.timer_program import WEEKDAYS, TimerProgramError, TimeSlot, validate_day  # noqa: E402
 from vaillant_ebus.coordinator import VaillantCoordinator  # noqa: E402
-from vaillant_ebus.timer_access import TimerProgramAccess  # noqa: E402
+from vaillant_ebus.timer_access import DayRead, TimerProgramAccess  # noqa: E402
 
 HomeAssistantError = sys.modules["homeassistant.exceptions"].HomeAssistantError
 FIXTURE = "community/basv0_sw0217_vrc720f_2026-12-21_discovery.yaml"
@@ -520,3 +521,25 @@ def test_heating_calendar_shows_eight_slots() -> None:
     assert monday.weekday() == 0
     assert len(events) == 8
     assert events[0].description == "Target temperature: 19.0 C"
+
+
+# Intent: the 15-minute re-read covers slots 10 and 11 of a twelve-slot program while the slot counts are unknown.
+# Why: a single-digit slot pattern would silently stop re-reading the last two slots (frozen calendar).
+def test_slots_above_nine_are_reread() -> None:
+    definitions = {
+        f"basv.Z1Timer_Monday{slot}": f"r,basv,Z1Timer_Monday{slot},x,31,15,B555,a500{slot:02x},value,,IGN:1"
+        for slot in (9, 10, 11)
+    }
+
+    reads = reread_plan._calendar_slot_reads(_graph(), definitions)
+
+    assert {name for _, name in reads} >= {"Z1Timer_Monday10", "Z1Timer_Monday11"}
+
+
+# Intent: without a count message a twelve-slot day is only complete when all twelve slots decode.
+# Why: judging it by the three slots of other controllers would let a rewrite drop slots it never read.
+def test_a_twelve_slot_day_without_counts_needs_every_slot() -> None:
+    three = DayRead(slots=[], with_temperature=True, counted=None, readable=3, limit=12)
+
+    assert not three.complete
+    assert replace(three, readable=12).complete

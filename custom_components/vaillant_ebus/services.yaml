@@ -81,7 +81,8 @@ write_time_program:
   name: Write Time Program
   description: >-
     Replace the time slots of one or more weekdays of a controller time program with the
-    same slots (at most three per day, on the 10-minute grid). Each day is read back after
+    same slots (at most three per day, or the controller's own limit where it holds more: 12 for heating and
+    cooling on a BASV0 SW0217; on the 10-minute grid). Each day is read back after
     writing; the call fails when the controller did not store the slots. An empty slot
     list clears the days.
   fields:
