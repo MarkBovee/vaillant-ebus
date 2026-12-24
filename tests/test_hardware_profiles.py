@@ -135,6 +135,36 @@ def test_scan_identity_uniqueness_table(case: str, node: object, rows: list, exp
             [_node("vwz", "PASSIVE_COOLING", "VWZ00", "0303", "5103", "scan.75")],
             None,
         ),
+        (
+            "BASV0 SW0217/HW8803 at scan.15",
+            PROFILES.BASV0_SW0217,
+            [_node("basv", "HEATING_CONTROLLER", "BASV0", "0217", "8803", "scan.15")],
+            "basv",
+        ),
+        (
+            "BASV0 other firmware",
+            PROFILES.BASV0_SW0217,
+            [_node("basv", "HEATING_CONTROLLER", "BASV0", "0218", "8803", "scan.15")],
+            None,
+        ),
+        (
+            "BASV0 other hardware",
+            PROFILES.BASV0_SW0217,
+            [_node("basv", "HEATING_CONTROLLER", "BASV0", "0217", "7304", "scan.15")],
+            None,
+        ),
+        (
+            "BASV0 at another address",
+            PROFILES.BASV0_SW0217,
+            [_node("basv", "HEATING_CONTROLLER", "BASV0", "0217", "8803", "scan.10")],
+            None,
+        ),
+        (
+            "BASV0 SW0217 is not the SOL00 module with the same firmware",
+            PROFILES.BASV0_SW0217,
+            [_node("sc", "HEATING_CONTROLLER", "SOL00", "0217", "8803", "scan.ec")],
+            None,
+        ),
     ],
 )
 def test_profile_owner_table(case: str, profile: object, nodes: list, expected: str | None) -> None:

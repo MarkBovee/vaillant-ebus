@@ -211,7 +211,6 @@ def _parse_find_lines(raw_lines: list[str]) -> list[dict]:
                 "key": key,
                 "fields": ["value"],
                 "values": [val],
-                "writable": False,
                 "has_data": not is_no_data_value(val),
             }
         )
@@ -254,6 +253,7 @@ async def _dump_registers(
         seen_keys = set()
     register_list: list[dict] = []
 
+    # `find` does not say whether a message can be written, so these entries carry no `writable` key (issue #318).
     for reg in discovered:
         seen_keys.add(reg["key"])
         vals = [_redact(v, reg["name"]) for v in reg["values"]]
@@ -262,7 +262,6 @@ async def _dump_registers(
             "name": reg["name"],
             "fields": reg["fields"],
             "values": vals,
-            "writable": reg["writable"],
             "has_data": reg["has_data"],
         }
         register_list.append(entry)

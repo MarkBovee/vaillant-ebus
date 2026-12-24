@@ -1,0 +1,18 @@
+source: https://github.com/MarkBovee/vaillant-ebus/issues/235
+evidence_type: issue_comment_probe
+note: >-
+  R91g's comment of 2026-12-01 on issue #235: the `B555 a3` answers of a live BASS3 SW0708/HW4304. Only the two
+  replies the comment quotes byte for byte are recorded; its limits for the other programs are in `reported_slots`.
+scan: MF=Vaillant;ID=BASS3;SW=0708;HW=4304
+replies:
+  - program: Z1Timer
+    request: 15b55503a30000
+    response: 09000c0a05010c051e00
+    slots: 12
+  - program: HwcTimer
+    request: 15b55503a30002
+    response: 0900030a0a0101234600
+    slots: 3
+reported_slots:
+  Z1CoolingTimer: 12
+  CcTimer: 3

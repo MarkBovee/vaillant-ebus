@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.19.1 - 2026-12-24
+
+### Added
+
+- **Time programs on a BASV0 (sensoCOMFORT VRC 720f).** Calendars and `read_time_program` for heating, cooling, hot
+  water and circulation, with up to 12 heating and cooling slots a day. Heating, cooling and hot water can be edited;
+  circulation is read-only. The writes were tested by the contributor on their own controller, not by the maintainer.
+  Thanks @howlettonline (PR #316, issue #314).
+- **VRT 350 thermostat.** It is now recognised and its temperatures and states are read again every poll or every
+  15 minutes. Its hot water operation mode is a read-only sensor (it was a select).
+- **Time programs as read-only calendars** on the VRT 350 and the VRC 470. Thanks @cl20-ff and @ortaluis (issue #317).
+- **Quick veto on BASV and CTLV0 controllers.** The integration now reads the duration and end of a quick veto and can write the
+  duration. A quick veto is only offered once the controller has answered them. This still needs a test on a real controller (issue #319).
+- **HMUX0 SW0303.** Compressor runtime and start counters for heating and hot water, and run statistics. Thanks
+  @lebe396 (issue #313).
+- **Backup heater of the VWZIO (SW0901 and SW0902).** Runtime, starts for heating and hot water, total hours and power.
+  The messages come from a pull request on the ebusd configuration and still need a test on a real system.
+  Thanks @Catwiesel71 (issue #312).
+- **geoTHERM heat pumps.** Flow and brine temperatures, environment energy and environment power. Thanks @GitMensch
+  (issue #318).
+- **BASS3: all 12 heating and cooling slots a day are read.** Days with more than three slots can be viewed but not
+  changed, because no longer write has been tested. Thanks @R91g for the measurements (issue #307).
+
+### Fixed
+
+- **Calendar slots that end at midnight** can be edited again. Thanks @howlettonline (PR #315).
+- **Home Assistant 2026.3 to 2026.7:** child devices are linked to their parent again, and calls that Home Assistant
+  2027 removes are replaced (issue #309). This was checked against the Home Assistant 2026.3 source, not run on it.
+- **Live temperature and pressure sensors** now keep long-term statistics. Thanks @szflo (issue #311).
+- **A heat pump is no longer named aroTHERM** before its model is known, so new entities don't get an aroTHERM entity id
+  on another model. Thanks @szflo (issue #310).
+- **The stale entities repair** no longer offers to switch off registers that ebusd has not read yet (issue #305).
+- **Boiler state number** is read on every poll instead of every 15 minutes (issue #295).
+- **Discovery dumps** no longer claim that read-only registers are writable (issue #318).
+
 ## 1.19.0 - 2026-12-21
 
 ### Fixed

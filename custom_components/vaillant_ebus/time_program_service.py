@@ -63,6 +63,7 @@ async def async_read_time_program(
     access = TimerProgramAccess(coordinator, program, timer_circuit(coordinator, program, circuit))
     days: dict[str, list[dict[str, Any]]] = {}
     incomplete: list[str] = []
+    day_selectors: dict[str, str] = {}
     with_temperature = False
     readable = False
     for day in WEEKDAYS:
@@ -72,6 +73,8 @@ async def async_read_time_program(
         days[day.lower()] = [slot_to_output(slot) for slot in read.slots]
         if not read.complete:
             incomplete.append(day.lower())
+        if read.day_selector is not None:
+            day_selectors[day.lower()] = read.day_selector
     if not readable:
         raise HomeAssistantError(f"{program} is not available on this controller")
     return {
@@ -80,6 +83,8 @@ async def async_read_time_program(
         "temperature": with_temperature,
         "days": days,
         "incomplete": incomplete,
+        # Only a controller with whole-day messages answers one (issue #317).
+        **({"day_selector": day_selectors} if day_selectors else {}),
     }
 
 
@@ -95,8 +100,8 @@ async def async_write_time_program(
     targets = list(dict.fromkeys(weekday(day) for day in days))
     if not targets:
         raise HomeAssistantError("No weekday to write")
-    requested = _requested_slots(slots)
     access = TimerProgramAccess(coordinator, program, timer_circuit(coordinator, program, circuit))
+    requested = _requested_slots(slots, access.slot_limit)
     written: dict[str, list[dict[str, Any]]] = {}
     for day in targets:
         try:
@@ -117,8 +122,9 @@ async def async_write_time_program(
     return {"program": program, "circuit": access.circuit, "days": written}
 
 
-# Turn the service's slot list into checked slots: valid times, no overlap, at most three.
-def _requested_slots(slots: list[dict[str, Any]]) -> list[TimeSlot]:
+# Turn the service's slot list into checked slots: valid times, no overlap, at most `limit` (three unless the program
+# holds more on this controller).
+def _requested_slots(slots: list[dict[str, Any]], limit: int) -> list[TimeSlot]:
     try:
         requested = [
             slot_from_input(
@@ -128,7 +134,7 @@ def _requested_slots(slots: list[dict[str, Any]]) -> list[TimeSlot]:
             )
             for item in slots
         ]
-        return validate_day(requested)
+        return validate_day(requested, limit)
     except (KeyError, TypeError, ValueError) as exc:
         # TimerProgramError is a ValueError, so its message is kept; a missing key or bad number gets a plain one.
         if isinstance(exc, TimerProgramError):

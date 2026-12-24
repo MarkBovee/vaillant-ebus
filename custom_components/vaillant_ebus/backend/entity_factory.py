@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from copy import copy
 from typing import Any
 
-from .hardware_profiles import profile_owner, unreliable_register_keys
+from .hardware_profiles import controller_owner, profile_owner, unreliable_register_keys
 from .mapping import (
     ELOBLOCK_GAS_REGISTERS,
     REGISTER_MAP,
@@ -31,8 +31,8 @@ from .models import (
     valid_zone_owners,
     zone_reports_room_temperature,
 )
-from .register_map_controller import PROFILE_REGISTER_OVERRIDES
-from .runtime_definitions import calendar_slot_register_keys, strong_assumption_register_keys
+from .register_map_controller import CONTROLLER_REGISTER_OVERRIDES, PROFILE_REGISTER_OVERRIDES
+from .runtime_definitions import calendar_slot_register_keys, strong_assumption_register_keys, withheld_register_keys
 from .writable_settings import WRITABLE_SETTING_NAMES, setting_labels, writable_setting
 
 _LOGGER = logging.getLogger(__name__)
@@ -510,11 +510,17 @@ class EntityFactoryService:
         unreliable_keys = unreliable_register_keys(graph)
         strong_keys = strong_assumption_register_keys(graph)
         calendar_keys = calendar_slot_register_keys(graph)
+        withheld_keys = withheld_register_keys(graph)
         listed_folds = listed_without_data(graph)
         profile_metadata = {
             (owner.casefold(), name.casefold()): meta
             for profile, registers in PROFILE_REGISTER_OVERRIDES
             if (owner := profile_owner(graph, profile)) is not None
+            for name, meta in registers.items()
+        } | {
+            (owner.casefold(), name.casefold()): meta
+            for profile, registers in CONTROLLER_REGISTER_OVERRIDES
+            if (owner := controller_owner(graph, profile)) is not None
             for name, meta in registers.items()
         }
 
@@ -689,6 +695,8 @@ class EntityFactoryService:
                 # A metadata-only register is exposed only after ebusd returns a live value, unless its entity already
                 # exists and ebusd still lists the message without a value (issue #305: an ebusd restart).
                 if raw is None and not meta.fallback_read and not keeps_known_entity(rk, listed_folds, hints):
+                    continue
+                if raw is None and rk.casefold() in withheld_keys:
                     continue
 
                 dc = _resolve_device_circuit(rk, node, graph)

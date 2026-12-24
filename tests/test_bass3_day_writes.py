@@ -10,9 +10,10 @@ from datetime import datetime, time
 from unittest.mock import AsyncMock
 
 import pytest
+import yaml
 
 from tests import test_coordinator as tc
-from tests.fake_ebusd import load_find_lines
+from tests.fake_ebusd import FIXTURES_DIR, load_find_lines
 
 mock_homeassistant = sys.modules["homeassistant"]
 
@@ -88,7 +89,7 @@ def test_day_write_definition_matches_the_tested_one() -> None:
     graph = tc.DISCOVERY.DiscoveryService.build_device_graph(
         load_find_lines("community/geniaset_bass3_discovery.yaml", after=True)
     )
-    writes = [d for d in tc.RUNTIME_DEFINITIONS.bass3_timer_definitions(graph) if d.startswith("w,")]
+    writes = [d for d in tc.RUNTIME_DEFINITIONS.b555_timer_definitions(graph) if d.startswith("w,")]
 
     assert (
         "w,bass,Z1CoolingTimer_MondayB555,,,15,B555,a6000100,slot,,UCH,,,,count,,UCH,,,,from,,HTM,,,,to,,HTM,,,,"
@@ -105,10 +106,10 @@ def test_day_write_definition_matches_the_tested_one() -> None:
 def test_day_writes_survive_rediscovery() -> None:
     lines = load_find_lines("community/geniaset_bass3_discovery.yaml", after=True)
     build = tc.DISCOVERY.DiscoveryService.build_device_graph
-    first = tc.RUNTIME_DEFINITIONS.bass3_timer_definitions(build(lines))
+    first = tc.RUNTIME_DEFINITIONS.b555_timer_definitions(build(lines))
     listed = [f"{p[1]} {p[2]} = no data stored" for d in first if (p := d.split(",", 3))]
 
-    assert tc.RUNTIME_DEFINITIONS.bass3_timer_definitions(build(lines + listed)) == first
+    assert tc.RUNTIME_DEFINITIONS.b555_timer_definitions(build(lines + listed)) == first
 
 
 # Intent: a changed day is rewritten whole, slot 0 first, with the same count, and read back.
@@ -461,3 +462,80 @@ def test_only_the_hot_water_program_uses_the_hot_water_setpoint() -> None:
             calendar._value = lambda name: "48.0" if name == "HwcTempDesired" else None
 
             assert calendar._default_temperature([TimeSlot(time(6, 0), time(7, 0), None)]) == expected
+
+
+FIVE_SLOTS = ["00:00;01:00;20.0", "02:00;03:00;20.0", "04:00;05:00;20.0", "06:00;07:00;20.0", "08:00;09:00;20.0"]
+
+
+# Intent: a day with five slots is read whole, and a change to it, or to four slots, writes nothing.
+# Why: issue #307 - the BASS3 holds twelve slots, but only days of at most three have a tested write.
+async def test_more_than_three_slots_are_read_but_not_written() -> None:
+    error = sys.modules["homeassistant.exceptions"].HomeAssistantError
+    with tempfile.TemporaryDirectory() as tmpdir:
+        for held, requested in ((FIVE_SLOTS, CHANGED), (THREE_SLOTS, [*CHANGED, TimeSlot(time(20, 40), time(21, 0))])):
+            bass3 = _Bass3(held)
+            access = _access(tmpdir, bass3)
+
+            slots, with_temperature = await access.read_day("Monday")
+            with pytest.raises(error, match="at most 3 time slots.*nothing was changed"):
+                await access.write_day("Monday", requested, with_temperature, 20.0)
+
+            assert len(slots) == len(held)
+            assert bass3.writes == []
+
+
+# Intent: a fourth slot added from the calendar on two days writes neither of them.
+# Why: the refusal of one day must come before the first write of another.
+async def test_calendar_refuses_a_fourth_slot_before_any_write() -> None:
+    error = sys.modules["homeassistant.exceptions"].HomeAssistantError
+    with tempfile.TemporaryDirectory() as tmpdir:
+        bass3 = _Bass3(THREE_SLOTS)
+        calendar = _calendar(tmpdir, bass3)
+        two = [TimeSlot(time(1, 0), time(2, 0), 27.0)]
+        three = [*two, TimeSlot(time(3, 0), time(4, 0), 27.0), TimeSlot(time(5, 0), time(6, 0), 27.0)]
+        calendar._read_day = AsyncMock(side_effect=lambda day: (two if day == "Monday" else three, True))
+        calendar._write_day = AsyncMock()
+
+        with pytest.raises(error, match="at most 3 time slots"):
+            await calendar.async_create_event(
+                dtstart=datetime(2026, 11, 2, 20, 0),
+                dtend=datetime(2026, 11, 2, 21, 0),
+                rrule="FREQ=WEEKLY;BYDAY=MO,TU",
+            )
+
+        calendar._write_day.assert_not_awaited()
+
+
+# Intent: the captured `a3` answers give the slot counts the programs are defined with.
+# Why: the twelve-slot read set rests on these replies (issue #307).
+def test_slot_limits_match_the_captured_replies() -> None:
+    capture = yaml.safe_load((FIXTURES_DIR / "community/bass3_sw0708_issue307_b555_limits.yaml").read_text())
+    graph = tc.DISCOVERY.DiscoveryService.build_device_graph(
+        load_find_lines("community/geniaset_bass3_discovery.yaml", after=True)
+    )
+
+    for reply in capture["replies"]:
+        answered = bytes.fromhex(reply["response"])[2]
+        assert answered == reply["slots"] == tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", reply["program"])
+    for program, slots in capture["reported_slots"].items():
+        assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", program) == slots
+
+
+# Intent: moving a slot onto a day with three or five slots writes nothing, and the slot stays where it was.
+# Why: the old day was rewritten first, so the refusal of the new day lost the slot.
+@pytest.mark.parametrize("target_slots", [3, 5])
+async def test_calendar_move_onto_a_full_day_writes_nothing(target_slots: int) -> None:
+    error = sys.modules["homeassistant.exceptions"].HomeAssistantError
+    with tempfile.TemporaryDirectory() as tmpdir:
+        calendar = _calendar(tmpdir, _Bass3(THREE_SLOTS))
+        monday = [TimeSlot(time(1, 0), time(2, 0), 27.0), TimeSlot(time(3, 0), time(4, 0), 27.0)]
+        tuesday = [TimeSlot(time(hour, 0), time(hour, 30), 27.0) for hour in range(5, 5 + target_slots)]
+        calendar._read_day = AsyncMock(side_effect=lambda day: (list(monday if day == "Monday" else tuesday), True))
+        calendar._write_day = AsyncMock()
+
+        with pytest.raises(error, match="at most 3 time slots"):
+            await calendar.async_update_event(
+                "Monday:0", {"dtstart": datetime(2026, 11, 3, 20, 0), "dtend": datetime(2026, 11, 3, 21, 0)}
+            )
+
+        calendar._write_day.assert_not_awaited()

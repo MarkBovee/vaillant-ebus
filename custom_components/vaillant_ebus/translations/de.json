@@ -354,11 +354,26 @@
       "backup_heater_for": {
         "name": "Zusatzheizgerät für"
       },
+      "backup_heater_heating_stats": {
+        "name": "Zusatzheizgerät Heizen Statistik"
+      },
+      "backup_heater_power": {
+        "name": "Zusatzheizgerät Leistung"
+      },
+      "backup_heater_runtime": {
+        "name": "Zusatzheizgerät Laufzeit"
+      },
       "backup_heater_runtime_dhw": {
         "name": "Zusatzheizgerät Laufzeit (WW)"
       },
+      "backup_heater_runtime_heating": {
+        "name": "Zusatzheizgerät Laufzeit (Heizen)"
+      },
       "backup_heater_starts_dhw": {
         "name": "Zusatzheizgerät Starts (WW)"
+      },
+      "backup_heater_starts_heating": {
+        "name": "Zusatzheizgerät Starts (Heizen)"
       },
       "bank_holiday_end": {
         "name": "Feiertag Ende"
@@ -585,6 +600,9 @@
       "dhw_lock_time": {
         "name": "Sperrzeit Warmwasser"
       },
+      "dhw_operation_mode": {
+        "name": "Modus Warmwasser"
+      },
       "dhw_runtime": {
         "name": "Laufzeit Warmwasser"
       },
@@ -695,6 +713,12 @@
       },
       "environment_energy_heating": {
         "name": "Umweltenergie (Heizen)"
+      },
+      "environment_power": {
+        "name": "Umweltleistung"
+      },
+      "environment_power_high_resolution": {
+        "name": "Umweltleistung (hochauflösend)"
       },
       "error": {
         "name": "Fehler",

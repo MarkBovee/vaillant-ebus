@@ -10,7 +10,7 @@ Uses the shared homeassistant mock scaffolding from tests._component_loader.
 from __future__ import annotations
 
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, time
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -42,6 +42,9 @@ def _coordinator(heating_circuit: str = "basv", registers: dict | None = None) -
     c.get_device_info = MagicMock(return_value={"identifiers": {("vaillant_ebus", "basv")}})
     # Mirrors the live coordinator: a program is writable unless the integration reads it over its own B555 set.
     c.timer_program_read_only = MagicMock(return_value=False)
+    # No B555 slot set: the program has the three slot messages of ebusd's configuration.
+    c.timer_program_slot_limit = MagicMock(return_value=None)
+    c.timer_program_write_limit = MagicMock(return_value=None)
     return c
 
 
@@ -207,6 +210,54 @@ async def test_dhw_calendar_deletes_and_updates_slots() -> None:
     await calendar.async_delete_event("Tuesday:0")
     assert controller.days["Tuesday"] == []
     assert controller.writes[-1] == "HwcTimer_Tuesday=0;0;00:00;00:00"
+
+
+# Intent: an event that ends at midnight of the next day is a slot to 24:00; any other end on another day, and a
+#         whole-day event, stays refused.
+# Why: the calendar shows a slot to 24:00 as ending at 00:00 on the next day (`_parse_slot`), so editing such a slot
+#      failed with "must start and end on the same day" and the slot could never be changed from Home Assistant.
+@pytest.mark.parametrize(
+    ("start", "end", "expected"),
+    [
+        (datetime(2026, 11, 2, 20, 10), datetime(2026, 11, 3, 0, 0), (time(20, 10), time.max)),
+        (datetime(2026, 11, 2, 0, 0), datetime(2026, 11, 3, 0, 0), (time(0, 0), time.max)),
+        (datetime(2026, 11, 2, 20, 10), datetime(2026, 11, 2, 22, 0), (time(20, 10), time(22, 0))),
+    ],
+)
+def test_an_event_to_midnight_is_a_slot_to_24_00(start: datetime, end: datetime, expected: tuple[time, time]) -> None:
+    slot = CALENDAR._slot_from_times(start, end, 21.0)
+
+    assert (slot.start, slot.end, slot.temperature) == (*expected, 21.0)
+
+
+# Intent: an event that ends on another day than the next midnight, or a whole-day event, is refused with its reason.
+# Why: only a slot to midnight maps to 24:00; anything else across days cannot be stored by the controller.
+@pytest.mark.parametrize(
+    ("start", "end", "message"),
+    [
+        (datetime(2026, 11, 2, 20, 0), datetime(2026, 11, 3, 1, 0), "must start and end on the same day"),
+        (datetime(2026, 11, 2, 20, 0), datetime(2026, 11, 4, 0, 0), "must start and end on the same day"),
+        (date(2026, 11, 2), date(2026, 11, 3), "not a whole day"),
+    ],
+)
+def test_other_events_across_days_are_refused(start: object, end: object, message: str) -> None:
+    with pytest.raises(HomeAssistantError, match=message):
+        CALENDAR._slot_from_times(start, end)
+
+
+# Intent: moving the start of a slot that runs to 24:00 rewrites the day with the new start and the end kept at 24:00.
+# Why: the whole path from the edited calendar event to the controller write, for the case that used to be refused.
+async def test_dhw_calendar_edits_a_slot_that_runs_to_midnight() -> None:
+    controller = _FakeTimerController()
+    controller.days["Monday"] = [("20:00", "24:00", "50.0")]
+    calendar = _writable_calendar(controller)
+
+    await calendar.async_update_event(
+        "Monday:0", {"dtstart": datetime(2026, 11, 2, 20, 10), "dtend": datetime(2026, 11, 3, 0, 0)}
+    )
+
+    assert controller.writes == ["HwcTimer_Monday=0;1;20:10;24:00;50.0"]
+    assert controller.days["Monday"] == [("20:10", "24:00", "50.0")]
 
 
 class _StaleSlotController(_FakeTimerController):

@@ -374,6 +374,7 @@ MULTI_FIELD_FIELDS: dict[str, list[str]] = {
     "hmu.CompressorHwc": ["runtime", "cycles"],
     "hmu.RunStatsCompressorHc": ["runtime", "cycles"],
     "hmu.RunStatsCompressorHwc": ["runtime", "cycles"],
+    "vwzio.RunStatsImmersionHeaterHc": ["runtime", "cycles"],
     "vwzio.RunStatsImmersionHeaterHwc": ["runtime", "cycles"],
     "hmu.RunDataElPowerConsumption": ["value"],
     # v32 gas boiler (ecoTEC plus via VR32, bai.308523.inc + hcmode.inc).
@@ -449,7 +450,10 @@ def parent_register_name(register_key: str) -> str:
 RECOVAIR_TEMPERATURE_REGISTERS = frozenset(
     f"v32.{name}" for name in ("OutsideAirTemp", "SupplyAirTemp", "ExhaustAirTemp", "ExitAirTemp")
 )
-MULTI_FIELD_FIELDS.update({key: ["value", "sensor"] for key in RECOVAIR_TEMPERATURE_REGISTERS})
+# The geoTHERM brine and flow sensors use the same `temp;sensor status` layout (`08.ehp.csv` `tempsensor`, issue #318).
+EHP_TEMPERATURE_REGISTERS = frozenset({"ehp.FlowTemp", "ehp.SourceTempInput"})
+SENSOR_STATUS_REGISTERS = RECOVAIR_TEMPERATURE_REGISTERS | EHP_TEMPERATURE_REGISTERS
+MULTI_FIELD_FIELDS.update({key: ["value", "sensor"] for key in SENSOR_STATUS_REGISTERS})
 
 
 # Split a raw multi-field value on ';' into named fields; the raw value stays available under 'value'.
@@ -465,7 +469,7 @@ def split_multi_field(register_key: str, raw: str | None) -> dict[str, str | Non
         values.update(dict.fromkeys(fields))
         return values
     values.update({field: parts[i] if i < len(parts) else None for i, field in enumerate(fields)})
-    if register_key.casefold() in {key.casefold() for key in RECOVAIR_TEMPERATURE_REGISTERS}:
+    if register_key.casefold() in {key.casefold() for key in SENSOR_STATUS_REGISTERS}:
         if str(values.get("sensor") or "").strip().casefold() not in {"ok", "0"}:
             values["value"] = None
     return values
@@ -590,6 +594,51 @@ REGISTER_MAP.update(
         ),
     }
 )
+
+
+# Temperatures and pressures that are a setting, limit or chosen target, not a reading (issue #311). Every other
+# read-only temperature or pressure sensor gets long-term statistics, including the flow targets the control loop
+# calculates, which change over the day.
+SETTING_SENSORS_WITHOUT_STATISTICS: frozenset[str] = frozenset(
+    {
+        "hmu.BrineFrostProtection",
+        "hmu.SetMode.hwctempdesired",
+        "hmu.SetMode.hwcflowtempdesired",
+        "bai.StorageTempDesired",
+        "ctlv2.HcBivalencePoint",
+        "ctlv2.HcEmergencyTemp",
+        *(f"ctlv2.Hc{number}HeatingFlowTemp{bound}" for number in (1, 2, 3) for bound in ("Max", "Min")),
+        "ctlv2.Z1CoolingTempDesired",
+        "v32.StorageTempDesired",
+        "v32.FlowTempMax",
+        "v32.ReturnTempMax",
+        "v32.Maintenancedata_HwcTempMax",
+        "e7c.HeatingTempSet",
+        "e7c.HeatingOverrideTemp",
+        "e7c.VacationTempSet",
+        "e7c.HeatingTemp1",
+        "e7c.HeatingTemp2",
+        "e7c.RoomTempMaxAllowed",
+        "e7c.RoomTempCorr",
+        "e7c.RoomTempCorrFact",
+    }
+)
+
+
+# Report whether an entry is a measured temperature or pressure that should keep long-term statistics.
+def _is_live_measurement(key: str, meta: RegisterMeta) -> bool:
+    return (
+        meta.device_class in ("temperature", "pressure")
+        and not meta.writable
+        and meta.entity_type in ("", "sensor")
+        and key not in SETTING_SENSORS_WITHOUT_STATISTICS
+    )
+
+
+for _key, _meta in list(REGISTER_MAP.items()):
+    if _is_live_measurement(_key, _meta) and not _meta.state_class:
+        REGISTER_MAP[_key] = replace(_meta, state_class="measurement")
+del _key, _meta
 
 
 # Encode the W/V/QQ date bytes of the b516 energy-statistics API (upstream

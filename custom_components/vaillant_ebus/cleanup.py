@@ -300,17 +300,14 @@ def find_dormant(
     return tuple(dormant), tuple(kept)
 
 
-# Require exclusive ownership on both current and older Home Assistant device registries.
+# Require exclusive ownership on both current and older Home Assistant device registries. `config_entry_id` is read
+# first: reading `config_entries` is deprecated where a device has one owner.
 def _device_owned_by_entry(device: Any, entry_id: str) -> bool:
-    owners = getattr(device, "config_entries", None)
-    if owners is not None:
-        if isinstance(owners, set | frozenset):
-            return owners == {entry_id}
-        return False
     owner = getattr(device, "config_entry_id", None)
     if owner is not None:
-        return owner == entry_id
-    return False
+        return bool(owner == entry_id)
+    owners = getattr(device, "config_entries", None)
+    return isinstance(owners, set | frozenset) and owners == {entry_id}
 
 
 # Report whether a device belongs only to this entry, has no entity row left and carries no user data.
@@ -427,6 +424,8 @@ def stale_report(
     report = find_orphans(
         registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers(), set(listed or ())
     )
+    if hasattr(coordinator, "unread_unique_ids"):
+        switched_off -= {f"{entry_id}_{unique_id}".casefold() for unique_id in coordinator.unread_unique_ids() or ()}
     ambiguous_zones = find_ambiguous_zones(registry, states, entry_id, domain, coordinator.unused_zone_numbers())
     dormant, kept = find_dormant(registry, states, entry_id, domain, switched_off)
     live_circuits = {

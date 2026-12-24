@@ -8,9 +8,11 @@ device graph, never against a guessed circuit.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import NamedTuple
 
 from .hardware_profiles import (
     BASS3_SW0708,
+    BASV0_SW0217,
     CTLV2_SW0514,
     CTLV3_SW0808,
     HMU00_B509_HEAT_OUTPUT,
@@ -25,9 +27,12 @@ from .hardware_profiles import (
     VRC700_SW0614,
     VWZIO_B516_ENERGY,
     VWZIO_B516_ENERGY_SPLIT,
+    VWZIO_HW5103_HEATER,
     HardwareProfile,
+    day_message_programs,
     node_matches,
     profile_owner,
+    quick_veto_zones,
     scan_matches,
 )
 from .mapping import (
@@ -267,9 +272,9 @@ def is_hybrid_temporary_read(definition: str) -> bool:
     return any(parts[2] == name and parts[7] == f"02000000{ident}00" for name, ident, _ in CONTROLLER_HYBRID_SETTINGS)
 
 
-# Scan id prefixes of resolved controllers that do not speak B524 (issue #179 for BAI; VRC 470 `47000` answers
-# `invalid position in decode`). Their B524 runtime definitions are withheld.
-_NO_B524_SCAN_TYPES = ("BAI", "47000")
+# Scan id prefixes of resolved controllers that do not speak B524, so their B524 definitions are withheld: BAI
+# (issue #179), VRC 470 `47000` (`invalid position in decode`), VRT 350 `35000` (answers `00`, issue #317).
+_NO_B524_SCAN_TYPES = ("BAI", "35000", "47000")
 
 
 # Heat pump run data that ebusd's HMU CSV defines as plain `r` (bug class of issue #227): each stood still for six days
@@ -403,8 +408,10 @@ HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
     }
 )
 # The boiler's flame state, a plain `r` message in ebusd's BAI configuration (issue #152): nobody re-read it, so it
-# flipped between a stale value and unknown. Only boiler configurations define these names.
-BOILER_FLAME_REGISTERS = frozenset({"Flame", "FlameSensingASIC"})
+# flipped between a stale value and unknown. The state number (issue #295) follows every poll for the same reason: it
+# says why a boiler stopped, and on the energy interval short stops passed unseen. Only boiler configurations define
+# these names.
+BOILER_LIVE_REGISTERS = frozenset({"Flame", "FlameSensingASIC", "Statenumber"})
 # Boiler (BAI) live values and counters that ebusd's `bai` CSV defines as plain `r`. ebusd never polls them, and the
 # integration read them once: on a BAI00 SW0518 with a VRC 470 the state number, fan speed, ionisation voltage and the
 # `PrEnergy*` counters stood still from the first read while the boiler fired (bai00_vrc470 capture). A new ignition
@@ -434,7 +441,6 @@ BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
         "PumpPower",
         "PrEnergySumHc1",
         "PrEnergySumHwc1",
-        "Statenumber",
         "Storageloadpump",
         "StorageLoadPumpHours",
         "WaterPressure",
@@ -520,15 +526,69 @@ def silent_timer_slot_definitions(graph: DeviceGraph | None) -> list[str]:
     return b555_slot_definitions(circuit, "SilentTimer", 0x04, HWC_TIMER_EXTRA_SLOTS, HWC_TIMER_SLOT_FIELDS)
 
 
-# BASS3 weekly programs and their `B555` program byte (issue #235). Each slot answer carries the slot temperature in
-# 0.1 degC (`d2 00` = 21.0); the circulation program answers `ffff`, which reads as no temperature.
-BASS3_B555_PROGRAMS = (("Z1Timer", 0x00), ("Z1CoolingTimer", 0x01), ("HwcTimer", 0x02), ("CcTimer", 0x03))
+class B555Program(NamedTuple):
+    """One weekly program a controller answers over `B555`."""
+
+    prefix: str
+    # The program byte of `a3`/`a4`/`a5`/`a6`: 0 zone 1 heating, 1 cooling, 2 hot water, 3 circulation.
+    byte: int
+    # How many slots a day the program holds, and so how many `<prefix>_<Day><slot>` reads are defined.
+    slots: int
+    # The most slots a day with a tested write, where that is fewer than the program holds; None means all of them.
+    write_slots: int | None = None
+
+
+class B555Controller(NamedTuple):
+    """A controller whose weekly programs the integration reads over its own `B555` definitions."""
+
+    profile: HardwareProfile
+    programs: tuple[B555Program, ...]
+    # The programs with a tested write; the others are read-only.
+    writable: frozenset[str]
+
+
+class B555Timers(NamedTuple):
+    """The `B555` programs of the controller circuit found in a discovered graph."""
+
+    circuit: str
+    programs: tuple[B555Program, ...]
+    writable: frozenset[str]
+
+
+# Each slot answer carries the slot temperature in 0.1 degC (`d2 00` = 21.0); the circulation program answers `ffff`,
+# which reads as no temperature.
 B555_SLOT_FIELDS_WITH_TEMPERATURE = HWC_TIMER_SLOT_FIELDS + ",temp,,UIN,10,°C,"
-B555_ALL_SLOTS = (0, 1, 2)
 
-
-# Programs with a tested write (jlrosende, 2026-11-28). Circulation needs `ffff` as temperature, which has no test.
-BASS3_WRITABLE_PROGRAMS = frozenset({"Z1Timer", "Z1CoolingTimer", "HwcTimer"})
+# BASS3 SW0708 (issue #235): the `a3` limits are 12 slots for heating and cooling and 3 for hot water and circulation
+# (R91g, 2026-12-01, issue #307). The writes of heating, cooling and hot water were tested by jlrosende (2026-11-28)
+# with at most three slots, so a longer day is read but not written; circulation needs `ffff` as temperature, which has
+# no test.
+BASS3_B555 = B555Controller(
+    BASS3_SW0708,
+    (
+        B555Program("Z1Timer", 0x00, 12, write_slots=3),
+        B555Program("Z1CoolingTimer", 0x01, 12, write_slots=3),
+        B555Program("HwcTimer", 0x02, 3),
+        B555Program("CcTimer", 0x03, 3),
+    ),
+    frozenset({"Z1Timer", "Z1CoolingTimer", "HwcTimer"}),
+)
+# BASV0 SW0217/HW8803 (sensoCOMFORT VRC 720f, howlettonline): the `a3` limits are 12 slots for heating and cooling and
+# 3 for hot water and circulation, and 8 heating slots are in use. The telegrams come from the contributor's live test
+# of cooling, hot water and heating days on 2026-12-21 (status 0, read back, shown on the controller; a lone later slot
+# answers status 4, so a day is written whole from slot 0); the integration's own write is tested against a simulated
+# controller only. Circulation has no tested write, as on the BASS3.
+BASV0_B555 = B555Controller(
+    BASV0_SW0217,
+    (
+        B555Program("Z1Timer", 0x00, 12),
+        B555Program("Z1CoolingTimer", 0x01, 12),
+        B555Program("HwcTimer", 0x02, 3),
+        B555Program("CcTimer", 0x03, 3),
+    ),
+    frozenset({"Z1Timer", "Z1CoolingTimer", "HwcTimer"}),
+)
+B555_CONTROLLERS = (BASS3_B555, BASV0_B555)
 
 
 # Write messages of one weekly program over `B555 a6 00 <program> <day>`, exactly as tested in issue #235. The trailing
@@ -546,31 +606,68 @@ def b555_day_write_definitions(circuit: str, prefix: str, program: int) -> list[
 # cooling and hot water, issue #235).
 def uses_b555_day_writes(graph: DeviceGraph | None, circuit: str, prefix: str) -> bool:
     message = f"w,{circuit},{prefix}_{TIMER_WEEKDAYS[0]}{STATUS_WRITE_SUFFIX},".casefold()
-    return any(definition.casefold().startswith(message) for definition in bass3_timer_definitions(graph))
+    return any(definition.casefold().startswith(message) for definition in b555_timer_definitions(graph))
 
 
-# Build the B555 messages of the BASS3 weekly programs (issue #235): slot and count reads, and the tested day writes.
-# Gated on the scan identity and on ebusd listing the B524 day message `Z1Timer_Monday` that the BASS3 answers empty.
-# The gate never looks at the slot names: ebusd lists ours after the first define, and the set (with the read-only
-# guard) must survive the next discovery.
-def bass3_timer_definitions(graph: DeviceGraph | None) -> list[str]:
+# The `B555` programs of every controller in `B555_CONTROLLERS` that matches the discovered graph. Gated on the scan
+# identity and on ebusd listing the B524 day message `Z1Timer_Monday` that these controllers answer empty or with an
+# invalid position. The gate never looks at the slot names: ebusd lists ours after the first define, and the set (with
+# the read-only guard) must survive the next discovery.
+def _b555_timers(graph: DeviceGraph | None) -> list[B555Timers]:
     if graph is None:
         return []
-    circuit = _controller_for_profile(graph, BASS3_SW0708)
-    if circuit is None:
-        return []
     keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)}
-    if f"{circuit}.z1timer_monday" not in keys:
-        return []
+    matches: list[B555Timers] = []
+    for controller in B555_CONTROLLERS:
+        circuit = _controller_for_profile(graph, controller.profile)
+        if circuit is not None and f"{circuit}.z1timer_monday" in keys:
+            matches.append(B555Timers(circuit, controller.programs, controller.writable))
+    return matches
+
+
+# Build the B555 messages of the weekly programs (BASS3 issue #235, BASV0): slot and count reads, and the day writes
+# of the programs that have a tested one.
+def b555_timer_definitions(graph: DeviceGraph | None) -> list[str]:
     definitions: list[str] = []
-    for prefix, program in BASS3_B555_PROGRAMS:
-        definitions.extend(
-            b555_slot_definitions(circuit, prefix, program, B555_ALL_SLOTS, B555_SLOT_FIELDS_WITH_TEMPERATURE)
-        )
-        definitions.append(b555_slot_count_definition(circuit, prefix, program))
-        if prefix in BASS3_WRITABLE_PROGRAMS:
-            definitions.extend(b555_day_write_definitions(circuit, prefix, program))
+    for timers in _b555_timers(graph):
+        for program in timers.programs:
+            definitions.extend(
+                b555_slot_definitions(
+                    timers.circuit,
+                    program.prefix,
+                    program.byte,
+                    tuple(range(program.slots)),
+                    B555_SLOT_FIELDS_WITH_TEMPERATURE,
+                )
+            )
+            definitions.append(b555_slot_count_definition(timers.circuit, program.prefix, program.byte))
+            if program.prefix in timers.writable:
+                definitions.extend(b555_day_write_definitions(timers.circuit, program.prefix, program.byte))
     return definitions
+
+
+# How many slots a day the integration defines for a weekly program it reads over `B555`, or None for any other
+# program. The calendar and the time program actions read this many slot messages per weekday.
+def b555_slot_limit(graph: DeviceGraph | None, circuit: str, prefix: str) -> int | None:
+    program = _b555_program(graph, circuit, prefix)
+    return None if program is None else program.slots
+
+
+# The most slots a day the integration writes where that is fewer than it reads (BASS3 heating and cooling, issue
+# #307), or None when every slot it reads may be written.
+def b555_write_limit(graph: DeviceGraph | None, circuit: str, prefix: str) -> int | None:
+    program = _b555_program(graph, circuit, prefix)
+    return None if program is None else program.write_slots
+
+
+# The `B555` program of this name on this controller circuit, if the integration reads it over its own definitions.
+def _b555_program(graph: DeviceGraph | None, circuit: str, prefix: str) -> B555Program | None:
+    for timers in _b555_timers(graph):
+        if timers.circuit.casefold() == circuit.casefold():
+            for program in timers.programs:
+                if program.prefix.casefold() == prefix.casefold():
+                    return program
+    return None
 
 
 # The `circuit.name` keys (casefolded) of registers the integration defines under a strong assumption, so their
@@ -603,29 +700,42 @@ def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]
     )
 
 
+# The `circuit.name` keys (casefolded) of registers whose definition is withheld because the circuit cannot answer it.
+# Listed without a value they are leftovers of an earlier definition, so they get no entity (VRT 350 bus, issue #317).
+def withheld_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
+    if graph is None:
+        return frozenset()
+    withheld: set[tuple[str, str]] = set()
+    # The date only enters the B516 day/month ids, never a name.
+    build_runtime_defines(graph, datetime(2026, 1, 1), withheld)
+    return frozenset(f"{circuit}.{name}".casefold() for circuit, name in withheld)
+
+
 # The `circuit.name` keys (casefolded) of the slot and count messages the integration defines for a calendar. The
 # entity factory creates no sensors for them; ebusd's own slot messages are not in this set and keep their entities.
 def calendar_slot_register_keys(graph: DeviceGraph | None) -> frozenset[str]:
     return frozenset(
         ".".join(definition.split(",", 3)[1:3]).casefold()
-        for definition in (*silent_timer_slot_definitions(graph), *bass3_timer_definitions(graph))
+        for definition in (*silent_timer_slot_definitions(graph), *b555_timer_definitions(graph))
     )
 
 
 # Weekly programs that the integration reads over its own `B555` definitions but must not write: their write
-# message was never tested on that controller (BASS3 circulation). The other BASS3 programs are written with
-# `b555_day_write_definitions`, because ebusd's `Z1Timer_<Day>` write is the B524 message the BASS3 answers empty.
+# message was never tested on that controller (circulation on the BASS3 and the BASV0). The other programs of both are
+# written with `b555_day_write_definitions`, because ebusd's `Z1Timer_<Day>` write is the B524 message the BASS3
+# answers empty.
 # The CTLV3 SW0808 silent mode program is writable since issue #256: the reporter wrote ebusd's own
 # `SilentTimer_<Day>` slot by slot in the integration's order, and read-back and display matched.
 # `TimerProgramAccess` refuses a write to these before the first bus write. Returns (casefolded circuit, casefolded
 # prefix) pairs.
 def read_only_timer_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, str]]:
     programs: set[tuple[str, str]] = set()
-    for definition in bass3_timer_definitions(graph):
-        circuit, name = definition.split(",", 3)[1:3]
-        prefix = name.split("_", 1)[0]
-        if prefix not in BASS3_WRITABLE_PROGRAMS:
-            programs.add((circuit.casefold(), prefix.casefold()))
+    for timers in _b555_timers(graph):
+        for program in timers.programs:
+            if program.prefix not in timers.writable:
+                programs.add((timers.circuit.casefold(), program.prefix.casefold()))
+    # No write of a whole-day message is tested (VRT 350 and VRC 470, issue #317).
+    programs.update((circuit.casefold(), prefix.casefold()) for circuit, prefix in day_message_programs(graph))
     # A silent mode program on any controller other than the tested CTLV3 SW0808 stays read-only, also when its
     # configuration lists all slots (which would create an editable calendar).
     if graph is not None and not silent_timer_slot_definitions(graph):
@@ -689,6 +799,19 @@ def _hmux0_compressor_counter_definitions(circuit: str) -> list[str]:
     return [
         f"r,{circuit},CompressorHc,CompressorHc,31,08,B511,1801,{fields}",
         f"r,{circuit},CompressorHwc,CompressorHwc,31,08,B511,1802,{fields}",
+    ]
+
+
+# Compressor counters and run statistics for HMUX0 SW0303 (issue #313): the B511 compressor counters above and the
+# `B509` statistics of the SW0407 rows, read actively (a capture of this firmware decodes `B511 1801` to 104578 min).
+def _hmux0_sw0303_statistic_definitions(circuit: str) -> list[str]:
+    return [
+        *_hmux0_compressor_counter_definitions(circuit),
+        *(
+            f"r,{circuit},{name},{name},31,08,{message_id},{subaddress},{fields}"
+            for name, message_id, subaddress, fields in HMUX0_SW0407_PASSIVE_REGISTERS
+            if name.startswith("RunStats")
+        ),
     ]
 
 
@@ -798,7 +921,7 @@ def _hmux0_integration_names() -> frozenset[str]:
     definitions = [
         *_hmux0_precise_and_yield_definitions(circuit, float_temperatures=True),
         *_hmux0_b509_monitor_definitions(circuit),
-        *_hmux0_compressor_counter_definitions(circuit),
+        *_hmux0_sw0303_statistic_definitions(circuit),
         _hmux0_power_definition(circuit),
         *_hmux0_sw0406_active_definitions(circuit),
         *_hmux0_sw0406_any_master_definitions(circuit),
@@ -831,11 +954,43 @@ def _ebusd_supplies_heat_pump_config(graph: DeviceGraph, circuit: str, definitio
     return False
 
 
+# Quick veto duration and end of each zone for a BASV or CTLV0 (issue #319), with the layout of ebusd's `15.ctlv2.csv`.
+# A register ebusd lists without one of our definitions comes from its own configuration and is left alone.
+def _quick_veto_definitions(graph: DeviceGraph, runtime_defined: frozenset[str]) -> list[str]:
+    target = quick_veto_zones(graph)
+    if target is None:
+        return []
+    circuit, zones = target
+    keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)} - runtime_defined
+    definitions: list[str] = []
+    for number in zones:
+        for suffix, ident, data_type, writable in (
+            ("Duration", "2600", "EXP", True),
+            ("EndTime", "1e00", "HTI", False),
+            ("EndDate", "2400", "HDA:3", False),
+        ):
+            name = f"Z{number}QuickVeto{suffix}"
+            if f"{circuit}.{name}".casefold() in keys:
+                continue
+            zone = f"{number - 1:02x}"
+            definitions.append(
+                f"r,{circuit},{name},{name},31,15,B524,020003{zone}{ident},value,,IGN:4,,,,value,,{data_type}"
+            )
+            if writable:
+                definitions.append(f"w,{circuit},{name},{name},31,15,B524,020103{zone}{ident},value,,{data_type}")
+    return definitions
+
+
 # Compile the full list of runtime define strings for the graph's hardware.
 # Keeping this pure lets tests assert the exact definitions per capture without a coordinator. The optional
 # `withheld` set collects the (circuit, register) pairs whose definition was left out because the owner cannot
 # answer it, so the read planner can skip them too (issue #179).
-def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple[str, str]] | None = None) -> list[str]:
+def build_runtime_defines(
+    graph: DeviceGraph,
+    now: datetime,
+    withheld: set[tuple[str, str]] | None = None,
+    runtime_defined: frozenset[str] = frozenset(),
+) -> list[str]:
     withheld_registers = withheld if withheld is not None else set()
     date_bytes = b516_date_bytes(now)
     defines = [
@@ -1018,6 +1173,13 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             and resolution.node.scan_type.upper().startswith(_NO_B524_SCAN_TYPES)
         ):
             withheld_registers.add((resolution.node.circuit.casefold(), parts[2].casefold()))
+            # Up to 1.19.0 a BAI was taken for the controller beside a VRT 350 (issue #317), and ebusd keeps what was
+            # defined on it until it restarts. Those names stay withheld there.
+            withheld_registers.update(
+                (node.circuit.casefold(), parts[2].casefold())
+                for node in graph.nodes.values()
+                if node.scan_type.upper().startswith("BAI")
+            )
             return None
         resolved = resolution.circuit or parts[1]
         if (
@@ -1034,6 +1196,8 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             return definition
         parts[1] = resolved
         return ",".join(parts)
+
+    defines.extend(_quick_veto_definitions(graph, runtime_defined))
 
     # B524 Hc1/Hc2 state reads stay metadata-only until a hardware-scoped capture proves safe polling.
     controller_node = graph.heating_controller_result().node if graph is not None else None
@@ -1073,13 +1237,16 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
     defines = [definition for definition in (_resolve_definition_circuit(item) for item in defines) if definition]
     defines.extend(hwc_timer_slot_definitions(graph))
     defines.extend(silent_timer_slot_definitions(graph))
-    defines.extend(bass3_timer_definitions(graph))
+    defines.extend(b555_timer_definitions(graph))
     defines.extend(heat_pump_setting_definitions(graph))
     defines.extend(writable_setting_definitions(graph))
     if is_hmux0_0303_0504:
         sw0303 = hmux0_sw0303_circuit
         assert sw0303 is not None
         defines.extend(_hmux0_precise_and_yield_definitions(sw0303))
+        statistics = _hmux0_sw0303_statistic_definitions(sw0303)
+        if not _ebusd_supplies_heat_pump_config(graph, sw0303, (*defines, *statistics)):
+            defines.extend(statistics)
     if is_hmux0_b509_0504:
         assert heat_pump is not None
         defines.extend(_hmux0_b509_monitor_definitions(heat_pump.circuit))
@@ -1154,6 +1321,19 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
                 f"r,{profile_circuit},{name},{name},31,76,B516,{selector},ign,,IGN:7,,,,value,,EXP,1000,kWh,{description}"
                 for name, selector, description in registers
             )
+    heater_owner = profile_owner(graph, VWZIO_HW5103_HEATER)
+    if heater_owner is not None:
+        counters = "ign,,IGN:1,,,,runtime,,ULG,,min,,cycles,,ULG"
+        defines.extend(
+            [
+                f"r,{heater_owner},RunStatsImmersionHeaterHc,RunStatsImmersionHeaterHc,31,76,B511,1801,{counters}",
+                f"r,{heater_owner},RunStatsImmersionHeaterHwc,RunStatsImmersionHeaterHwc,31,76,B511,1802,{counters}",
+                f"r,{heater_owner},ImmersionHeaterHours,ImmersionHeaterHours,31,76,B51A,05ff3246,value,,IGN:3,,,,value"
+                ",,UIN,,h",
+                f"r,{heater_owner},ImmersionHeaterPower,ImmersionHeaterPower,31,76,B51A,05ff324c,value,,IGN:3,,,,value"
+                ",,UIN,10,kW",
+            ]
+        )
     if not is_hmux0_0303_0504:
         # Only the active SW0303 read is gated here; the passive SW0407 decode is added by its own firmware gate.
         defines = [

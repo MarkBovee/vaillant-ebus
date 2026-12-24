@@ -478,11 +478,26 @@
       "backup_heater_for": {
         "name": "Backup Heater For"
       },
+      "backup_heater_heating_stats": {
+        "name": "Backup Heater Heating Stats"
+      },
+      "backup_heater_power": {
+        "name": "Backup Heater Power"
+      },
+      "backup_heater_runtime": {
+        "name": "Backup Heater Runtime"
+      },
       "backup_heater_runtime_dhw": {
         "name": "Backup Heater Runtime (DHW)"
       },
+      "backup_heater_runtime_heating": {
+        "name": "Backup Heater Runtime (Heating)"
+      },
       "backup_heater_starts_dhw": {
         "name": "Backup Heater Starts (DHW)"
+      },
+      "backup_heater_starts_heating": {
+        "name": "Backup Heater Starts (Heating)"
       },
       "bank_holiday_end": {
         "name": "Bank Holiday End"
@@ -709,6 +724,9 @@
       "dhw_lock_time": {
         "name": "DHW Lock Time"
       },
+      "dhw_operation_mode": {
+        "name": "DHW Operation Mode"
+      },
       "dhw_runtime": {
         "name": "DHW Runtime"
       },
@@ -819,6 +837,12 @@
       },
       "environment_energy_heating": {
         "name": "Environment Energy (Heating)"
+      },
+      "environment_power": {
+        "name": "Environment Power"
+      },
+      "environment_power_high_resolution": {
+        "name": "Environment Power (High Resolution)"
       },
       "error": {
         "name": "Error",

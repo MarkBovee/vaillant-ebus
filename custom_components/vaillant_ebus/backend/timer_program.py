@@ -15,6 +15,8 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 MAX_SLOTS_PER_DAY = 3
 # Message suffixes that hold the slot count per weekday; the name differs between ebusd configurations.
 SLOT_COUNT_SUFFIXES = ("Timeframes", "Timeslots")
+# Programs that a VRT 350 or VRC 470 keeps as one message per weekday (`15.350.csv`, `15.470.csv`, issue #317).
+DAY_MESSAGE_PROGRAMS = ("HcTimer", "HwcTimer", "CcTimer")
 # A slot that runs until midnight ends at `24:00` on the controller; `time` has no such value, so the last moment of
 # the day stands for it.
 END_OF_DAY = time.max
@@ -50,6 +52,17 @@ def parse_slot(value: str | None) -> TimeSlot | None:
     return TimeSlot(start, end, temperature)
 
 
+# Parse a whole-day message: three `from;to` pairs and the day selector the controller was set up with
+# (`06:00;21:30;-:-;-:-;-:-;-:-;Mo_Fr`). A pair with `-:-` or the same start and end is unused. None when the answer
+# is no such message (`no data stored`, an error).
+def parse_day_message(value: str | None) -> tuple[list[TimeSlot], str] | None:
+    parts = [part.strip() for part in value.split(";")] if value else []
+    if len(parts) != 7:
+        return None
+    slots = [parse_slot(f"{parts[index]};{parts[index + 1]}") for index in (0, 2, 4)]
+    return [slot for slot in slots if slot is not None and slot.start != slot.end], parts[6]
+
+
 # Report whether a slot answer carries a temperature column, also for an empty slot (`00:00;00:00;-`).
 # The write message of that layout expects the temperature as a fifth value.
 def has_temperature_column(value: str | None) -> bool:
@@ -67,12 +80,13 @@ def parse_slot_counts(value: str | None) -> list[int] | None:
     return counts if len(counts) == len(WEEKDAYS) else None
 
 
-# Check that a day's slots can be written: at most three, each ending after it starts, none overlapping.
+# Check that a day's slots can be written: at most `limit` (three, or what the program holds on a controller whose
+# `B555` limits the integration knows), each ending after it starts, none overlapping.
 # The controller has no slot that crosses midnight, so a slot must start and end on the same day.
-def validate_day(slots: list[TimeSlot]) -> list[TimeSlot]:
+def validate_day(slots: list[TimeSlot], limit: int = MAX_SLOTS_PER_DAY) -> list[TimeSlot]:
     ordered = sorted(slots)
-    if len(ordered) > MAX_SLOTS_PER_DAY:
-        raise TimerProgramError(f"A day holds at most {MAX_SLOTS_PER_DAY} time slots")
+    if len(ordered) > limit:
+        raise TimerProgramError(f"A day holds at most {limit} time slots")
     for slot in ordered:
         if slot.end <= slot.start:
             raise TimerProgramError("A time slot must end after it starts on the same day")
@@ -84,8 +98,13 @@ def validate_day(slots: list[TimeSlot]) -> list[TimeSlot]:
 
 # Build the ebusd write values for one day, slot 0 first so the controller takes the new count.
 # An empty day is written as count 0, which clears every slot (issue #208, confirmed by read-back).
-def build_day_writes(slots: list[TimeSlot], with_temperature: bool, default_temperature: float | None) -> list[str]:
-    ordered = validate_day(slots)
+def build_day_writes(
+    slots: list[TimeSlot],
+    with_temperature: bool,
+    default_temperature: float | None,
+    limit: int = MAX_SLOTS_PER_DAY,
+) -> list[str]:
+    ordered = validate_day(slots, limit)
     if with_temperature and default_temperature is None and any(slot.temperature is None for slot in ordered):
         raise TimerProgramError("No target temperature is known for the new time slot")
     if not ordered:

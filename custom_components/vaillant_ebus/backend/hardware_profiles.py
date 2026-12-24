@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .models import DeviceGraph, DeviceNode, ScanIdentity
+from .timer_program import DAY_MESSAGE_PROGRAMS, WEEKDAYS
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,17 @@ VWZIO_SW0500 = HardwareProfile(
     scan_address="scan.76",
     evidence="issue #161 capture; passive B516/14 and B511/1802 frames, active Status01 only documented for HW5103",
 )
+# Electric backup heater counters of the VWZIO (issue #312, upstream PR #598): `B511 1801/1802` and `B51A 05ff32xx`
+# answer on SW0901 and SW0902. SW0905 is left out: nothing shows these frames there.
+VWZIO_HW5103_HEATER = HardwareProfile(
+    name="vwzio_hw5103_heater",
+    scan_type="vwzio",
+    device_type="PASSIVE_COOLING",
+    sw=frozenset({"0901", "0902"}),
+    hw=frozenset({"5103"}),
+    scan_address="scan.76",
+    evidence="upstream PR #598 frames (vwzio_hw5103_pr598_b511_stats fixture)",
+)
 VWZIO_B516_ENERGY = HardwareProfile(
     name="vwzio_b516_energy",
     scan_type="vwzio",
@@ -178,6 +190,24 @@ BASS3_SW0708 = HardwareProfile(
         "status 0 and read-back; 1 refused, 4 slot out of order); community CSV R91g / upstream PR #707"
     ),
 )
+# BASV0 SW0217/HW8803 (sensoCOMFORT VRC 720f, contributor howlettonline) loads ebusd's `15.basv.csv`, whose weekly
+# programs are the B524 day messages (`Z1Timer_Monday`, ...) that this controller answers with
+# `ERR: invalid position in decode`. It answers the same B555 messages as the BASS3 instead: `a3` limits, `a4` slot
+# counts and `a5` slots, with up to 12 heating and cooling slots a day and 3 for hot water and circulation. The
+# contributor also wrote cooling, hot water and heating days over B555 `a6` on 2026-12-21 (status 0, read back, shown
+# on the controller); the integration's own write is tested against a simulated controller only.
+BASV0_SW0217 = HardwareProfile(
+    name="basv0_sw0217",
+    scan_type="basv0",
+    device_type="HEATING_CONTROLLER",
+    sw=frozenset({"0217"}),
+    hw=frozenset({"8803"}),
+    scan_address="scan.15",
+    evidence=(
+        "contributor's bus 2026-12-21: read-only `a3`/`a4`/`a5` reads of all four programs "
+        "(tests/fixtures/community/basv0_sw0217_b555_timer_reads.yaml), B524 day reads answer invalid position"
+    ),
+)
 # HW5103 heat pumps answer b511/07 with the Status07 layout (upstream ebusd-configuration PR #614).
 HMU00_HW5103 = HardwareProfile(
     name="hmu00_hw5103", scan_type="hmu00", hw=frozenset({"5103"}), evidence="upstream PR #614"
@@ -207,6 +237,55 @@ VRC470 = HardwareProfile(
     device_type="HEATING_CONTROLLER",
     evidence="bai00_vrc470_2026-12-10 capture; ebusd-configuration 15.470.csv (plain `r`, no poll priority)",
 )
+# VRT 350 (scan id `35000`, circuit `350`, issue #317). ebusd's `15.350.csv` defines the live values as plain `r`, so
+# they stand still from the first read, as on the VRC 470. It too answers at `scan.15` and `scan.26`.
+VRT350 = HardwareProfile(
+    name="vrt350",
+    scan_type="35000",
+    device_type="HEATING_CONTROLLER",
+    evidence="vrc350_issue179_2026-10-06 capture (SW0114/HW7102); ebusd-configuration 15.350.csv",
+)
+# The plain-`r` live values of `15.350.csv` that the energy poll re-reads on a VRT 350.
+VRT350_PLAIN_READ_REGISTERS = frozenset(
+    {
+        "ActualRoomTempDesiredHc1",
+        "CirPump",
+        "DcfIsValid",
+        "DisplayedHc1RoomTempDesired",
+        "DisplayedHwcStorageTemp",
+        "DisplayedRoomTemp",
+        "GlobalSystemOff",
+        "Hc1DayTemp",
+        "Hc1NightTemp",
+        "Hc1OPMode",
+        "Hc1QuickVetoTemp",
+        "Hc1SFMode",
+        "HwcActualTempDesired",
+        "HwcCircuitActive",
+        "HwcLoadingIn430Active",
+        "HwcOPMode",
+        "LegioProtectActive",
+        "RoomTemp",
+        "StatusDcf",
+        "Time",
+    }
+)
+# Controllers whose ebusd configuration may lack the quick veto duration and end registers of a zone (issue #319):
+# the BASV family and CTLV0 (frame `b524 020003002600` answering 3 h; a BASV3 reporter's end date and time reads).
+BASV_QUICK_VETO = HardwareProfile(
+    name="basv_quick_veto",
+    scan_type="basv",
+    device_type="HEATING_CONTROLLER",
+    prefix_match=True,
+    evidence="issue #319 reads on BASV3 SW0662; upstream 15.ctlv2.csv layout",
+)
+CTLV0_QUICK_VETO = HardwareProfile(
+    name="ctlv0_quick_veto",
+    scan_type="ctlv0",
+    device_type="HEATING_CONTROLLER",
+    evidence="issue #319; ecotec_vrt380_15700 capture lists Z1QuickVetoTemp without the duration",
+)
+QUICK_VETO_PROFILES = (BASV_QUICK_VETO, CTLV0_QUICK_VETO)
 # Any BAI boiler interface (`BAI00`, ...). ebusd's `bai` CSV defines the boiler's live values and counters as plain `r`;
 # the re-read rule nominates them on every node this profile matches, so a heat pump that lists the same names
 # (`HcHours`, `HcStarts`) gets no extra reads.
@@ -371,6 +450,61 @@ def profile_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str | 
         if node_matches(profile, node) and has_current_unique_scan_identity(graph, node)
     ]
     return matches[0].circuit if len(matches) == 1 else None
+
+
+# The circuit of the resolved heating controller when it matches a profile with a complete, consistent identity. For
+# controllers ebusd lists at two scan addresses (`scan.15` and `scan.26`), which `profile_owner` never resolves.
+def controller_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str | None:
+    controller = graph.heating_controller_result().node if graph is not None else None
+    if graph is None or controller is None or not node_matches(profile, controller):
+        return None
+    scan_type = controller.scan_type.casefold()
+    rows = [row for row in graph.scan_identities if row.scan_type.casefold() == scan_type]
+    if not rows or not all(row.complete for row in rows):
+        return None
+    if len({(row.scan_sw.casefold(), row.scan_hw.casefold()) for row in rows}) != 1:
+        return None
+    if controller.scan_address and controller.scan_address.casefold() not in {row.address.casefold() for row in rows}:
+        return None
+    if (controller.scan_sw.casefold(), controller.scan_hw.casefold()) != (
+        rows[0].scan_sw.casefold(),
+        rows[0].scan_hw.casefold(),
+    ):
+        return None
+    return controller.circuit
+
+
+# Controllers whose timer programs are one message per weekday, which the integration shows read-only.
+_DAY_MESSAGE_TIMER_PROFILES = (VRT350, VRC470)
+
+
+# The (circuit, prefix) weekly programs of the resolved controller that are one message per weekday: all seven are
+# listed and no per-slot message is.
+def day_message_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, str]]:
+    owners = [owner for profile in _DAY_MESSAGE_TIMER_PROFILES if (owner := controller_owner(graph, profile))]
+    if graph is None or not owners:
+        return frozenset()
+    keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)}
+    return frozenset(
+        (owner, prefix)
+        for owner in owners
+        for prefix in DAY_MESSAGE_PROGRAMS
+        if all(
+            f"{owner}.{prefix}_{day}".casefold() in keys and f"{owner}.{prefix}_{day}0".casefold() not in keys
+            for day in WEEKDAYS
+        )
+    )
+
+
+# The resolved controller and its zone numbers whose quick veto registers the integration may define: it matches a
+# quick veto profile and ebusd lists the zone's `QuickVetoTemp`.
+def quick_veto_zones(graph: DeviceGraph | None) -> tuple[str, tuple[int, ...]] | None:
+    owner = next((found for profile in QUICK_VETO_PROFILES if (found := controller_owner(graph, profile))), None)
+    if graph is None or owner is None:
+        return None
+    keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)}
+    zones = tuple(number for number in (1, 2, 3) if f"{owner}.z{number}quickvetotemp".casefold() in keys)
+    return (owner, zones) if zones else None
 
 
 # Whether a complete scan row is covered by a profile (used where the owner comes from scan rows).

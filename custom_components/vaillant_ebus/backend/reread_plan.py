@@ -23,9 +23,14 @@ from .hardware_profiles import (
     HMU00_B509_POWER,
     VRC470,
     VRC470_PLAIN_READ_REGISTERS,
+    VRT350,
+    VRT350_PLAIN_READ_REGISTERS,
+    controller_owner,
+    day_message_programs,
     has_current_unique_scan_identity,
     node_matches,
     profile_owner,
+    quick_veto_zones,
 )
 from .mapping import (
     HMUX0_SW0407_ACTIVE_READ_REGISTERS,
@@ -37,7 +42,7 @@ from .mapping import (
 from .models import ERROR_HISTORY_REGISTER, ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
 from .register_map_other import E7C_REREAD_REGISTERS
 from .runtime_definitions import (
-    BOILER_FLAME_REGISTERS,
+    BOILER_LIVE_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
     CONTROLLER_SLOW_COUNTERS,
@@ -57,6 +62,7 @@ from .runtime_definitions import (
     INTEGRATION_POLLED_CONTROLLER_REGISTERS,
     TIMER_WEEKDAYS,
 )
+from .timer_program import WEEKDAYS
 
 # Register names of the HMUX0 precise (1/16 degC) temperatures that need an explicit active read.
 HMUX0_PRECISE_TEMPERATURE_NAMES = ("RunDataFlowTemp", "RunDataReturnTemp")
@@ -100,7 +106,8 @@ class RereadRule:
 
 
 # True when a runtime definition is one of the plain-`r` messages the energy poll re-reads: B516 energy counters
-# (#53/#97), the HMUX0 compressor counters, the controller registers moved off `r5` (#193), the hot water timer
+# (#53/#97), the HMUX0 compressor counters and run statistics (#313), the controller registers moved off `r5`
+# (#193), the hot water timer
 # slots (#208), the heat pump installer settings (#218) and the SW0406 refrigerant temperatures (#205).
 def _is_energy_polled_definition(access: str, name: str, message: str, definition: str) -> bool:
     if access != "r":
@@ -110,7 +117,10 @@ def _is_energy_polled_definition(access: str, name: str, message: str, definitio
         or (message == "B511" and name in HMUX0_COMPRESSOR_COUNTER_NAMES)
         or (message == "B524" and name in INTEGRATION_POLLED_CONTROLLER_REGISTERS)
         or (message == "B51A" and name in HEAT_PUMP_SETTING_NAMES)
-        or (message == "B509" and name in HMUX0_SW0406_ENERGY_READ_REGISTERS)
+        or (message == "B509" and (name in HMUX0_SW0406_ENERGY_READ_REGISTERS or name.startswith("RunStats")))
+        # The VWZIO backup heater counters (#312).
+        or (message == "B511" and name.startswith("RunStatsImmersionHeater"))
+        or (message == "B51A" and name.startswith("ImmersionHeater"))
         # Only the hot water slots of issue #208 here; the silent mode and BASS3 calendar slots follow the 15-minute
         # `_calendar_slot_reads` rule (issue #256), limited to the slots the controller counts.
         or (message == "B555" and name.startswith("HwcTimer_") and definition.endswith(HWC_TIMER_SLOT_FIELDS))
@@ -213,8 +223,8 @@ def _error_history_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) ->
 
 
 # Nominate the boiler flame state of issue #152 on the circuit where `find` lists it, for every poll.
-def _boiler_flame_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
-    return _discovered_reads(graph, BOILER_FLAME_REGISTERS)
+def _boiler_live_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _discovered_reads(graph, BOILER_LIVE_REGISTERS)
 
 
 # Nominate the firmware-specific counters of `FIRMWARE_ENERGY_REREADS` on their profile's owner (issue #233).
@@ -255,33 +265,30 @@ def _controller_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str])
     return _discovered_reads(graph, names, controller.circuit)
 
 
-# Require a complete VRC470 identity and an unambiguous resolved controller before re-read nomination.
-def _vrc470_owner(graph: DeviceGraph) -> str | None:
-    controller = graph.heating_controller_result().node
-    if controller is None or not node_matches(VRC470, controller):
-        return None
-    identities = [
-        (row.address.casefold(), row.scan_sw.casefold(), row.scan_hw.casefold())
-        for row in graph.scan_identities
-        if row.complete and row.scan_type.casefold() == "47000"
-    ]
-    if not identities:
-        return None
-    firmware_hardware = {(software, hardware) for _, software, hardware in identities}
-    if len(firmware_hardware) != 1:
-        return None
-    if any(not row.complete and row.scan_type.casefold() == "47000" for row in graph.scan_identities):
-        return None
-    if controller.scan_address and not any(
-        address == controller.scan_address.casefold() for address, _, _ in identities
-    ):
-        return None
-    if not any(
-        software == controller.scan_sw.casefold() and hardware == controller.scan_hw.casefold()
-        for _, software, hardware in identities
-    ):
-        return None
-    return controller.circuit
+# Nominate the plain-`r` live values of a VRT 350 on the resolved heating controller (issue #317).
+def _vrt350_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    owner = controller_owner(graph, VRT350)
+    if owner is None:
+        return []
+    return _discovered_reads(graph, VRT350_PLAIN_READ_REGISTERS, owner)
+
+
+# Nominate the whole-day timer messages of a VRT 350 or VRC 470, so their calendars follow the controller (#317).
+def _day_message_program_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return [(circuit, f"{prefix}_{day}") for circuit, prefix in sorted(day_message_programs(graph)) for day in WEEKDAYS]
+
+
+# Nominate the quick veto duration and end of a BASV or CTLV0 zone (issue #319), by name: after a Home Assistant
+# restart ebusd still holds the integration's plain-`r` definitions, which it never polls.
+def _quick_veto_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    target = quick_veto_zones(graph)
+    if target is None:
+        return []
+    owner, zones = target
+    names = frozenset(
+        f"Z{number}QuickVeto{suffix}" for number in zones for suffix in ("Duration", "EndDate", "EndTime")
+    )
+    return _discovered_reads(graph, names, owner)
 
 
 # Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
@@ -294,7 +301,7 @@ def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, st
 # heating circuit (`Hc1DayTemp`, `Hc1OPMode`) where `_CONTROLLER_PLAIN_READ` expects CTLV2 zones, so they froze at the
 # first read.
 def _vrc470_plain_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
-    owner = _vrc470_owner(graph)
+    owner = controller_owner(graph, VRC470)
     if owner is None:
         return []
     return _discovered_reads(graph, VRC470_PLAIN_READ_REGISTERS, owner)
@@ -434,7 +441,7 @@ def _zone_state_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> li
 # A slot or count message of a weekly program: `<prefix>_<Day><slot>` or `<prefix>_Timeslots`.
 _PROGRAM_MESSAGE = re.compile(
     r"^(?P<prefix>[A-Za-z0-9]+Timer)_(?:(?P<count>Timeslots)|(?P<day>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday"
-    r"|Sunday)(?P<slot>\d))$"
+    r"|Sunday)(?P<slot>\d+))$"
 )
 _WEEKDAY_INDEX = {day: index for index, day in enumerate(TIMER_WEEKDAYS)}
 # The count message of a program in the layout ebusd's `15.ctlv2.csv` loads.
@@ -505,6 +512,9 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#227 run data", Cadence.ENERGY_INTERVAL, _heat_pump_run_data_reads),
     RereadRule("#281", Cadence.ENERGY_INTERVAL, _e7c_room_controller_reads),
     RereadRule("#227 VRC470", Cadence.ENERGY_INTERVAL, _vrc470_plain_reads),
+    RereadRule("#317 VRT350", Cadence.ENERGY_INTERVAL, _vrt350_plain_reads),
+    RereadRule("#317 timers", Cadence.ENERGY_INTERVAL, _day_message_program_reads),
+    RereadRule("#319", Cadence.ENERGY_INTERVAL, _quick_veto_reads),
     RereadRule("#227 BAI", Cadence.ENERGY_INTERVAL, _boiler_plain_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),
@@ -513,7 +523,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#233", Cadence.EVERY_POLL, _heat_pump_every_poll_reads),
     RereadRule("#259", Cadence.EVERY_POLL, _heat_pump_live_power_reads),
     RereadRule("#233 HWC", Cadence.EVERY_POLL, _hwc_circulation_pump_reads),
-    RereadRule("#152 Flame", Cadence.EVERY_POLL, _boiler_flame_reads),
+    RereadRule("#152 Flame", Cadence.EVERY_POLL, _boiler_live_reads),
     RereadRule("#259 HMU00 power", Cadence.EVERY_POLL, _hmu00_b509_power_reads),
     RereadRule("#259 counters", Cadence.PLACEHOLDER_INTERVAL, _heat_pump_slow_counter_reads),
     RereadRule("#259 controller", Cadence.PLACEHOLDER_INTERVAL, _controller_slow_counter_reads),

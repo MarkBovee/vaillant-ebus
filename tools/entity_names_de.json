@@ -83,6 +83,36 @@
    "sensor"
   ]
  },
+ "Backup Heater Heating Stats": {
+  "de": "Zusatzheizgerät Heizen Statistik",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Runtime (Heating)": {
+  "de": "Zusatzheizgerät Laufzeit (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Starts (Heating)": {
+  "de": "Zusatzheizgerät Starts (Heizen)",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Runtime": {
+  "de": "Zusatzheizgerät Laufzeit",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Backup Heater Power": {
+  "de": "Zusatzheizgerät Leistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Backup Heater DHW Stats": {
   "de": "Zusatzheizgerät Warmwasser Statistik",
   "platforms": [
@@ -616,7 +646,8 @@
  "DHW Operation Mode": {
   "de": "Modus Warmwasser",
   "platforms": [
-   "select"
+   "select",
+   "sensor"
   ]
  },
  "DHW Parallel Loading": {
@@ -1140,6 +1171,18 @@
  },
  "Flow Pressure": {
   "de": "Vorlaufdruck",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Power": {
+  "de": "Umweltleistung",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Environment Power (High Resolution)": {
+  "de": "Umweltleistung (hochauflösend)",
   "platforms": [
    "sensor"
   ]

@@ -85,7 +85,7 @@ The normal data flow is: connect to ebusd, discover the device graph, define any
 ## Prerequisites
 
 - Home Assistant 2026.3+ (the first release that runs on Python 3.14, which this integration needs)
-- C6 eBUS adapter connected to your Vaillant heat pump
+- C6 eBUS adapter connected to your Vaillant heat pump (the C4 and C5 adapters work too; the steps below name the C6)
 - ebusd running as HA addon
 
 Known compatible heat pumps: aroTHERM, aroTHERM plus, VWL series. Other Vaillant models with eBUS should work too — the integration auto-discovers whatever registers the heat pump exposes.

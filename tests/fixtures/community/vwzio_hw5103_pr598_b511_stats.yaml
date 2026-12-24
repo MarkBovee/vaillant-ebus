@@ -24,3 +24,16 @@ systems:
         response: 0900240a00003d000000
         runtime_minutes: 2596
         starts: 61
+# Replies to `b51a 05ff32xx` on slave 0x76, quoted in the description and comments of the same pull request. The first
+# byte is the reply length; three header bytes precede the value (UIN, little-endian).
+b51a_replies:
+  - request: b51a0405ff3246
+    register: ImmersionHeaterHours
+    response: 0aff082765000000000000
+    value: 101
+    unit: h
+  - request: b51a0405ff324c
+    register: ImmersionHeaterPower
+    response: 0aff083500000000000000
+    value: 0
+    unit: kW

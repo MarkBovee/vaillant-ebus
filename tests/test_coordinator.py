@@ -561,8 +561,8 @@ async def test_hmux0_runtime_definitions_use_discovered_circuit() -> None:
 
         definitions = [call.args[0] for call in c.ebus.define_register.await_args_list]
         hmux0 = [definition for definition in definitions if ",hmux0," in definition]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len(hmux0) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len(hmux0) == 38
         assert any(d.startswith("u,hmux0,HMUStatusCode,") for d in hmux0)
         assert all(",hmu," not in definition for definition in hmux0)
         assert any(",hmux0,RunDataReturnTemp," in definition for definition in hmux0)
@@ -1861,7 +1861,7 @@ async def test_issue179_b524_definitions_skip_bai_boiler_interface() -> None:
         c._graph = DISCOVERY.DiscoveryService.build_device_graph(
             load_find_lines("community/vrc350_issue179_2026-10-06_082936_discovery.yaml")
         )
-        assert c._graph.heating_controller_result().circuit == "bai"
+        assert c._graph.heating_controller_result().circuit == "350"
 
         await c._define_custom_registers()
 
@@ -3730,8 +3730,8 @@ async def test_hmux0_scan_bootstrap_defines_only_confirmed_registers() -> None:
 
         definitions = [call.args[0] for call in c.ebus.define_register.await_args_list]
         hmux0_definitions = [definition for definition in definitions if ",hmux0," in definition]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len(hmux0_definitions) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len(hmux0_definitions) == 38
         assert any(d.startswith("u,hmux0,HMUStatusCode,") for d in hmux0_definitions)
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
 
@@ -3771,8 +3771,8 @@ async def test_hmux0_scan_bootstrap_rediscovers_defined_registers() -> None:
 
         assert discovery.discover.await_count == 2
         definitions = [call.args[0] for call in mock_ebus.define_register.await_args_list]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len([definition for definition in definitions if ",hmux0," in definition]) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len([definition for definition in definitions if ",hmux0," in definition]) == 38
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
         assert c.heat_pump_circuit == "hmux0"
         assert c.heating_circuit == "ctlv3"
@@ -3799,8 +3799,8 @@ async def test_hmux0_scan_bootstrap_ignores_generic_hmu_alias_definitions() -> N
         await c._define_custom_registers()
 
         definitions = [call.args[0] for call in c.ebus.define_register.await_args_list]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len([definition for definition in definitions if ",hmux0," in definition]) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len([definition for definition in definitions if ",hmux0," in definition]) == 38
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
 
 
@@ -6067,23 +6067,86 @@ def device_registry_module() -> types.ModuleType:
     return sys.modules["homeassistant.helpers.device_registry"]
 
 
-# Intent: child device info resolves via_device_id from the device registry for a parented circuit.
-# Why: protects HA device hierarchy linking child circuits to their parent device.
-async def test_get_device_info_with_parent() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
-        c = VaillantCoordinator(_hass(tmpdir), _entry())
-        graph = _make_graph()
-        c._graph = graph
-        c.ebus = MagicMock()
-        c.ebus.version = "23.2"
+class _ScopedRegistry:
+    """The registry of Home Assistant 2026.8 and newer: a lookup scoped to one config entry."""
 
-        registry = MagicMock()
-        parent = SimpleNamespace(id="parent-device-id", config_entries={c._entry.entry_id})
-        registry.async_get_device.return_value = parent
-        with patch.object(device_registry_module(), "async_get", return_value=registry):
-            info = c.get_device_info("ctlv2")
+    # Intent: hold one parent device owned by the given config entry.
+    # Why: the scoped lookup must be the only way a test double of the new core answers.
+    def __init__(self, owner: str) -> None:
+        self.owner = owner
+
+    # Intent: answer only for the owning config entry, like core's scoped lookup.
+    # Why: a parent of another entry must not be linked.
+    def async_get_device_by_identifier(self, identifier: tuple[str, str], config_entry_id: str) -> object | None:
+        return SimpleNamespace(id="parent-device-id") if config_entry_id == self.owner else None
+
+
+class _LegacyRegistry:
+    """The registry of Home Assistant 2026.3 to 2026.7: no scoped lookup."""
+
+    # Intent: hold one parent device (or none) with its owning config entries.
+    # Why: older cores answer by identifier only, so ownership is checked by the integration.
+    def __init__(self, device: object | None) -> None:
+        self.device = device
+
+    # Intent: return the stored parent for any identifier.
+    # Why: mirrors core's unscoped lookup.
+    def async_get_device(self, identifiers: set[tuple[str, str]]) -> object | None:
+        return self.device
+
+
+# Intent: device info of a child circuit, built against the given registry double.
+# Why: every parent-link test differs only in the registry.
+def _child_info(tmpdir: str, registry: object) -> tuple[dict[str, object], str]:
+    c = VaillantCoordinator(_hass(tmpdir), _entry())
+    c._graph = _make_graph()
+    c.ebus = MagicMock()
+    c.ebus.version = "23.2"
+    if isinstance(registry, _ScopedRegistry) and registry.owner == "this":
+        registry.owner = c._entry.entry_id
+    if isinstance(registry, _LegacyRegistry) and getattr(registry.device, "config_entries", None) == {"this"}:
+        registry.device.config_entries = {c._entry.entry_id}
+    with patch.object(device_registry_module(), "async_get", return_value=registry):
+        return c.get_device_info("ctlv2"), c._entry.entry_id
+
+
+# Intent: from 2026.8 a child links with via_device_id and never sends via_device.
+# Why: via_device is removed in 2027.8.
+async def test_get_device_info_links_by_id_on_new_cores() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        info, _ = _child_info(tmpdir, _ScopedRegistry("this"))
+
         assert info.get("via_device_id") == "parent-device-id"
         assert "via_device" not in info
+
+
+# Intent: before 2026.8 a child links with via_device and never sends via_device_id.
+# Why: core 2026.3 passes the device info into a function without that parameter, so entity setup fails.
+async def test_get_device_info_links_by_identifier_on_old_cores() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        parent = SimpleNamespace(id="parent-device-id", config_entries={"this"})
+        info, _ = _child_info(tmpdir, _LegacyRegistry(parent))
+
+        assert info.get("via_device") == ("vaillant_ebus", _make_graph().nodes["ctlv2"].parent)
+        assert "via_device_id" not in info
+
+
+# Intent: a missing parent, or one of another config entry, adds no link on either kind of core.
+# Why: with two ebusd entries the same circuit name must not link to the other system's parent.
+@pytest.mark.parametrize(
+    "registry",
+    [
+        _ScopedRegistry("other-entry"),
+        _LegacyRegistry(None),
+        _LegacyRegistry(SimpleNamespace(id="other", config_entries={"other-entry"})),
+    ],
+    ids=["new-other-entry", "old-missing", "old-other-entry"],
+)
+async def test_get_device_info_omits_a_foreign_or_missing_parent(registry: object) -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        info, _ = _child_info(tmpdir, registry)
+
+        assert "via_device_id" not in info and "via_device" not in info
 
 
 # Intent: get_device_info still returns hmu identifiers without a graph or ebus.
@@ -6096,39 +6159,6 @@ async def test_get_device_info_no_graph_fallback() -> None:
 
         info = c.get_device_info("hmu")
         assert "hmu" in str(info["identifiers"])
-
-
-# Intent: a registry lookup failure omits via_device_id instead of raising.
-# Why: protects device info generation when the parent device is not yet registered.
-async def test_get_device_info_omits_parent_when_registry_lookup_fails() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
-        c = VaillantCoordinator(_hass(tmpdir), _entry())
-        c._graph = _make_graph()
-        c.ebus = MagicMock()
-        c.ebus.version = "23.2"
-        registry = MagicMock()
-        registry.async_get_device.return_value = None
-        with patch.object(device_registry_module(), "async_get", return_value=registry):
-            info = c.get_device_info("ctlv2")
-
-        assert "via_device_id" not in info
-
-
-# Intent: a parent device that belongs to another config entry is not linked to this entry's child.
-# Why: with two ebusd entries, the same circuit name must not link a child to the other system's parent.
-async def test_get_device_info_ignores_parent_of_another_entry() -> None:
-    with tempfile.TemporaryDirectory() as tmpdir:
-        c = VaillantCoordinator(_hass(tmpdir), _entry())
-        c._graph = _make_graph()
-        c.ebus = MagicMock()
-        c.ebus.version = "23.2"
-        registry = MagicMock()
-        other = SimpleNamespace(id="other-entry-device", config_entries={"other-entry"})
-        registry.async_get_device.return_value = other
-        with patch.object(device_registry_module(), "async_get", return_value=registry):
-            info = c.get_device_info("ctlv2")
-
-        assert "via_device_id" not in info
 
 
 # Intent: setup calls connect, then find, then define, and produces entities.
@@ -7454,6 +7484,7 @@ async def test_stale_entities_issue_follows_the_registry() -> None:
             raw_registers={},
             placeholder_registers=set(),
             error_registers=set(),
+            unread_registers=set(),
             scan_identities=(),
         )  # live discovery finished
         c.ebus.get_info = AsyncMock(return_value={"scan": "finished"})
@@ -7535,6 +7566,7 @@ async def test_stale_entities_issue_is_raised_for_entities_without_data() -> Non
             raw_registers={},
             placeholder_registers=set(),
             error_registers=set(),
+            unread_registers=set(),
             scan_identities=(),
         )  # live discovery finished
         c.ebus.get_info = AsyncMock(return_value={"scan": "finished"})
@@ -8072,7 +8104,8 @@ async def test_bass3_programs_are_read_over_b555() -> None:
     counts = definitions["r.bass.HwcTimer_Timeslots"].split(",", 8)
     assert counts[7] == "a40002"
     assert list(_decode_definition_fields(counts[8], bytes.fromhex("000101010101010100")).values()) == [1] * 7
-    assert len([key for key in definitions if key.startswith("r.bass.") and "Timer_" in key]) == 4 * (21 + 1)
+    timer_keys = [key for key in definitions if key.startswith("r.bass.") and "Timer_" in key]
+    assert len(timer_keys) == 2 * (84 + 1) + 2 * (21 + 1)
     programs = RUNTIME_DEFINITIONS.read_only_timer_programs(
         DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(BASS3_FIXTURE, after=True))
     )
@@ -8820,3 +8853,26 @@ async def test_issue262_no_data_pass_keeps_entities_that_had_data(seen_with_data
         c._disable_no_data_registry_entities([_Description()])
 
         assert updated == expected
+
+
+# Intent: only a `no data stored` line marks a register as unread, not an `(empty ...)` answer, and a value that was
+# seen once keeps it unread after ebusd empties its cache.
+# Why: the cleanup must still offer a register the device answered with nothing (issue #305).
+def test_unread_unique_ids_tell_a_cold_cache_from_an_empty_answer() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        c = VaillantCoordinator(_hass(tmpdir), _entry())
+        c._graph = DISCOVERY.DiscoveryService.build_device_graph(
+            [
+                "hmu TargetFlowTemp = no data stored",
+                "ctlv2 HwcStorageTempTop = (empty for 3115b52406020000000800 / 00)",
+                "hmu FlowPressure = no data stored",
+                "hmu FlowPressure = 1.5",
+            ]
+        )
+        c._registers_seen_with_data = {"ctlv2.hwcflowtemp"}
+
+        unread = c.unread_unique_ids()
+
+        assert any("targetflowtemp" in item for item in unread)
+        assert any("hwcflowtemp" in item for item in unread)
+        assert not any("storagetemptop" in item or "flowpressure" in item for item in unread)

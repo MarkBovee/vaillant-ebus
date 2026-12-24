@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEntityFeature, CalendarEvent
@@ -14,7 +14,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .backend.timer_program import SLOT_COUNT_SUFFIXES, TimeSlot, parse_slot_counts
+from .backend.timer_program import (
+    END_OF_DAY,
+    SLOT_COUNT_SUFFIXES,
+    TimeSlot,
+    parse_day_message,
+    parse_slot_counts,
+    slot_to_output,
+)
 from .const import DOMAIN
 from .coordinator import VaillantCoordinator, get_register_value
 from .entity_naming import TranslatedNameMixin
@@ -69,15 +76,22 @@ async def async_setup_entry(
                 "Cooling Program" if number == "1" else f"Cooling Program {number}",
                 (f"Z{number}CoolingTimer", circuit, zone),
             )
+        # A VRT 350 or VRC 470 keeps one message per weekday; its heating program is `HcTimer` (issue #317).
+        controller = coordinator.heating_circuit
+        if coordinator.timer_program_day_message(controller, "HcTimer") is True:
+            schedules["Zone Program"] = ("HcTimer", controller, controller)
         available = [
             (name, prefix, circuit, device_circuit)
             for name, (prefix, circuit, device_circuit) in schedules.items()
             if prefix not in added_prefixes
             and circuit is not None
             and (
-                coordinator.has_zone_register(circuit, device_circuit, f"{prefix[2:]}_Monday0")
-                if device_circuit.startswith("z")
-                else coordinator.has_controller_register(f"{prefix}_Monday0")
+                coordinator.timer_program_day_message(circuit, prefix) is True
+                or (
+                    coordinator.has_zone_register(circuit, device_circuit, f"{prefix[2:]}_Monday0")
+                    if device_circuit.startswith("z")
+                    else coordinator.has_controller_register(f"{prefix}_Monday0")
+                )
             )
         ]
         if not available:
@@ -117,6 +131,10 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         self._edit_lock = asyncio.Lock()
         # Reads and writes of single weekdays, shared with the time program services.
         self._access = TimerProgramAccess(coordinator, prefix, self._circuit or "")
+        # How many slot messages a day the program has (3, or more on a controller whose B555 limits are known).
+        self._slot_limit = self._access.slot_limit
+        # One message per weekday instead of one per slot (issue #317).
+        self._day_message = coordinator.timer_program_day_message(self._circuit or "", prefix) is True
         # A program the integration reads over its own B555 set (BASS3) offers no editing: the write would be refused.
         self._whole_days = coordinator.timer_program_uses_day_writes(self._circuit or "", prefix) is True
         read_only = coordinator.timer_program_read_only(self._circuit or "", prefix)
@@ -156,13 +174,20 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         while day <= end_date.date():
             weekday = WEEKDAYS[day.weekday()]
             # A slot at or above the controller's count for the day is a leftover of a removed slot (issue #256).
-            for slot in range(3 if counts is None else min(3, counts[day.weekday()])):
-                value = self._value(f"{self._prefix}_{weekday}{slot}")
+            limit = self._slot_limit if counts is None else min(self._slot_limit, counts[day.weekday()])
+            for slot, value in enumerate(self._slot_values(weekday, limit)):
                 event = _parse_slot(day, value, self.name or self.english_name or "", uid=f"{weekday}:{slot}")
                 if event and event.end > start_date and event.start < end_date:
                     events.append(event)
             day += timedelta(days=1)
         return events
+
+    # The `from;to` values of one weekday: one register per slot, or the pairs of the day's single message.
+    def _slot_values(self, weekday: str, limit: int) -> list[str | None]:
+        if not self._day_message:
+            return [self._value(f"{self._prefix}_{weekday}{slot}") for slot in range(limit)]
+        parsed = parse_day_message(self._value(f"{self._prefix}_{weekday}"))
+        return [f"{entry['start']};{entry['end']}" for entry in map(slot_to_output, parsed[0] if parsed else [])]
 
     # Add a slot on every weekday the new event covers: its own weekday, or each BYDAY of a weekly rule.
     # The controller only stores weekly slots, so a single event is stored as a weekly slot too (issue #208).
@@ -173,6 +198,8 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
             # Checked for every day before the first write, so a refused day does not leave the others changed.
             if self._whole_days and any(not slots for slots, _ in days.values()):
                 raise HomeAssistantError("An empty day cannot be filled on this controller; nothing was changed")
+            for day, (slots, _) in days.items():
+                self._access.ensure_writable_size(day, len(slots), len(slots) + 1)
             for day, (slots, with_temperature) in days.items():
                 await self._write_day(day, [*slots, slot], with_temperature)
 
@@ -213,6 +240,10 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
                 raise HomeAssistantError(
                     "A day cannot be emptied or filled from empty on this controller; nothing was changed"
                 )
+            # Every target that would get too many slots is refused before the first write, for the same reason.
+            for target in targets:
+                current = slots if target == day else days[target][0]
+                self._access.ensure_writable_size(target, len(current), len(current) + 1)
             if day not in targets:
                 await self._write_day(day, slots, with_temperature)
             for target in targets:
@@ -300,17 +331,19 @@ def _parse_slot(day: date, value: str | None, name: str, uid: str | None = None)
 
 
 # Turn an event's start and end into a slot of one day.
-# The controller has no slot across midnight, so the event must start and end on the same date.
+# The controller has no slot across midnight, so the event must start and end on the same date. A slot that runs to
+# midnight is the exception: the calendar shows it ending at 00:00 on the next day (`_parse_slot`), and the controller
+# calls that end 24:00, so an edit of such an event has to map back to it.
 def _slot_from_times(start: Any, end: Any, temperature: float | None = None) -> TimeSlot:
     if not isinstance(start, datetime) or not isinstance(end, datetime):
         raise HomeAssistantError("A time slot needs a start and end time, not a whole day")
-    if dt_util.as_local(end).date() != dt_util.as_local(start).date():
-        raise HomeAssistantError("A time slot must start and end on the same day")
-    return TimeSlot(
-        dt_util.as_local(start).time().replace(second=0, microsecond=0),
-        dt_util.as_local(end).time().replace(second=0, microsecond=0),
-        temperature,
-    )
+    local_start, local_end = dt_util.as_local(start), dt_util.as_local(end)
+    end_time = local_end.time().replace(second=0, microsecond=0)
+    if local_end.date() != local_start.date():
+        if local_end.date() != local_start.date() + timedelta(days=1) or end_time != time.min:
+            raise HomeAssistantError("A time slot must start and end on the same day")
+        end_time = END_OF_DAY
+    return TimeSlot(local_start.time().replace(second=0, microsecond=0), end_time, temperature)
 
 
 # List the weekdays an event covers: each BYDAY of a weekly rule, else the weekday of its start.
