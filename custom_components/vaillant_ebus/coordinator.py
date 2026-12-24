@@ -120,6 +120,8 @@ DEFINITION_RESEND_INTERVAL = timedelta(minutes=5)
 ANALYSIS_INTERVAL = timedelta(minutes=15)
 PLACEHOLDER_POLL_INTERVAL = timedelta(minutes=15)
 ENERGY_POLL_INTERVAL = timedelta(minutes=5)
+# Register-cache entry that holds the last proven heat pump product name (issue #310).
+HEAT_PUMP_PRODUCT_CACHE_KEY = "_heat_pump_product"
 # The program prefix of a weekly timer message (`SilentTimer_Monday`, `Z1Timer_Tuesday1`, `HwcTimer_Timeslots`).
 _TIMER_PROGRAM_MESSAGE = re.compile(r"^([a-z][a-z0-9]*timer)_", re.IGNORECASE)
 # How long ebusd may stay unusable (no connection or no device graph) before the last values are marked unavailable.
@@ -434,6 +436,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self.entities: list[EntityDescription] = []
         self._graph: DeviceGraph | None = None
         self._last_find_keys: set[str] = set()
+        self._remembered_heat_pump = ""
         self._cancel_delayed_rediscovery: Callable[[], None] | None = None
         self._delayed_rediscovery_scheduled = False
         self._delayed_rediscovery_retry_count = 0
@@ -681,6 +684,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         cache = await self._async_load_cache()
         if self._stopped or self._unload_requested:
             return
+        self._remembered_heat_pump = str(cache.get(HEAT_PUMP_PRODUCT_CACHE_KEY, ""))
         find_lines: list[str] = []
         cached_registers: dict[str, EbusdRegister] = {}
         seen_keys: set[str] = set()
@@ -1795,10 +1799,16 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                     values[value_key] = translated
         if self._stopped or self._unload_requested:
             return {}
-        await self._async_save_cache({**values, **held})
+        await self._async_save_cache({**values, **held, **self._heat_pump_product_cache()})
         if self._stopped or self._unload_requested:
             return {}
         return values
+
+    # The product name to keep in the register cache, so a restart names new entities right before the bus scan is
+    # read (issue #310). The key has no dot, so the cache loader never takes it for a register.
+    def _heat_pump_product_cache(self) -> dict[str, str]:
+        name = heat_pump_product(self._graph)[0] or self._remembered_heat_pump
+        return {HEAT_PUMP_PRODUCT_CACHE_KEY: name} if name else {}
 
     # Show the current counter values to the guard without publishing them.
     def _judge_counters(self, now: float) -> None:
@@ -2095,7 +2105,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         circuit_lower = circuit.lower()
         if node is not None and node.device_type == DeviceType.HEAT_PUMP:
             name, manufacturer = heat_pump_product(self._graph)
-            if not name:
+            if not name and self._remembered_heat_pump:
+                name = self._remembered_heat_pump
+                manufacturer = "Saunier Duval" if name.startswith("Saunier Duval") else "Vaillant"
+            elif not name:
                 name = CIRCUIT_NAMES.get("hmu", "Vaillant heat pump")
                 manufacturer = "Vaillant"
         elif circuit_lower == "dhw":
