@@ -42,7 +42,7 @@ from .mapping import (
 from .models import ERROR_HISTORY_REGISTER, ERROR_SLOT_REGISTER, DeviceGraph, zone_circuit_declared_inactive
 from .register_map_other import E7C_REREAD_REGISTERS
 from .runtime_definitions import (
-    BOILER_FLAME_REGISTERS,
+    BOILER_LIVE_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS,
     BOILER_PLAIN_READ_ENERGY_REGISTERS,
     CONTROLLER_SLOW_COUNTERS,
@@ -223,8 +223,8 @@ def _error_history_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) ->
 
 
 # Nominate the boiler flame state of issue #152 on the circuit where `find` lists it, for every poll.
-def _boiler_flame_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
-    return _discovered_reads(graph, BOILER_FLAME_REGISTERS)
+def _boiler_live_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    return _discovered_reads(graph, BOILER_LIVE_REGISTERS)
 
 
 # Nominate the firmware-specific counters of `FIRMWARE_ENERGY_REREADS` on their profile's owner (issue #233).
@@ -523,7 +523,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#233", Cadence.EVERY_POLL, _heat_pump_every_poll_reads),
     RereadRule("#259", Cadence.EVERY_POLL, _heat_pump_live_power_reads),
     RereadRule("#233 HWC", Cadence.EVERY_POLL, _hwc_circulation_pump_reads),
-    RereadRule("#152 Flame", Cadence.EVERY_POLL, _boiler_flame_reads),
+    RereadRule("#152 Flame", Cadence.EVERY_POLL, _boiler_live_reads),
     RereadRule("#259 HMU00 power", Cadence.EVERY_POLL, _hmu00_b509_power_reads),
     RereadRule("#259 counters", Cadence.PLACEHOLDER_INTERVAL, _heat_pump_slow_counter_reads),
     RereadRule("#259 controller", Cadence.PLACEHOLDER_INTERVAL, _controller_slow_counter_reads),

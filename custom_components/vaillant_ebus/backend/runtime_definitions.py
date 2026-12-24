@@ -408,8 +408,10 @@ HEAT_PUMP_LIVE_ENERGY_REGISTERS = frozenset(
     }
 )
 # The boiler's flame state, a plain `r` message in ebusd's BAI configuration (issue #152): nobody re-read it, so it
-# flipped between a stale value and unknown. Only boiler configurations define these names.
-BOILER_FLAME_REGISTERS = frozenset({"Flame", "FlameSensingASIC"})
+# flipped between a stale value and unknown. The state number (issue #295) follows every poll for the same reason: it
+# says why a boiler stopped, and on the energy interval short stops passed unseen. Only boiler configurations define
+# these names.
+BOILER_LIVE_REGISTERS = frozenset({"Flame", "FlameSensingASIC", "Statenumber"})
 # Boiler (BAI) live values and counters that ebusd's `bai` CSV defines as plain `r`. ebusd never polls them, and the
 # integration read them once: on a BAI00 SW0518 with a VRC 470 the state number, fan speed, ionisation voltage and the
 # `PrEnergy*` counters stood still from the first read while the boiler fired (bai00_vrc470 capture). A new ignition
@@ -439,7 +441,6 @@ BOILER_PLAIN_READ_ENERGY_INTERVAL_REGISTERS = frozenset(
         "PumpPower",
         "PrEnergySumHc1",
         "PrEnergySumHwc1",
-        "Statenumber",
         "Storageloadpump",
         "StorageLoadPumpHours",
         "WaterPressure",

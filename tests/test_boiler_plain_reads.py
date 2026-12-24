@@ -16,7 +16,7 @@ VRC470_FIXTURE = "community/bai00_vrc470_2026-12-10_162249_discovery.yaml"
 # A heat pump system without a boiler: the HMU lists counters with boiler-like names.
 HEAT_PUMP_FIXTURE = "community/arotherm_plus_basv3_discovery.yaml"
 
-FROZEN_IN_CAPTURE = ("Statenumber", "FanSpeed", "IonisationVoltageLevel", "PrEnergySumHc1", "DeactivationsIFC")
+FROZEN_IN_CAPTURE = ("FanSpeed", "IonisationVoltageLevel", "PrEnergySumHc1", "DeactivationsIFC")
 
 
 # Build the device graph of a fixture, the same way live discovery does.
@@ -77,3 +77,17 @@ def test_boiler_flow_temperature_and_pressure_are_re_read() -> None:
 
     for name in ("FlowTemp", "WaterPressure"):
         assert ("bai", name) in energy - every_poll, name
+
+
+# Intent: the state number is read on every poll where `find` lists it, not where it is passive or not listed.
+# Why: issue #295 - it says why the boiler stopped, and on the energy interval short stops passed unseen.
+def test_state_number_follows_every_poll() -> None:
+    graph = _graph(VRC470_FIXTURE)
+    passive = {"u.bai.Statenumber": "u,bai,Statenumber,Statenumber,,08,B509,0dab3c,value,,UCH,,,"}
+    planner = sys.modules["vaillant_ebus.backend.fallback_planner"]
+
+    assert ("bai", "Statenumber") in REREAD.plan_rereads(graph, {}, include_energy=False)
+    assert ("bai", "Statenumber") not in REREAD.plan_rereads(_graph(HEAT_PUMP_FIXTURE), {}, include_energy=False)
+    assert ("bai", "statenumber") in REREAD.plan_live_reads(graph, {})
+    planned = planner.plan_fallback_reads(graph, {}, passive, lambda circuit: circuit, {})
+    assert not [read for read in planned if read[1] == "Statenumber"]
