@@ -77,6 +77,7 @@ from .backend.models import (
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import (
     b555_slot_limit,
+    b555_write_limit,
     build_hybrid_temporary_reads,
     build_runtime_defines,
     is_hybrid_temporary_read,
@@ -662,6 +663,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     # cooling: 12), or None for a program that ebusd's own messages decode.
     def timer_program_slot_limit(self, circuit: str, prefix: str) -> int | None:
         return b555_slot_limit(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
+
+    # The most slots a day that may be written where that is fewer than are read (BASS3, issue #307), else None.
+    def timer_program_write_limit(self, circuit: str, prefix: str) -> int | None:
+        return b555_write_limit(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
     # Whether a controller-owned register exists on the discovered controller circuit.
     def has_controller_register(self, name: str) -> bool:

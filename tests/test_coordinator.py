@@ -8104,7 +8104,8 @@ async def test_bass3_programs_are_read_over_b555() -> None:
     counts = definitions["r.bass.HwcTimer_Timeslots"].split(",", 8)
     assert counts[7] == "a40002"
     assert list(_decode_definition_fields(counts[8], bytes.fromhex("000101010101010100")).values()) == [1] * 7
-    assert len([key for key in definitions if key.startswith("r.bass.") and "Timer_" in key]) == 4 * (21 + 1)
+    timer_keys = [key for key in definitions if key.startswith("r.bass.") and "Timer_" in key]
+    assert len(timer_keys) == 2 * (84 + 1) + 2 * (21 + 1)
     programs = RUNTIME_DEFINITIONS.read_only_timer_programs(
         DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(BASS3_FIXTURE, after=True))
     )

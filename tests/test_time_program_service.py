@@ -94,6 +94,7 @@ def _coordinator(program: _FakeProgram, zones: dict[str, str] | None = None) -> 
     coordinator.timer_program_read_only = MagicMock(return_value=False)
     # No B555 slot set: the program has the three slot messages of ebusd's configuration.
     coordinator.timer_program_slot_limit = MagicMock(return_value=None)
+    coordinator.timer_program_write_limit = MagicMock(return_value=None)
     return coordinator
 
 

@@ -533,6 +533,8 @@ class B555Program(NamedTuple):
     byte: int
     # How many slots a day the program holds, and so how many `<prefix>_<Day><slot>` reads are defined.
     slots: int
+    # The most slots a day with a tested write, where that is fewer than the program holds; None means all of them.
+    write_slots: int | None = None
 
 
 class B555Controller(NamedTuple):
@@ -556,13 +558,15 @@ class B555Timers(NamedTuple):
 # which reads as no temperature.
 B555_SLOT_FIELDS_WITH_TEMPERATURE = HWC_TIMER_SLOT_FIELDS + ",temp,,UIN,10,°C,"
 
-# BASS3 SW0708 (issue #235): three slots a day in every program. The writes of heating, cooling and hot water were
-# tested by jlrosende (2026-11-28); circulation needs `ffff` as temperature, which has no test.
+# BASS3 SW0708 (issue #235): the `a3` limits are 12 slots for heating and cooling and 3 for hot water and circulation
+# (R91g, 2026-12-01, issue #307). The writes of heating, cooling and hot water were tested by jlrosende (2026-11-28)
+# with at most three slots, so a longer day is read but not written; circulation needs `ffff` as temperature, which has
+# no test.
 BASS3_B555 = B555Controller(
     BASS3_SW0708,
     (
-        B555Program("Z1Timer", 0x00, 3),
-        B555Program("Z1CoolingTimer", 0x01, 3),
+        B555Program("Z1Timer", 0x00, 12, write_slots=3),
+        B555Program("Z1CoolingTimer", 0x01, 12, write_slots=3),
         B555Program("HwcTimer", 0x02, 3),
         B555Program("CcTimer", 0x03, 3),
     ),
@@ -644,11 +648,24 @@ def b555_timer_definitions(graph: DeviceGraph | None) -> list[str]:
 # How many slots a day the integration defines for a weekly program it reads over `B555`, or None for any other
 # program. The calendar and the time program actions read this many slot messages per weekday.
 def b555_slot_limit(graph: DeviceGraph | None, circuit: str, prefix: str) -> int | None:
+    program = _b555_program(graph, circuit, prefix)
+    return None if program is None else program.slots
+
+
+# The most slots a day the integration writes where that is fewer than it reads (BASS3 heating and cooling, issue
+# #307), or None when every slot it reads may be written.
+def b555_write_limit(graph: DeviceGraph | None, circuit: str, prefix: str) -> int | None:
+    program = _b555_program(graph, circuit, prefix)
+    return None if program is None else program.write_slots
+
+
+# The `B555` program of this name on this controller circuit, if the integration reads it over its own definitions.
+def _b555_program(graph: DeviceGraph | None, circuit: str, prefix: str) -> B555Program | None:
     for timers in _b555_timers(graph):
         if timers.circuit.casefold() == circuit.casefold():
             for program in timers.programs:
                 if program.prefix.casefold() == prefix.casefold():
-                    return program.slots
+                    return program
     return None
 
 

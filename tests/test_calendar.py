@@ -44,6 +44,7 @@ def _coordinator(heating_circuit: str = "basv", registers: dict | None = None) -
     c.timer_program_read_only = MagicMock(return_value=False)
     # No B555 slot set: the program has the three slot messages of ebusd's configuration.
     c.timer_program_slot_limit = MagicMock(return_value=None)
+    c.timer_program_write_limit = MagicMock(return_value=None)
     return c
 
 

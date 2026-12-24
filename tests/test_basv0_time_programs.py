@@ -486,15 +486,18 @@ def test_basv0_definitions_survive_rediscovery() -> None:
 
 # Intent: the new profile leaves the BASS3 programs as they were: three slots, tested writes for three programs.
 # Why: BASV0 shares the B555 builders with the BASS3, whose writes were tested (issue #235).
-def test_bass3_keeps_its_three_slots_and_writes() -> None:
+def test_bass3_reads_twelve_slots_and_writes_three() -> None:
     graph = tc.DISCOVERY.DiscoveryService.build_device_graph(
         load_find_lines("community/geniaset_bass3_discovery.yaml", after=True)
     )
     definitions = tc.RUNTIME_DEFINITIONS.b555_timer_definitions(graph)
 
-    assert len([d for d in definitions if d.startswith("r,")]) == 4 * 7 * 3 + 4
+    assert len([d for d in definitions if d.startswith("r,")]) == 2 * 7 * 12 + 2 * 7 * 3 + 4
     assert len([d for d in definitions if d.startswith("w,")]) == 3 * 7
-    assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", "Z1Timer") == 3
+    assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", "Z1Timer") == 12
+    assert tc.RUNTIME_DEFINITIONS.b555_write_limit(graph, "bass", "Z1Timer") == 3
+    assert tc.RUNTIME_DEFINITIONS.b555_write_limit(graph, "bass", "HwcTimer") is None
+    assert tc.RUNTIME_DEFINITIONS.b555_write_limit(_graph(), "basv", "Z1Timer") is None
     assert tc.RUNTIME_DEFINITIONS.read_only_timer_programs(graph) == frozenset({("bass", "cctimer")})
     assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(_graph(), "basv", "Z1Timer") == 12
     assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(_graph(), "hmu", "Z1Timer") is None
@@ -513,6 +516,7 @@ def test_heating_calendar_shows_eight_slots() -> None:
     registers["basv.Z1Timer_Timeslots"] = MagicMock(value={"value": _decode_counts(READS["Z1Timer.counts"])})
     coordinator = _coordinator(registers=registers)
     coordinator.timer_program_slot_limit = MagicMock(return_value=12)
+    coordinator.timer_program_write_limit = MagicMock(return_value=None)
     calendar = EbusdCalendar(coordinator, _entry(), "Zone Program", "Z1Timer")
     monday = date(2026, 12, 21)
 

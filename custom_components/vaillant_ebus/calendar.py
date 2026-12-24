@@ -198,6 +198,8 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
             # Checked for every day before the first write, so a refused day does not leave the others changed.
             if self._whole_days and any(not slots for slots, _ in days.values()):
                 raise HomeAssistantError("An empty day cannot be filled on this controller; nothing was changed")
+            for day, (slots, _) in days.items():
+                self._access.ensure_writable_size(day, len(slots), len(slots) + 1)
             for day, (slots, with_temperature) in days.items():
                 await self._write_day(day, [*slots, slot], with_temperature)
 
