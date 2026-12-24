@@ -424,6 +424,8 @@ def stale_report(
     report = find_orphans(
         registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers(), set(listed or ())
     )
+    if hasattr(coordinator, "unread_unique_ids"):
+        switched_off -= {f"{entry_id}_{unique_id}".casefold() for unique_id in coordinator.unread_unique_ids() or ()}
     ambiguous_zones = find_ambiguous_zones(registry, states, entry_id, domain, coordinator.unused_zone_numbers())
     dormant, kept = find_dormant(registry, states, entry_id, domain, switched_off)
     live_circuits = {

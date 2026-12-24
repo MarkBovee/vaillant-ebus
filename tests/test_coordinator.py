@@ -7484,6 +7484,7 @@ async def test_stale_entities_issue_follows_the_registry() -> None:
             raw_registers={},
             placeholder_registers=set(),
             error_registers=set(),
+            unread_registers=set(),
             scan_identities=(),
         )  # live discovery finished
         c.ebus.get_info = AsyncMock(return_value={"scan": "finished"})
@@ -7565,6 +7566,7 @@ async def test_stale_entities_issue_is_raised_for_entities_without_data() -> Non
             raw_registers={},
             placeholder_registers=set(),
             error_registers=set(),
+            unread_registers=set(),
             scan_identities=(),
         )  # live discovery finished
         c.ebus.get_info = AsyncMock(return_value={"scan": "finished"})
@@ -8850,3 +8852,26 @@ async def test_issue262_no_data_pass_keeps_entities_that_had_data(seen_with_data
         c._disable_no_data_registry_entities([_Description()])
 
         assert updated == expected
+
+
+# Intent: only a `no data stored` line marks a register as unread, not an `(empty ...)` answer, and a value that was
+# seen once keeps it unread after ebusd empties its cache.
+# Why: the cleanup must still offer a register the device answered with nothing (issue #305).
+def test_unread_unique_ids_tell_a_cold_cache_from_an_empty_answer() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        c = VaillantCoordinator(_hass(tmpdir), _entry())
+        c._graph = DISCOVERY.DiscoveryService.build_device_graph(
+            [
+                "hmu TargetFlowTemp = no data stored",
+                "ctlv2 HwcStorageTempTop = (empty for 3115b52406020000000800 / 00)",
+                "hmu FlowPressure = no data stored",
+                "hmu FlowPressure = 1.5",
+            ]
+        )
+        c._registers_seen_with_data = {"ctlv2.hwcflowtemp"}
+
+        unread = c.unread_unique_ids()
+
+        assert any("targetflowtemp" in item for item in unread)
+        assert any("hwcflowtemp" in item for item in unread)
+        assert not any("storagetemptop" in item or "flowpressure" in item for item in unread)

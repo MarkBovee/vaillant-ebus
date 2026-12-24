@@ -817,6 +817,9 @@ class DeviceGraph:
     placeholder_registers: set[str]
     error_registers: set[str] = field(default_factory=set)
     scan_identities: tuple[ScanIdentity, ...] = ()
+    # Keys ebusd lists as `no data stored`: nothing read them since ebusd started, so the device may well have them.
+    # An `(empty ...)` or error answer is not in here: the device was asked and had nothing (issue #305).
+    unread_registers: set[str] = field(default_factory=set)
 
     # Register names that identify the heating/DHW controller. Their source
     # circuit is authoritative even when ebusd exposes them under a logical

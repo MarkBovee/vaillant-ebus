@@ -892,3 +892,21 @@ def test_stale_disable_skips_rows_the_user_customised() -> None:
     )
 
     assert disabled == ["sensor.plain"]
+
+
+# Intent: a register that only lacks a read since the ebusd restart is not offered to be switched off.
+# Why: live entities were listed under "Entities without data" after a restart (issue #305).
+def test_unread_registers_are_not_dormant() -> None:
+    rows = [_row("sensor.unread", "ebusd_hmu_targetflowtemp"), _row("sensor.absent", "ebusd_hmu_storagetemp")]
+    coordinator = _coordinator()
+    coordinator.entities = [
+        _description("ebusd_hmu_targetflowtemp"),
+        _description("ebusd_hmu_storagetemp"),
+    ]
+    coordinator.unread_unique_ids = lambda: {"ebusd_hmu_targetflowtemp"}
+
+    report = CLEANUP.stale_report(
+        _registry(rows), _states({"sensor.unread": UNKNOWN, "sensor.absent": UNKNOWN}), ENTRY_ID, DOMAIN, coordinator
+    )
+
+    assert [item.entity_id for item in report.dormant] == ["sensor.absent"]

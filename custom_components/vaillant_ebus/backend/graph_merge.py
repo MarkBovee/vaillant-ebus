@@ -85,6 +85,7 @@ def merge_device_graphs(existing: DeviceGraph, discovered: DeviceGraph) -> Devic
         placeholder_registers=placeholder_registers,
         error_registers=error_registers,
         scan_identities=discovered.scan_identities,
+        unread_registers={key for key in discovered.unread_registers if key not in raw_registers},
     )
 
 

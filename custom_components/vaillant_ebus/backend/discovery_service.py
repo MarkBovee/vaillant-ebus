@@ -294,6 +294,7 @@ class DiscoveryService:
         suppress_hmu_alias = _is_hmux0_0303_0504_without_hmu(scan_entries) or _is_boiler_without_heat_pump(scan_entries)
         regs_by_circuit: dict[str, list[str]] = {}
         error_registers: set[str] = set()
+        unread_registers: set[str] = set()
 
         for line in find_lines:
             if DiscoveryService._parse_scan(line) is not None:
@@ -317,6 +318,8 @@ class DiscoveryService:
             raw_value = line.split("=", 1)[1].strip()
             if is_ebusd_error_value(raw_value):
                 error_registers.add(register_key)
+            if raw_value.casefold() == "no data stored":
+                unread_registers.add(register_key)
             if value is not None:
                 raw_registers[register_key] = value
             else:
@@ -456,6 +459,7 @@ class DiscoveryService:
                 for key in error_registers
                 if key.casefold() not in {raw_key.casefold() for raw_key in raw_registers}
             },
+            unread_registers={key for key in unread_registers if key not in raw_registers},
             scan_identities=tuple(
                 identity for line in find_lines if (identity := DiscoveryService._parse_scan_identity(line)) is not None
             ),

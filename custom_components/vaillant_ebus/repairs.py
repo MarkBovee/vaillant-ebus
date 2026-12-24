@@ -69,6 +69,9 @@ class StaleEntitiesRepairFlow(RepairsFlow):
         report = cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
         if report is None:
             return self.async_abort(reason="cleanup_unavailable")
+        if user_input is None and report.has_work:
+            # The issue's counts date from the last 15-minute check; show what the dialog lists now (issue #305).
+            await async_create_stale_entities(self.hass, self._entry_id, cleanup.report_placeholders(report))
         if user_input is not None:
             if self._cleanup_preview is None:
                 return self.async_abort(reason="selection_changed")

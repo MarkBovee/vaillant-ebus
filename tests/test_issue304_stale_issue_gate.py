@@ -31,6 +31,7 @@ def _coordinator(tmpdir: str, info: dict[str, str]) -> VaillantCoordinator:
         raw_registers={},
         placeholder_registers=set(),
         error_registers=set(),
+        unread_registers=set(),
         scan_identities=(),
     )
     coordinator.entities = [MagicMock(unique_id="ebusd_hmu_flowtemp")]

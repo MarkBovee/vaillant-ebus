@@ -1406,6 +1406,14 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             for unique_id in register_unique_id_folds(key)
         }
 
+    # Casefolded unique ids of the entities whose register only lacks a read: ebusd lists it as `no data stored`, or
+    # it had a value earlier this session. The cleanup does not offer to switch these off (issue #305).
+    def unread_unique_ids(self) -> set[str]:
+        keys = set(self._registers_seen_with_data)
+        if self._graph is not None:
+            keys.update(key.casefold() for key in self._graph.unread_registers)
+        return {unique_id for key in keys for unique_id in register_unique_id_folds(key)}
+
     # Casefolded `circuit.name` keys of the registers this integration defined on the current bus.
     # Discovery pruning and no-data disabling must leave these alone while ebusd has no value for them.
     def runtime_defined_key_folds(self) -> set[str]:
