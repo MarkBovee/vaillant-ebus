@@ -76,3 +76,20 @@ def test_hot_water_mode_and_status_are_split_into_sensors() -> None:
     assert hwc[("Mode", "hwcmode")].raw_value == "auto"
     assert hwc[("Mode", "temp")].raw_value == "45"
     assert ("Mode", "value") not in hwc and ("Status", "value") not in hwc
+
+
+# Intent: a hot water mode that reads `off` is still a text sensor.
+# Why: it became a binary sensor, and a second entity appeared once the mode read `auto`.
+def test_hot_water_mode_off_stays_a_sensor() -> None:
+    lines = [
+        "hwc Mode = 45;off;disabled;hwc;00;night" if line.startswith("hwc Mode ") else line
+        for line in load_find_lines(FIXTURE)
+    ]
+    graph = DISCOVERY.DiscoveryService.build_device_graph(lines)
+    fields = {
+        entity.field: entity.entity_type
+        for entity in FACTORY.EntityFactoryService().generate(graph)
+        if (entity.circuit, entity.name) == ("hwc", "Mode")
+    }
+
+    assert fields["hwcmode"] == fields["hwcmode_1"] == "sensor"

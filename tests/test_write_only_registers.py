@@ -70,3 +70,13 @@ async def test_write_only_message_gets_no_sensor() -> None:
     assert "Load" not in names
     assert {"OperatingMode", "Status16"} <= names
     assert MERGE.merge_device_graphs(graph, graph).write_only_registers == frozenset({"hwc.load"})
+
+
+# Intent: a poll refresh, which builds its graph without asking ebusd, keeps the write-only names.
+# Why: it dropped them, so the sensors came back on the first poll.
+def test_refreshed_graph_keeps_write_only_names() -> None:
+    existing = DISCOVERY.DiscoveryService.build_device_graph(LINES)
+    existing.write_only_registers = frozenset({"hwc.load"})
+    merged = MERGE.merge_device_graphs(existing, DISCOVERY.DiscoveryService.build_device_graph(LINES))
+
+    assert "Load" not in {entity.name for entity in FACTORY.EntityFactoryService().generate(merged)}

@@ -408,11 +408,13 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         fallback_read=False,
     ),
     "hwc.Mode.hwcmode": RegisterMeta(
+        entity_type="sensor",
         friendly_name="Operating Mode",
         icon="mdi:water-boiler",
         fallback_read=False,
     ),
     "hwc.Mode.hwcmode_1": RegisterMeta(
+        entity_type="sensor",
         friendly_name="Operating Mode 2",
         icon="mdi:water-boiler",
         enabled=False,
@@ -420,6 +422,7 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         fallback_read=False,
     ),
     "hwc.Mode.mctype": RegisterMeta(
+        entity_type="sensor",
         friendly_name="Circuit Type",
         icon="mdi:pipe",
         enabled=False,
@@ -427,6 +430,7 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         fallback_read=False,
     ),
     "hwc.Mode.hex": RegisterMeta(
+        entity_type="sensor",
         friendly_name="Mode Raw Byte",
         icon="mdi:code-braces",
         enabled=False,
@@ -434,6 +438,7 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         fallback_read=False,
     ),
     "hwc.Mode.daynight": RegisterMeta(
+        entity_type="sensor",
         friendly_name="Day Night Mode",
         icon="mdi:theme-light-dark",
         fallback_read=False,
