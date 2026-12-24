@@ -561,8 +561,8 @@ async def test_hmux0_runtime_definitions_use_discovered_circuit() -> None:
 
         definitions = [call.args[0] for call in c.ebus.define_register.await_args_list]
         hmux0 = [definition for definition in definitions if ",hmux0," in definition]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len(hmux0) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len(hmux0) == 38
         assert any(d.startswith("u,hmux0,HMUStatusCode,") for d in hmux0)
         assert all(",hmu," not in definition for definition in hmux0)
         assert any(",hmux0,RunDataReturnTemp," in definition for definition in hmux0)
@@ -3730,8 +3730,8 @@ async def test_hmux0_scan_bootstrap_defines_only_confirmed_registers() -> None:
 
         definitions = [call.args[0] for call in c.ebus.define_register.await_args_list]
         hmux0_definitions = [definition for definition in definitions if ",hmux0," in definition]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len(hmux0_definitions) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len(hmux0_definitions) == 38
         assert any(d.startswith("u,hmux0,HMUStatusCode,") for d in hmux0_definitions)
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
 
@@ -3771,8 +3771,8 @@ async def test_hmux0_scan_bootstrap_rediscovers_defined_registers() -> None:
 
         assert discovery.discover.await_count == 2
         definitions = [call.args[0] for call in mock_ebus.define_register.await_args_list]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len([definition for definition in definitions if ",hmux0," in definition]) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len([definition for definition in definitions if ",hmux0," in definition]) == 38
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
         assert c.heat_pump_circuit == "hmux0"
         assert c.heating_circuit == "ctlv3"
@@ -3799,8 +3799,8 @@ async def test_hmux0_scan_bootstrap_ignores_generic_hmu_alias_definitions() -> N
         await c._define_custom_registers()
 
         definitions = [call.args[0] for call in c.ebus.define_register.await_args_list]
-        # 25 active SW0303 definitions plus the passive gateway status code (community CSV, 1.16.0).
-        assert len([definition for definition in definitions if ",hmux0," in definition]) == 26
+        # 37 active SW0303 definitions (12 of them counters, issue #313) plus the passive gateway status code.
+        assert len([definition for definition in definitions if ",hmux0," in definition]) == 38
         assert all(definition.split(",", 3)[1] != "hmu" for definition in definitions)
 
 

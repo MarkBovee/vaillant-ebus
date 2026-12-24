@@ -106,7 +106,8 @@ class RereadRule:
 
 
 # True when a runtime definition is one of the plain-`r` messages the energy poll re-reads: B516 energy counters
-# (#53/#97), the HMUX0 compressor counters, the controller registers moved off `r5` (#193), the hot water timer
+# (#53/#97), the HMUX0 compressor counters and run statistics (#313), the controller registers moved off `r5`
+# (#193), the hot water timer
 # slots (#208), the heat pump installer settings (#218) and the SW0406 refrigerant temperatures (#205).
 def _is_energy_polled_definition(access: str, name: str, message: str, definition: str) -> bool:
     if access != "r":
@@ -116,7 +117,7 @@ def _is_energy_polled_definition(access: str, name: str, message: str, definitio
         or (message == "B511" and name in HMUX0_COMPRESSOR_COUNTER_NAMES)
         or (message == "B524" and name in INTEGRATION_POLLED_CONTROLLER_REGISTERS)
         or (message == "B51A" and name in HEAT_PUMP_SETTING_NAMES)
-        or (message == "B509" and name in HMUX0_SW0406_ENERGY_READ_REGISTERS)
+        or (message == "B509" and (name in HMUX0_SW0406_ENERGY_READ_REGISTERS or name.startswith("RunStats")))
         # Only the hot water slots of issue #208 here; the silent mode and BASS3 calendar slots follow the 15-minute
         # `_calendar_slot_reads` rule (issue #256), limited to the slots the controller counts.
         or (message == "B555" and name.startswith("HwcTimer_") and definition.endswith(HWC_TIMER_SLOT_FIELDS))

@@ -772,6 +772,19 @@ def _hmux0_compressor_counter_definitions(circuit: str) -> list[str]:
     ]
 
 
+# Compressor counters and run statistics for HMUX0 SW0303 (issue #313): the B511 compressor counters above and the
+# `B509` statistics of the SW0407 rows, read actively (a capture of this firmware decodes `B511 1801` to 104578 min).
+def _hmux0_sw0303_statistic_definitions(circuit: str) -> list[str]:
+    return [
+        *_hmux0_compressor_counter_definitions(circuit),
+        *(
+            f"r,{circuit},{name},{name},31,08,{message_id},{subaddress},{fields}"
+            for name, message_id, subaddress, fields in HMUX0_SW0407_PASSIVE_REGISTERS
+            if name.startswith("RunStats")
+        ),
+    ]
+
+
 # Active definition of the HMUX0 building circuit flow (discussion #213 on SW0407, issue #205 on SW0406).
 # The reply `0aff080e8502...` holds three header bytes and the flow as UIN l/h. The id excludes the length byte
 # (telegram `08b51a04 05ff323c`).
@@ -878,7 +891,7 @@ def _hmux0_integration_names() -> frozenset[str]:
     definitions = [
         *_hmux0_precise_and_yield_definitions(circuit, float_temperatures=True),
         *_hmux0_b509_monitor_definitions(circuit),
-        *_hmux0_compressor_counter_definitions(circuit),
+        *_hmux0_sw0303_statistic_definitions(circuit),
         _hmux0_power_definition(circuit),
         *_hmux0_sw0406_active_definitions(circuit),
         *_hmux0_sw0406_any_master_definitions(circuit),
@@ -1201,6 +1214,9 @@ def build_runtime_defines(
         sw0303 = hmux0_sw0303_circuit
         assert sw0303 is not None
         defines.extend(_hmux0_precise_and_yield_definitions(sw0303))
+        statistics = _hmux0_sw0303_statistic_definitions(sw0303)
+        if not _ebusd_supplies_heat_pump_config(graph, sw0303, (*defines, *statistics)):
+            defines.extend(statistics)
     if is_hmux0_b509_0504:
         assert heat_pump is not None
         defines.extend(_hmux0_b509_monitor_definitions(heat_pump.circuit))

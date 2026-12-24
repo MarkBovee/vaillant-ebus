@@ -50,6 +50,8 @@ async def test_geotherm_read_keeps_the_sensor_status() -> None:
     models = load_backend("models")
     service = load_backend("ebus_service").EbusService(host="127.0.0.1", port=1)
 
+    # Intent: answer every command like the reporter's ebusd.
+    # Why: only the read is under test.
     async def _send(cmd: str):
         return models.SendResult(data="38.69;ok")
 
