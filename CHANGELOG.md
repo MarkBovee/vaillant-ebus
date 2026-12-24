@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.19.2 - 2026-12-24
+
+### Fixed
+
+- **geoTHERM hot water (`hwc`)** shows its mode and status, one sensor per value, instead of only unavailable
+  entities. Thanks @GitMensch (issue #318).
+- **Commands that can only be written** (such as `Load` or `Party`) no longer become sensors. If you had such a sensor,
+  the stale entities repair offers to remove it (issue #318).
+
 ## 1.19.1 - 2026-12-24
 
 ### Added

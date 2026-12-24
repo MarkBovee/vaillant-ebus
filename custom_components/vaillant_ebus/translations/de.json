@@ -124,6 +124,9 @@
       "operating_mode": {
         "name": "Modus"
       },
+      "operating_mode_2": {
+        "name": "Betriebsart 2"
+      },
       "pressure_loss": {
         "name": "Druckverlust"
       },
@@ -144,6 +147,9 @@
       },
       "room_temperature_influence": {
         "name": "Raumtemperaturaufschaltung"
+      },
+      "status": {
+        "name": "Status"
       },
       "trouble_codes": {
         "name": "Fehlercodes"
@@ -414,6 +420,9 @@
       "calculated_flow_temperature_hc_n": {
         "name": "Berechnete Vorlauftemperatur (HK{circuit})"
       },
+      "circuit_type": {
+        "name": "Kreistyp"
+      },
       "circuit_type_hc_n": {
         "name": "Kreisart (HK{circuit})"
       },
@@ -552,6 +561,9 @@
       "date_time_state": {
         "name": "Datum/Uhrzeit Status"
       },
+      "day_night_mode": {
+        "name": "Tag-/Nachtmodus"
+      },
       "defrost_runtime": {
         "name": "Enteisung Laufzeit"
       },
@@ -563,6 +575,9 @@
       },
       "desired_flow_temperature_hc_n": {
         "name": "Vorlaufsolltemperatur (HK{circuit})"
+      },
+      "desired_temperature": {
+        "name": "Gewünschte Temperatur"
       },
       "dew_point_temperature_hc_n": {
         "name": "Taupunkttemperatur (HK{circuit})"
@@ -993,11 +1008,20 @@
       "mixing_circuit_3": {
         "name": "Mischerkreis 3"
       },
+      "mode_raw_byte": {
+        "name": "Betriebsart Rohbyte"
+      },
+      "mode_temperature": {
+        "name": "Betriebsarttemperatur"
+      },
       "multi_relay_setting": {
         "name": "Einstellung Multirelais"
       },
       "operating_mode": {
         "name": "Modus"
+      },
+      "operating_mode_2": {
+        "name": "Betriebsart 2"
       },
       "outdoor_temperature_test": {
         "name": "Außentemperatur (Test)"
@@ -1140,6 +1164,9 @@
       "sensor_sx_temperature": {
         "name": "Sensor Sx Temperatur"
       },
+      "setpoint_temperature": {
+        "name": "Solltemperatur"
+      },
       "solar_energy_sum": {
         "name": "Solarenergie gesamt"
       },
@@ -1223,6 +1250,9 @@
       },
       "system_flow_temperature": {
         "name": "Vorlauftemperatur Anlage"
+      },
+      "temperature": {
+        "name": "Temperatur"
       },
       "thermal_output": {
         "name": "Wärmeleistung"

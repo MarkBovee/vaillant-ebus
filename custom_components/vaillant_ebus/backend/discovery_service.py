@@ -96,6 +96,10 @@ class DiscoveryService:
             return DeviceGraph(nodes={}, raw_registers={}, placeholder_registers=set())
         _LOGGER.info("Starting device discovery via ebusd find (%d lines)", len(find_lines))
         graph = self.build_device_graph(find_lines)
+        try:
+            graph.write_only_registers = await self._ebus.find_write_only()
+        except Exception as exc:
+            _LOGGER.debug("Could not list write-only messages: %s", exc)
         type_counts: dict[str, int] = {}
         for node in graph.nodes.values():
             k = node.device_type.value

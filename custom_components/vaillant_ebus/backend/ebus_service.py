@@ -603,6 +603,22 @@ class EbusService:
     async def find_registers(self) -> list[str]:
         return await self._send_find()
 
+    # The `circuit.name` keys (casefolded) of messages ebusd can write but neither reads nor listens to (issue #318).
+    # `find` itself does not say which rows are writable. Any failed or unexpected answer gives an empty set, so no
+    # entity is ever dropped on a doubt. Reads ebusd's message list only; nothing goes onto the bus.
+    async def find_write_only(self) -> frozenset[str]:
+        names: dict[str, set[str]] = {}
+        async with self._lock:
+            for flag in ("-w", "-r", "-p"):
+                lines = await self._send_lines_locked(f"f -a {flag}")
+                if self._command_log[-1]["error"] or any("ERR" in line.partition(" = ")[0] for line in lines):
+                    return frozenset()
+                names[flag] = {
+                    ".".join(line.partition(" = ")[0].split(maxsplit=1)).casefold() for line in lines if " = " in line
+                }
+        # A read list with nothing in it proves no name write-only.
+        return frozenset(names["-w"] - names["-r"] - names["-p"]) if names["-r"] else frozenset()
+
     # Read a register value and optionally surface transport errors to pollers.
     # Unsupported values are unavailable data, while TCP failures need a reconnect.
     # Read a single register value from ebusd, strip status suffix. By default

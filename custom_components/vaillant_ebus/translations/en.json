@@ -250,6 +250,9 @@
       "operating_mode": {
         "name": "Operating Mode"
       },
+      "operating_mode_2": {
+        "name": "Operating Mode 2"
+      },
       "pressure_loss": {
         "name": "Pressure Loss"
       },
@@ -270,6 +273,9 @@
       },
       "room_temperature_influence": {
         "name": "Room Temperature Influence"
+      },
+      "status": {
+        "name": "Status"
       },
       "trouble_codes": {
         "name": "Trouble Codes"
@@ -540,6 +546,9 @@
       "calculated_flow_temperature_hc_n": {
         "name": "Calculated Flow Temperature (HC{circuit})"
       },
+      "circuit_type": {
+        "name": "Circuit Type"
+      },
       "circuit_type_hc_n": {
         "name": "Circuit Type (HC{circuit})"
       },
@@ -678,6 +687,9 @@
       "date_time_state": {
         "name": "Date/Time State"
       },
+      "day_night_mode": {
+        "name": "Day Night Mode"
+      },
       "defrost_runtime": {
         "name": "Defrost Runtime"
       },
@@ -689,6 +701,9 @@
       },
       "desired_flow_temperature_hc_n": {
         "name": "Desired Flow Temperature (HC{circuit})"
+      },
+      "desired_temperature": {
+        "name": "Desired Temperature"
       },
       "dew_point_temperature_hc_n": {
         "name": "Dew Point Temperature (HC{circuit})"
@@ -1119,11 +1134,20 @@
       "mixing_circuit_3": {
         "name": "Mixing Circuit 3"
       },
+      "mode_raw_byte": {
+        "name": "Mode Raw Byte"
+      },
+      "mode_temperature": {
+        "name": "Mode Temperature"
+      },
       "multi_relay_setting": {
         "name": "Multi Relay Setting"
       },
       "operating_mode": {
         "name": "Operating Mode"
+      },
+      "operating_mode_2": {
+        "name": "Operating Mode 2"
       },
       "outdoor_temperature_test": {
         "name": "Outdoor Temperature (test)"
@@ -1266,6 +1290,9 @@
       "sensor_sx_temperature": {
         "name": "Sensor Sx Temperature"
       },
+      "setpoint_temperature": {
+        "name": "Setpoint Temperature"
+      },
       "solar_energy_sum": {
         "name": "Solar Energy Sum"
       },
@@ -1349,6 +1376,9 @@
       },
       "system_flow_temperature": {
         "name": "System Flow Temperature"
+      },
+      "temperature": {
+        "name": "Temperature"
       },
       "thermal_output": {
         "name": "Thermal Output"

@@ -86,6 +86,8 @@ def merge_device_graphs(existing: DeviceGraph, discovered: DeviceGraph) -> Devic
         error_registers=error_registers,
         scan_identities=discovered.scan_identities,
         unread_registers={key for key in discovered.unread_registers if key not in raw_registers},
+        # A graph rebuilt from `find` alone (every poll) was not asked and must not clear the list.
+        write_only_registers=discovered.write_only_registers or existing.write_only_registers,
     )
 
 
