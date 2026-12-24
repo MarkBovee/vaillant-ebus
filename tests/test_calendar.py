@@ -42,6 +42,8 @@ def _coordinator(heating_circuit: str = "basv", registers: dict | None = None) -
     c.get_device_info = MagicMock(return_value={"identifiers": {("vaillant_ebus", "basv")}})
     # Mirrors the live coordinator: a program is writable unless the integration reads it over its own B555 set.
     c.timer_program_read_only = MagicMock(return_value=False)
+    # No B555 slot set: the program has the three slot messages of ebusd's configuration.
+    c.timer_program_slot_limit = MagicMock(return_value=None)
     return c
 
 

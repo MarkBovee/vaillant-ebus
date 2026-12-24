@@ -67,12 +67,13 @@ def parse_slot_counts(value: str | None) -> list[int] | None:
     return counts if len(counts) == len(WEEKDAYS) else None
 
 
-# Check that a day's slots can be written: at most three, each ending after it starts, none overlapping.
+# Check that a day's slots can be written: at most `limit` (three, or what the program holds on a controller whose
+# `B555` limits the integration knows), each ending after it starts, none overlapping.
 # The controller has no slot that crosses midnight, so a slot must start and end on the same day.
-def validate_day(slots: list[TimeSlot]) -> list[TimeSlot]:
+def validate_day(slots: list[TimeSlot], limit: int = MAX_SLOTS_PER_DAY) -> list[TimeSlot]:
     ordered = sorted(slots)
-    if len(ordered) > MAX_SLOTS_PER_DAY:
-        raise TimerProgramError(f"A day holds at most {MAX_SLOTS_PER_DAY} time slots")
+    if len(ordered) > limit:
+        raise TimerProgramError(f"A day holds at most {limit} time slots")
     for slot in ordered:
         if slot.end <= slot.start:
             raise TimerProgramError("A time slot must end after it starts on the same day")
@@ -84,8 +85,13 @@ def validate_day(slots: list[TimeSlot]) -> list[TimeSlot]:
 
 # Build the ebusd write values for one day, slot 0 first so the controller takes the new count.
 # An empty day is written as count 0, which clears every slot (issue #208, confirmed by read-back).
-def build_day_writes(slots: list[TimeSlot], with_temperature: bool, default_temperature: float | None) -> list[str]:
-    ordered = validate_day(slots)
+def build_day_writes(
+    slots: list[TimeSlot],
+    with_temperature: bool,
+    default_temperature: float | None,
+    limit: int = MAX_SLOTS_PER_DAY,
+) -> list[str]:
+    ordered = validate_day(slots, limit)
     if with_temperature and default_temperature is None and any(slot.temperature is None for slot in ordered):
         raise TimerProgramError("No target temperature is known for the new time slot")
     if not ordered:

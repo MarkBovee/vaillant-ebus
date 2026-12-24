@@ -44,14 +44,16 @@ class DayRead:
     with_temperature: bool
     # The slot count from the count message, or None when this configuration has no count message.
     counted: int | None
-    # How many slot messages this configuration can read (0 to 3).
+    # How many slot messages this configuration can read (0 to `limit`).
     readable: int
+    # How many slots a day this program has messages for: 3, or more where the controller holds more (BASV0 heating).
+    limit: int = MAX_SLOTS_PER_DAY
 
     # Whether every slot the controller counts is visible, so the day can be shown and rewritten safely.
     @property
     def complete(self) -> bool:
         if self.counted is None:
-            return self.readable == MAX_SLOTS_PER_DAY
+            return self.readable == self.limit
         return self.counted <= len(self.slots)
 
 
@@ -68,10 +70,17 @@ class TimerProgramAccess:
         # The last inspection of each weekday. `write_day` checks it for hidden slots before its first bus write.
         self._last_reads: dict[str, DayRead] = {}
 
+    # How many slot messages a day this program has: the controller's own set where the integration defines one over
+    # `B555` (BASV0 heating: 12), else the three of ebusd's configurations.
+    @property
+    def slot_limit(self) -> int:
+        return self.coordinator.timer_program_slot_limit(self.circuit, self.prefix) or MAX_SLOTS_PER_DAY
+
     # Read one weekday without judging it: slots, layout, count and how many slot messages decode.
     # `force` reads past ebusd's cache; a read for display may use the cache.
     async def inspect_day(self, day: str, force: bool = True) -> DayRead:
-        raw = [await self._read(f"{self.prefix}_{day}{index}", force) for index in range(MAX_SLOTS_PER_DAY)]
+        limit = self.slot_limit
+        raw = [await self._read(f"{self.prefix}_{day}{index}", force) for index in range(limit)]
         counted = await self._slot_count(day, force)
         # Slots at or above the controller's count keep the times of a removed slot (issue #256): they are not part
         # of the day. Without the cut, the read-back after removing a slot would still show it and fail the write.
@@ -84,6 +93,7 @@ class TimerProgramAccess:
             with_temperature=any(has_temperature_column(value) for value in raw if value),
             counted=counted,
             readable=readable,
+            limit=limit,
         )
         self._last_reads[day] = read
         return read
@@ -101,7 +111,7 @@ class TimerProgramAccess:
     # drop it. `write_day` runs it before its first write, so every write path refuses before anything is written.
     @staticmethod
     def ensure_no_hidden_slots(day: str, read: DayRead) -> None:
-        if read.counted is None and read.readable < MAX_SLOTS_PER_DAY:
+        if read.counted is None and read.readable < read.limit:
             # Without a count message, an undefined slot read could hide a slot; only a fully readable day is safe.
             raise HomeAssistantError(
                 f"Not every time slot of {day} can be read on this controller; nothing was changed"
@@ -134,14 +144,14 @@ class TimerProgramAccess:
         if last_read is None:
             raise HomeAssistantError(f"{self.prefix}_{day} was not read before the change; nothing was changed")
         self.ensure_no_hidden_slots(day, last_read)
-        readable = self.readable_slots.get(day, MAX_SLOTS_PER_DAY)
+        readable = self.readable_slots.get(day, last_read.limit)
         if len(slots) > readable:
             # A slot the configuration cannot read back could neither be checked nor shown (issue #208 config).
             raise HomeAssistantError(
                 f"This controller configuration can only read {readable} time slot(s) per day; nothing was changed"
             )
         try:
-            writes = build_day_writes(slots, with_temperature, default_temperature)
+            writes = build_day_writes(slots, with_temperature, default_temperature, last_read.limit)
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
         name = f"{self.prefix}_{day}"
@@ -179,7 +189,7 @@ class TimerProgramAccess:
         try:
             if not before.with_temperature:
                 raise TimerProgramError(f"The temperatures of {day} could not be read")
-            restore = build_day_writes(before.slots, True, None)
+            restore = build_day_writes(before.slots, True, None, before.limit)
         except TimerProgramError as exc:
             raise HomeAssistantError(f"{exc}; nothing was changed") from exc
         async with self.coordinator.timer_day_lock:

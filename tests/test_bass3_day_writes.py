@@ -88,7 +88,7 @@ def test_day_write_definition_matches_the_tested_one() -> None:
     graph = tc.DISCOVERY.DiscoveryService.build_device_graph(
         load_find_lines("community/geniaset_bass3_discovery.yaml", after=True)
     )
-    writes = [d for d in tc.RUNTIME_DEFINITIONS.bass3_timer_definitions(graph) if d.startswith("w,")]
+    writes = [d for d in tc.RUNTIME_DEFINITIONS.b555_timer_definitions(graph) if d.startswith("w,")]
 
     assert (
         "w,bass,Z1CoolingTimer_MondayB555,,,15,B555,a6000100,slot,,UCH,,,,count,,UCH,,,,from,,HTM,,,,to,,HTM,,,,"
@@ -105,10 +105,10 @@ def test_day_write_definition_matches_the_tested_one() -> None:
 def test_day_writes_survive_rediscovery() -> None:
     lines = load_find_lines("community/geniaset_bass3_discovery.yaml", after=True)
     build = tc.DISCOVERY.DiscoveryService.build_device_graph
-    first = tc.RUNTIME_DEFINITIONS.bass3_timer_definitions(build(lines))
+    first = tc.RUNTIME_DEFINITIONS.b555_timer_definitions(build(lines))
     listed = [f"{p[1]} {p[2]} = no data stored" for d in first if (p := d.split(",", 3))]
 
-    assert tc.RUNTIME_DEFINITIONS.bass3_timer_definitions(build(lines + listed)) == first
+    assert tc.RUNTIME_DEFINITIONS.b555_timer_definitions(build(lines + listed)) == first
 
 
 # Intent: a changed day is rewritten whole, slot 0 first, with the same count, and read back.

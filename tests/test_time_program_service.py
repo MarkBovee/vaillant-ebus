@@ -92,6 +92,8 @@ def _coordinator(program: _FakeProgram, zones: dict[str, str] | None = None) -> 
     coordinator.async_request_refresh = AsyncMock()
     # Mirrors the live coordinator: a program is writable unless the integration reads it over its own B555 set.
     coordinator.timer_program_read_only = MagicMock(return_value=False)
+    # No B555 slot set: the program has the three slot messages of ebusd's configuration.
+    coordinator.timer_program_slot_limit = MagicMock(return_value=None)
     return coordinator
 
 

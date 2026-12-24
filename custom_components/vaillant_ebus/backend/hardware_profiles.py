@@ -178,6 +178,24 @@ BASS3_SW0708 = HardwareProfile(
         "status 0 and read-back; 1 refused, 4 slot out of order); community CSV R91g / upstream PR #707"
     ),
 )
+# BASV0 SW0217/HW8803 (sensoCOMFORT VRC 720f, contributor howlettonline) loads ebusd's `15.basv.csv`, whose weekly
+# programs are the B524 day messages (`Z1Timer_Monday`, ...) that this controller answers with
+# `ERR: invalid position in decode`. It answers the same B555 messages as the BASS3 instead: `a3` limits, `a4` slot
+# counts and `a5` slots, with up to 12 heating and cooling slots a day and 3 for hot water and circulation. The
+# contributor also wrote cooling, hot water and heating days over B555 `a6` on 2026-12-21 (status 0, read back, shown
+# on the controller); the integration's own write is tested against a simulated controller only.
+BASV0_SW0217 = HardwareProfile(
+    name="basv0_sw0217",
+    scan_type="basv0",
+    device_type="HEATING_CONTROLLER",
+    sw=frozenset({"0217"}),
+    hw=frozenset({"8803"}),
+    scan_address="scan.15",
+    evidence=(
+        "contributor's bus 2026-12-21: read-only `a3`/`a4`/`a5` reads of all four programs "
+        "(tests/fixtures/community/basv0_sw0217_b555_timer_reads.yaml), B524 day reads answer invalid position"
+    ),
+)
 # HW5103 heat pumps answer b511/07 with the Status07 layout (upstream ebusd-configuration PR #614).
 HMU00_HW5103 = HardwareProfile(
     name="hmu00_hw5103", scan_type="hmu00", hw=frozenset({"5103"}), evidence="upstream PR #614"
