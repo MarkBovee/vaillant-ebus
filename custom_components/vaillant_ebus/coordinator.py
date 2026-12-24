@@ -123,6 +123,8 @@ PLACEHOLDER_POLL_INTERVAL = timedelta(minutes=15)
 ENERGY_POLL_INTERVAL = timedelta(minutes=5)
 # Register-cache entry that holds the last proven heat pump product name (issue #310).
 HEAT_PUMP_PRODUCT_CACHE_KEY = "_heat_pump_product"
+# Cache key of the quick veto messages the integration defined, `;`-separated casefolded `circuit.name` (issue #319).
+QUICK_VETO_CACHE_KEY = "_quick_veto_defined"
 # The program prefix of a weekly timer message (`SilentTimer_Monday`, `Z1Timer_Tuesday1`, `HwcTimer_Timeslots`).
 _TIMER_PROGRAM_MESSAGE = re.compile(r"^([a-z][a-z0-9]*timer)_", re.IGNORECASE)
 # How long ebusd may stay unusable (no connection or no device graph) before the last values are marked unavailable.
@@ -438,6 +440,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         self._graph: DeviceGraph | None = None
         self._last_find_keys: set[str] = set()
         self._remembered_heat_pump = ""
+        # Quick veto registers this integration defined, kept in the register cache. After a restart ebusd still lists
+        # them, and by name alone they look like ebusd's own, so they would never be defined again (issue #319).
+        self._quick_veto_defined: set[str] = set()
         self._cancel_delayed_rediscovery: Callable[[], None] | None = None
         self._delayed_rediscovery_scheduled = False
         self._delayed_rediscovery_retry_count = 0
@@ -642,10 +647,13 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         return (resolved, prefix.casefold()) in read_only_timer_programs(self._graph)
 
     # Whether the quick veto registers of this circuit are the integration's own, so a value must prove them (#319).
-    def quick_veto_needs_values(self, circuit: str) -> bool:
+    def quick_veto_needs_values(self, circuit: str, zone: str) -> bool:
         target = quick_veto_zones(self._graph)
         resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
-        return target is not None and target[0].casefold() == resolved
+        if target is None or target[0].casefold() != resolved:
+            return False
+        # Only for messages this integration defined: ebusd's own registers behave as before.
+        return any(key.startswith(f"{resolved}.{zone.casefold()}quickveto") for key in self._quick_veto_defined)
 
     # Whether a weekly program is one message per weekday (VRT 350, VRC 470, issue #317).
     def timer_program_day_message(self, circuit: str, prefix: str) -> bool:
@@ -704,6 +712,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if self._stopped or self._unload_requested:
             return
         self._remembered_heat_pump = str(cache.get(HEAT_PUMP_PRODUCT_CACHE_KEY, ""))
+        self._quick_veto_defined |= set(filter(None, str(cache.get(QUICK_VETO_CACHE_KEY, "")).split(";")))
         find_lines: list[str] = []
         cached_registers: dict[str, EbusdRegister] = {}
         seen_keys: set[str] = set()
@@ -1756,7 +1765,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # Month variants carry a date payload that must also roll over while
         # connected. Only changed or previously failed definitions are sent.
         defines = build_runtime_defines(
-            self._graph, datetime.now(), self._withheld_runtime_registers, frozenset(self.runtime_defined_key_folds())
+            self._graph,
+            datetime.now(),
+            self._withheld_runtime_registers,
+            frozenset(self.runtime_defined_key_folds() | self._quick_veto_defined),
         )
         defined = 0
         unavailable: list[str] = []
@@ -1778,6 +1790,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 else:
                     self._runtime_definitions[key] = definition
                     self._runtime_define_results[key] = "ok"
+                    if "quickveto" in name.casefold():
+                        self._quick_veto_defined.add(f"{circuit}.{name}".casefold())
                     defined += 1
                     _LOGGER.debug("Runtime register defined: %s", name)
             except Exception as exc:
@@ -1828,10 +1842,17 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                     values[value_key] = translated
         if self._stopped or self._unload_requested:
             return {}
-        await self._async_save_cache({**values, **held, **self._heat_pump_product_cache()})
+        await self._async_save_cache({**values, **held, **self._remembered_cache_entries()})
         if self._stopped or self._unload_requested:
             return {}
         return values
+
+    # What the register cache keeps besides values. The keys have no dot, so the loader never takes them for registers.
+    def _remembered_cache_entries(self) -> dict[str, str]:
+        entries = self._heat_pump_product_cache()
+        if self._quick_veto_defined:
+            entries[QUICK_VETO_CACHE_KEY] = ";".join(sorted(self._quick_veto_defined))
+        return entries
 
     # The product name to keep in the register cache, so a restart names new entities right before the bus scan is
     # read (issue #310). The key has no dot, so the cache loader never takes it for a register.

@@ -137,11 +137,12 @@ class TimerProgramAccess:
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
 
-    # Refuse to write a day that holds, or would get, more slots than have a tested write on this controller (BASS3:
-    # three, though it holds twelve, issue #307): a longer day would be rewritten without its later slots.
+    # Refuse a day that holds, or would get, more slots than may be written here: the program's own count, or fewer
+    # where no longer write is tested (BASS3 holds twelve, three are written, issue #307). A longer day would be
+    # rewritten without its later slots. Callers of several days check all of them before the first write.
     def ensure_writable_size(self, day: str, stored: int, requested: int) -> None:
-        limit = self.coordinator.timer_program_write_limit(self.circuit, self.prefix)
-        if limit is not None and max(stored, requested) > limit:
+        limit = self.coordinator.timer_program_write_limit(self.circuit, self.prefix) or self.slot_limit
+        if max(stored, requested) > limit:
             raise HomeAssistantError(
                 f"Only days of at most {limit} time slots can be changed on this controller ({day}); "
                 "nothing was changed"
@@ -173,13 +174,13 @@ class TimerProgramAccess:
         if last_read is None:
             raise HomeAssistantError(f"{self.prefix}_{day} was not read before the change; nothing was changed")
         self.ensure_no_hidden_slots(day, last_read)
-        self.ensure_writable_size(day, max(len(last_read.slots), last_read.counted or 0), len(slots))
         readable = self.readable_slots.get(day, last_read.limit)
         if len(slots) > readable:
             # A slot the configuration cannot read back could neither be checked nor shown (issue #208 config).
             raise HomeAssistantError(
                 f"This controller configuration can only read {readable} time slot(s) per day; nothing was changed"
             )
+        self.ensure_writable_size(day, max(len(last_read.slots), last_read.counted or 0), len(slots))
         try:
             writes = build_day_writes(slots, with_temperature, default_temperature, last_read.limit)
         except TimerProgramError as exc:

@@ -1090,6 +1090,7 @@ async def test_basv_quick_veto_needs_answered_registers(duration: str | None, wr
         values["basv.Z1QuickVetoDuration.value"] = duration
     with tempfile.TemporaryDirectory() as tmpdir:
         coordinator = _coordinator(tmpdir, graph, data={"ebusd": values})
+        coordinator._quick_veto_defined = {"basv.z1quickvetoduration", "basv.z1quickvetoenddate"}
         coordinator.async_write_register = AsyncMock(return_value=True)
         z1 = EbusdClimate(coordinator, _entry(), "z1", "basv")
 

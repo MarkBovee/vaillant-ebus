@@ -519,3 +519,23 @@ def test_slot_limits_match_the_captured_replies() -> None:
         assert answered == reply["slots"] == tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", reply["program"])
     for program, slots in capture["reported_slots"].items():
         assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", program) == slots
+
+
+# Intent: moving a slot onto a day with three or five slots writes nothing, and the slot stays where it was.
+# Why: the old day was rewritten first, so the refusal of the new day lost the slot.
+@pytest.mark.parametrize("target_slots", [3, 5])
+async def test_calendar_move_onto_a_full_day_writes_nothing(target_slots: int) -> None:
+    error = sys.modules["homeassistant.exceptions"].HomeAssistantError
+    with tempfile.TemporaryDirectory() as tmpdir:
+        calendar = _calendar(tmpdir, _Bass3(THREE_SLOTS))
+        monday = [TimeSlot(time(1, 0), time(2, 0), 27.0), TimeSlot(time(3, 0), time(4, 0), 27.0)]
+        tuesday = [TimeSlot(time(hour, 0), time(hour, 30), 27.0) for hour in range(5, 5 + target_slots)]
+        calendar._read_day = AsyncMock(side_effect=lambda day: (list(monday if day == "Monday" else tuesday), True))
+        calendar._write_day = AsyncMock()
+
+        with pytest.raises(error, match="at most 3 time slots"):
+            await calendar.async_update_event(
+                "Monday:0", {"dtstart": datetime(2026, 11, 3, 20, 0), "dtend": datetime(2026, 11, 3, 21, 0)}
+            )
+
+        calendar._write_day.assert_not_awaited()

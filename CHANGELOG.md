@@ -11,8 +11,8 @@
 - **VRT 350 thermostat.** It is now recognised and its temperatures and states are read again every poll or every
   15 minutes. Its hot water operation mode is a read-only sensor (it was a select).
 - **Time programs as read-only calendars** on the VRT 350 and the VRC 470. Thanks @cl20-ff and @ortaluis (issue #317).
-- **Quick veto on BASV and CTLV0 controllers.** The duration and end of a quick veto are now read and written. A quick
-  veto is only offered once the controller has answered them. This still needs a test on a real controller (issue #319).
+- **Quick veto on BASV and CTLV0 controllers.** The integration now reads the duration and end of a quick veto and can write the
+  duration. A quick veto is only offered once the controller has answered them. This still needs a test on a real controller (issue #319).
 - **HMUX0 SW0303.** Compressor runtime and start counters for heating and hot water, and run statistics. Thanks
   @lebe396 (issue #313).
 - **Backup heater of the VWZIO (SW0901 and SW0902).** Runtime, starts for heating and hot water, total hours and power.
