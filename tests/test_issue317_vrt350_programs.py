@@ -28,11 +28,13 @@ from vaillant_ebus.timer_access import TimerProgramAccess  # noqa: E402
 # Intent: an ebusd that answers every day message and records each command.
 # Why: a refused write must be proven by the commands that reached the bus.
 class _Vrt350:
-    # Start with no commands.
+    # Intent: start with no commands.
+    # Why: each test reads only its own.
     def __init__(self) -> None:
         self.commands: list[str] = []
 
-    # Answer one ebusd TCP command.
+    # Intent: answer one ebusd TCP command.
+    # Why: the reads need a day message, the writes must show up in the list.
     async def send(self, cmd: str) -> SendResult:
         self.commands.append(cmd)
         return SendResult(data=MONDAY if "Timer_" in cmd and cmd.startswith("read") else "ERR: element not found")

@@ -41,7 +41,7 @@ from .backend.entity_factory import (
 )
 from .backend.fallback_planner import fallback_candidate, plan_fallback_reads
 from .backend.graph_merge import is_stale_legacy_alias, merge_device_graphs, merge_entities
-from .backend.hardware_profiles import day_message_programs, unreliable_register_keys
+from .backend.hardware_profiles import day_message_programs, quick_veto_zones, unreliable_register_keys
 from .backend.mapping import (
     REGISTER_MAP,
     get_meta,
@@ -639,6 +639,12 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     def timer_program_read_only(self, circuit: str, prefix: str) -> bool:
         resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
         return (resolved, prefix.casefold()) in read_only_timer_programs(self._graph)
+
+    # Whether the quick veto registers of this circuit are the integration's own, so a value must prove them (#319).
+    def quick_veto_needs_values(self, circuit: str) -> bool:
+        target = quick_veto_zones(self._graph)
+        resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
+        return target is not None and target[0].casefold() == resolved
 
     # Whether a weekly program is one message per weekday (VRT 350, VRC 470, issue #317).
     def timer_program_day_message(self, circuit: str, prefix: str) -> bool:
@@ -1744,7 +1750,9 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # brine cooling. Verified live against ebusd; values are Wh. Day and
         # Month variants carry a date payload that must also roll over while
         # connected. Only changed or previously failed definitions are sent.
-        defines = build_runtime_defines(self._graph, datetime.now(), self._withheld_runtime_registers)
+        defines = build_runtime_defines(
+            self._graph, datetime.now(), self._withheld_runtime_registers, frozenset(self.runtime_defined_key_folds())
+        )
         defined = 0
         unavailable: list[str] = []
         for definition in defines:

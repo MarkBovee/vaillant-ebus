@@ -1076,3 +1076,27 @@ async def test_confirm_refresh_timer_runs_on_the_event_loop(monkeypatch: pytest.
         z1.hass.async_create_task.assert_called_once()
         await z1.hass.async_create_task.call_args.args[0]
         coordinator.async_request_refresh.assert_awaited_once()
+
+
+# Intent: on a BASV the duration and end date have to hold a value before a quick veto is written.
+# Why: issue #319 - the integration defines them itself, so being listed proves nothing about the controller.
+@pytest.mark.parametrize(("duration", "written"), [(None, False), ("3", True)])
+async def test_basv_quick_veto_needs_answered_registers(duration: str | None, written: bool) -> None:
+    lines = load_find_lines("community/arotherm_basv_boost_off_discovery.yaml")
+    listed = [f"basv Z1QuickVeto{name} = no data stored" for name in ("Duration", "EndDate", "EndTime")]
+    graph = tc.DISCOVERY.DiscoveryService.build_device_graph([*lines, *listed])
+    values = {"basv.Z1OpMode.value": "auto", "basv.Z1QuickVetoEndDate.value": "01.01.2019"}
+    if duration is not None:
+        values["basv.Z1QuickVetoDuration.value"] = duration
+    with tempfile.TemporaryDirectory() as tmpdir:
+        coordinator = _coordinator(tmpdir, graph, data={"ebusd": values})
+        coordinator.async_write_register = AsyncMock(return_value=True)
+        z1 = EbusdClimate(coordinator, _entry(), "z1", "basv")
+
+        if written:
+            await z1.async_set_temperature(temperature=22.0)
+        else:
+            with pytest.raises(MockHomeAssistantError, match="Quick veto is unavailable for Z1"):
+                await z1.async_set_temperature(temperature=22.0)
+
+        assert bool(coordinator.async_write_register.await_count) is written

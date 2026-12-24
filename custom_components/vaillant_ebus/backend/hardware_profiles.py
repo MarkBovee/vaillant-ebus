@@ -259,6 +259,22 @@ VRT350_PLAIN_READ_REGISTERS = frozenset(
         "Time",
     }
 )
+# Controllers whose ebusd configuration may lack the quick veto duration and end registers of a zone (issue #319):
+# the BASV family and CTLV0 (frame `b524 020003002600` answering 3 h; a BASV3 reporter's end date and time reads).
+BASV_QUICK_VETO = HardwareProfile(
+    name="basv_quick_veto",
+    scan_type="basv",
+    device_type="HEATING_CONTROLLER",
+    prefix_match=True,
+    evidence="issue #319 reads on BASV3 SW0662; upstream 15.ctlv2.csv layout",
+)
+CTLV0_QUICK_VETO = HardwareProfile(
+    name="ctlv0_quick_veto",
+    scan_type="ctlv0",
+    device_type="HEATING_CONTROLLER",
+    evidence="issue #319; ecotec_vrt380_15700 capture lists Z1QuickVetoTemp without the duration",
+)
+QUICK_VETO_PROFILES = (BASV_QUICK_VETO, CTLV0_QUICK_VETO)
 # Any BAI boiler interface (`BAI00`, ...). ebusd's `bai` CSV defines the boiler's live values and counters as plain `r`;
 # the re-read rule nominates them on every node this profile matches, so a heat pump that lists the same names
 # (`HcHours`, `HcStarts`) gets no extra reads.
@@ -431,7 +447,7 @@ def controller_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str
     controller = graph.heating_controller_result().node if graph is not None else None
     if graph is None or controller is None or not node_matches(profile, controller):
         return None
-    scan_type = profile.scan_type.casefold()
+    scan_type = controller.scan_type.casefold()
     rows = [row for row in graph.scan_identities if row.scan_type.casefold() == scan_type]
     if not rows or not all(row.complete for row in rows):
         return None
@@ -467,6 +483,17 @@ def day_message_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, str]
             for day in WEEKDAYS
         )
     )
+
+
+# The resolved controller and its zone numbers whose quick veto registers the integration may define: it matches a
+# quick veto profile and ebusd lists the zone's `QuickVetoTemp`.
+def quick_veto_zones(graph: DeviceGraph | None) -> tuple[str, tuple[int, ...]] | None:
+    owner = next((found for profile in QUICK_VETO_PROFILES if (found := controller_owner(graph, profile))), None)
+    if graph is None or owner is None:
+        return None
+    keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)}
+    zones = tuple(number for number in (1, 2, 3) if f"{owner}.z{number}quickvetotemp".casefold() in keys)
+    return (owner, zones) if zones else None
 
 
 # Whether a complete scan row is covered by a profile (used where the owner comes from scan rows).

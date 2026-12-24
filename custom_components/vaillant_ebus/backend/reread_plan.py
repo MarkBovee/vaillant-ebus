@@ -30,6 +30,7 @@ from .hardware_profiles import (
     has_current_unique_scan_identity,
     node_matches,
     profile_owner,
+    quick_veto_zones,
 )
 from .mapping import (
     HMUX0_SW0407_ACTIVE_READ_REGISTERS,
@@ -273,6 +274,19 @@ def _day_message_program_reads(graph: DeviceGraph, _definitions: Mapping[str, st
     return [(circuit, f"{prefix}_{day}") for circuit, prefix in sorted(day_message_programs(graph)) for day in WEEKDAYS]
 
 
+# Nominate the quick veto duration and end of a BASV or CTLV0 zone (issue #319), by name: after a Home Assistant
+# restart ebusd still holds the integration's plain-`r` definitions, which it never polls.
+def _quick_veto_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
+    target = quick_veto_zones(graph)
+    if target is None:
+        return []
+    owner, zones = target
+    names = frozenset(
+        f"Z{number}QuickVeto{suffix}" for number in zones for suffix in ("Duration", "EndDate", "EndTime")
+    )
+    return _discovered_reads(graph, names, owner)
+
+
 # Nominate the E7C room controller values (issue #281) on the circuit where `find` lists them. They are plain `r` in
 # ebusd's `15.e7c.csv`, so the room temperature and the setpoint stood still from the first read on.
 def _e7c_room_controller_reads(graph: DeviceGraph, _definitions: Mapping[str, str]) -> list[Read]:
@@ -496,6 +510,7 @@ REREAD_RULES: tuple[RereadRule, ...] = (
     RereadRule("#227 VRC470", Cadence.ENERGY_INTERVAL, _vrc470_plain_reads),
     RereadRule("#317 VRT350", Cadence.ENERGY_INTERVAL, _vrt350_plain_reads),
     RereadRule("#317 timers", Cadence.ENERGY_INTERVAL, _day_message_program_reads),
+    RereadRule("#319", Cadence.ENERGY_INTERVAL, _quick_veto_reads),
     RereadRule("#227 BAI", Cadence.ENERGY_INTERVAL, _boiler_plain_reads),
     RereadRule("#171", Cadence.EVERY_POLL, _hmux0_precise_temperatures),
     RereadRule("#213", Cadence.EVERY_POLL, hmux0_sw0407_active_reads),

@@ -31,6 +31,7 @@ from .hardware_profiles import (
     day_message_programs,
     node_matches,
     profile_owner,
+    quick_veto_zones,
     scan_matches,
 )
 from .mapping import (
@@ -910,11 +911,43 @@ def _ebusd_supplies_heat_pump_config(graph: DeviceGraph, circuit: str, definitio
     return False
 
 
+# Quick veto duration and end of each zone for a BASV or CTLV0 (issue #319), with the layout of ebusd's `15.ctlv2.csv`.
+# A register ebusd lists without one of our definitions comes from its own configuration and is left alone.
+def _quick_veto_definitions(graph: DeviceGraph, runtime_defined: frozenset[str]) -> list[str]:
+    target = quick_veto_zones(graph)
+    if target is None:
+        return []
+    circuit, zones = target
+    keys = {key.casefold() for key in (*graph.raw_registers, *graph.placeholder_registers)} - runtime_defined
+    definitions: list[str] = []
+    for number in zones:
+        for suffix, ident, data_type, writable in (
+            ("Duration", "2600", "EXP", True),
+            ("EndTime", "1e00", "HTI", False),
+            ("EndDate", "2400", "HDA:3", False),
+        ):
+            name = f"Z{number}QuickVeto{suffix}"
+            if f"{circuit}.{name}".casefold() in keys:
+                continue
+            zone = f"{number - 1:02x}"
+            definitions.append(
+                f"r,{circuit},{name},{name},31,15,B524,020003{zone}{ident},value,,IGN:4,,,,value,,{data_type}"
+            )
+            if writable:
+                definitions.append(f"w,{circuit},{name},{name},31,15,B524,020103{zone}{ident},value,,{data_type}")
+    return definitions
+
+
 # Compile the full list of runtime define strings for the graph's hardware.
 # Keeping this pure lets tests assert the exact definitions per capture without a coordinator. The optional
 # `withheld` set collects the (circuit, register) pairs whose definition was left out because the owner cannot
 # answer it, so the read planner can skip them too (issue #179).
-def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple[str, str]] | None = None) -> list[str]:
+def build_runtime_defines(
+    graph: DeviceGraph,
+    now: datetime,
+    withheld: set[tuple[str, str]] | None = None,
+    runtime_defined: frozenset[str] = frozenset(),
+) -> list[str]:
     withheld_registers = withheld if withheld is not None else set()
     date_bytes = b516_date_bytes(now)
     defines = [
@@ -1120,6 +1153,8 @@ def build_runtime_defines(graph: DeviceGraph, now: datetime, withheld: set[tuple
             return definition
         parts[1] = resolved
         return ",".join(parts)
+
+    defines.extend(_quick_veto_definitions(graph, runtime_defined))
 
     # B524 Hc1/Hc2 state reads stay metadata-only until a hardware-scoped capture proves safe polling.
     controller_node = graph.heating_controller_result().node if graph is not None else None

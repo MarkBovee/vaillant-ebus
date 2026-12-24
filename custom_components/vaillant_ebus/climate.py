@@ -247,6 +247,13 @@ class EbusdClimate(
             return False
         if any(status is None for status in statuses):
             return None
+        # Where the integration defines the duration and end date itself (BASV, CTLV0, issue #319), the listing proves
+        # nothing: the controller has to have answered them, or nothing is written.
+        if self.coordinator.quick_veto_needs_values(circuit) is True and any(
+            not _value(self.coordinator, f"{self._zn}{register}", circuit)
+            for register in ("QuickVetoDuration", "QuickVetoEndDate")
+        ):
+            return False
         return True
 
     # Report whether this zone can write its complete holiday register set.
