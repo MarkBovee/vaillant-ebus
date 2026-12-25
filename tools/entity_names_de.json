@@ -1669,6 +1669,12 @@
    "sensor"
   ]
  },
+ "Maximum Temperature": {
+  "de": "Maximaltemperatur",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Min Air Humidity": {
   "de": "Min. Luftfeuchte",
   "platforms": [

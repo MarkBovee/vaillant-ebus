@@ -287,6 +287,7 @@ ENTITY_NAMES: dict[str, tuple[str, tuple[str, ...]]] = {
     "Maximum Residual Pump Head (D.231)": ("maximum_residual_pump_head_d_231", ("sensor",)),
     "Maximum Return Temperature": ("maximum_return_temperature", ("sensor",)),
     "Maximum Room Temperature": ("maximum_room_temperature", ("sensor",)),
+    "Maximum Temperature": ("maximum_temperature", ("sensor",)),
     "Min Air Humidity": ("min_air_humidity", ("sensor",)),
     "Min Cooling Temp (HC{circuit})": ("min_cooling_temp_hc_n", ("number",)),
     "Min Flow Temp Cooling (HC{circuit})": ("min_flow_temp_cooling_hc_n", ("number",)),

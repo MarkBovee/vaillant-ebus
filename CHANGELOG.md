@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.19.3 - 2026-12-25
+
+🎄 **MERRY CHRISTMAS!** 🎄
+
+### Fixed
+
+- **geoTHERM hot water temperature names.** "Temperature" is now "Current Temperature", and "Setpoint Temperature" is
+  now "Maximum Temperature", which new installations switch off. An existing entity keeps its entity id and stays on.
+  Thanks @GitMensch (issue #318).
+
+### Changed
+
+- **Cleaning up stale entities no longer takes one click per entity.** The repair and **Purge Stale Entities** now
+  have a tick box per group: remove all stale entities, switch off all entities without data, remove all empty devices.
+  To keep a few, choose per item and remove them from the prefilled selection. Nothing is ticked by default, and
+  customized or possibly active zone entities are still only removed one by one. The preview now lists every item
+  instead of the first 15.
+
 ## 1.19.2 - 2026-12-24
 
 ### Fixed

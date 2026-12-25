@@ -199,59 +199,96 @@ class VaillantOptionsFlow(OptionsFlow):
             menu_options=["settings", "purge_entities", "rediscover", "export_dump"],
         )
 
-    # Preview cleanup candidates and apply only the unchanged rows explicitly selected by the user.
+    # First cleanup step: preview the candidates and take whole groups with one tick each.
     async def async_step_purge_entities(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        entry_id = self._config_entry.entry_id
-        registry = entity_registry.async_get(self.hass)
+        report = await self._async_cleanup_report()
+        if report is None:
+            return self.async_abort(reason="purge_unavailable")
+        if user_input is None:
+            if not report.has_manual_work:
+                return self.async_abort(reason="nothing_to_purge")
+            registry, devices = self._cleanup_registries()
+            self._cleanup_preview = cleanup_selection.make_preview(report, registry, devices[1])
+            if not cleanup_selection.has_bulk_groups(self._cleanup_preview):
+                return self._show_purge_items({})
+            return self.async_show_form(
+                step_id="purge_entities",
+                description_placeholders=cleanup.report_placeholders(report),
+                data_schema=cleanup_selection.bulk_schema(self._cleanup_preview),
+            )
+        if self._cleanup_preview is None:
+            return self.async_abort(reason="purge_selection_changed")
+        picks = cleanup_selection.bulk_picks(self._cleanup_preview, user_input)
+        if cleanup_selection.needs_item_step(self._cleanup_preview, user_input):
+            return self._show_purge_items(picks)
+        return self._apply_purge(report, picks)
+
+    # Second cleanup step: pick item by item, starting from what the first step ticked.
+    async def async_step_purge_items(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        report = await self._async_cleanup_report()
+        if report is None:
+            return self.async_abort(reason="purge_unavailable")
+        if user_input is None or self._cleanup_preview is None:
+            return self.async_abort(reason="purge_selection_changed")
+        return self._apply_purge(report, user_input)
+
+    # Return the entity registry and the device registry with the device rows of this entry.
+    def _cleanup_registries(self) -> tuple[Any, tuple[Any, list[Any]]]:
         devices = device_registry.async_get(self.hass)
-        device_entries = device_registry.async_entries_for_config_entry(devices, entry_id)
+        entries = device_registry.async_entries_for_config_entry(devices, self._config_entry.entry_id)
+        return entity_registry.async_get(self.hass), (devices, entries)
+
+    # Build the current cleanup report, or None while discovery cannot be trusted.
+    async def _async_cleanup_report(self) -> cleanup.OrphanReport | None:
+        entry_id = self._config_entry.entry_id
+        registry, (_devices, device_entries) = self._cleanup_registries()
         coordinator = self.hass.data.get(DOMAIN, {}).get(entry_id)
         report = cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
         if report is None or not await coordinator._async_bus_scan_settled():
             _LOGGER.warning("Refusing to purge Vaillant eBUS entities without a settled, active discovery")
-            return self.async_abort(reason="purge_unavailable")
-        device_entries = device_registry.async_entries_for_config_entry(devices, entry_id)
+            return None
         if self.hass.data.get(DOMAIN, {}).get(entry_id) is not coordinator:
-            return self.async_abort(reason="purge_unavailable")
-        report = cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
-        if report is None:
-            return self.async_abort(reason="purge_unavailable")
-        if user_input is not None:
-            if self._cleanup_preview is None:
-                return self.async_abort(reason="purge_selection_changed")
-            selection = cleanup_selection.resolve_selection(
-                self._cleanup_preview, report, registry, device_entries, user_input
-            )
-            if selection is None:
-                return self.async_abort(reason="purge_selection_changed")
-            if not (selection.entities or selection.dormant or selection.devices):
-                return self.async_abort(reason="purge_not_confirmed")
-            removed, switched_off = cleanup_selection.apply_selection(
-                selection,
-                self._cleanup_preview,
-                registry,
-                devices,
-                device_entries,
-                self.hass.states,
-                DOMAIN,
-                entry_id,
-                RegistryEntryDisabler.INTEGRATION,
-            )
-            _LOGGER.info(
-                "Removed %d selected Vaillant eBUS entities and %d empty devices; switched off %d entities",
-                removed.entities,
-                removed.devices,
-                switched_off,
-            )
-            return self.async_abort(reason="entities_purged")
-        if not report.has_manual_work:
-            return self.async_abort(reason="nothing_to_purge")
-        self._cleanup_preview = cleanup_selection.make_preview(report, registry, device_entries)
+            return None
+        registry, (_devices, device_entries) = self._cleanup_registries()
+        return cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
+
+    # Show the item lists with the given groups already selected.
+    def _show_purge_items(self, picks: dict[str, list[str]]) -> FlowResult:
+        assert self._cleanup_preview is not None
         return self.async_show_form(
-            step_id="purge_entities",
-            description_placeholders=cleanup.report_placeholders(report),
-            data_schema=cleanup_selection.form_schema(self._cleanup_preview),
+            step_id="purge_items",
+            description_placeholders=cleanup.report_placeholders(self._cleanup_preview.report),
+            data_schema=cleanup_selection.form_schema(self._cleanup_preview, picks),
         )
+
+    # Apply the selected ids, but only while they still match the preview.
+    def _apply_purge(self, report: cleanup.OrphanReport, picked: dict[str, Any]) -> FlowResult:
+        assert self._cleanup_preview is not None
+        entry_id = self._config_entry.entry_id
+        registry, (devices, device_entries) = self._cleanup_registries()
+        selection = cleanup_selection.resolve_selection(self._cleanup_preview, report, registry, device_entries, picked)
+        if selection is None:
+            return self.async_abort(reason="purge_selection_changed")
+        if not (selection.entities or selection.dormant or selection.devices):
+            return self.async_abort(reason="purge_not_confirmed")
+        removed, switched_off = cleanup_selection.apply_selection(
+            selection,
+            self._cleanup_preview,
+            registry,
+            devices,
+            device_entries,
+            self.hass.states,
+            DOMAIN,
+            entry_id,
+            RegistryEntryDisabler.INTEGRATION,
+        )
+        _LOGGER.info(
+            "Removed %d selected Vaillant eBUS entities and %d empty devices; switched off %d entities",
+            removed.entities,
+            removed.devices,
+            switched_off,
+        )
+        return self.async_abort(reason="entities_purged")
 
     # Options step: after confirmation, reconnect to ebusd and rebuild the discovery graph.
     async def async_step_rediscover(self, user_input: dict[str, Any] | None = None) -> FlowResult:

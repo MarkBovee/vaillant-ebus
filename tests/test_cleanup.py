@@ -297,19 +297,15 @@ def test_remove_orphans_keeps_a_device_the_user_customised() -> None:
     device_registry.async_remove_device.assert_not_called()
 
 
-# Intent: the confirmation text names the first orphans and counts the rest.
-# Why: a user can only confirm a removal after seeing what goes; a list of eighty rows would not fit a dialog.
-def test_preview_text_names_the_first_orphans_and_counts_the_rest() -> None:
-    orphans = [CLEANUP.OrphanEntity(f"sensor.x{number}", f"u{number}", f"Entity {number}") for number in range(20)]
+# Intent: the preview names every orphan.
+# Why: one tick selects a whole group, so a cut-off list would remove rows the user never saw.
+def test_preview_text_names_every_orphan() -> None:
+    orphans = [CLEANUP.OrphanEntity(f"sensor.o{i}", f"u{i}", f"Orphan {i}") for i in range(40)]
 
-    text = CLEANUP.preview_text(orphans, limit=3)
+    text = CLEANUP.preview_text(orphans)
 
-    assert text.splitlines() == [
-        "- Entity 0 (sensor.x0)",
-        "- Entity 1 (sensor.x1)",
-        "- Entity 2 (sensor.x2)",
-        "- ... and 17 more",
-    ]
+    assert len(text.splitlines()) == 40 and "sensor.o39" in text
+    assert CLEANUP.preview_text([]) == "- none"
 
 
 # Intent: build a coordinator stand-in with the attributes the report needs.
@@ -416,7 +412,7 @@ async def test_fix_flow_removes_only_selected_ambiguous_zone() -> None:
     flow, registry, devices = _flow(rows)
     await flow.async_step_confirm()
 
-    result = await flow.async_step_confirm({"zone_entities": ["climate.zone_2"]})
+    result = await flow.async_step_items({"zone_entities": ["climate.zone_2"]})
 
     assert result == {"type": "create_entry"}
     registry.async_remove.assert_called_once_with("climate.zone_2")
@@ -550,7 +546,7 @@ async def test_fix_flow_removes_the_orphans_on_confirm() -> None:
     flow, registry, _ = _flow([_row("sensor.gone", "ebusd_hmu_gone"), _row("sensor.gone2", "ebusd_hmu_gone2")])
 
     await flow.async_step_confirm()
-    result = await flow.async_step_confirm({"entities": ["sensor.gone"]})
+    result = await flow.async_step_items({"entities": ["sensor.gone"]})
 
     assert result == {"type": "create_entry"}
     assert [call.args[0] for call in registry.async_remove.call_args_list] == ["sensor.gone"]
@@ -578,7 +574,7 @@ async def test_fix_flow_refuses_recovered_entity() -> None:
     await flow.async_step_confirm()
     states["sensor.gone"] = ("21", {})
 
-    result = await flow.async_step_confirm({"entities": ["sensor.gone"]})
+    result = await flow.async_step_items({"entities": ["sensor.gone"]})
 
     assert result == {"type": "abort"}
     registry.async_remove.assert_not_called()
@@ -591,7 +587,7 @@ async def test_fix_flow_refuses_when_scan_restarts() -> None:
     await flow.async_step_confirm()
     flow.hass.data[DOMAIN][ENTRY_ID]._async_bus_scan_settled.return_value = False
 
-    result = await flow.async_step_confirm({"entities": ["sensor.gone"]})
+    result = await flow.async_step_items({"entities": ["sensor.gone"]})
 
     assert result == {"type": "abort"}
     registry.async_remove.assert_not_called()
@@ -605,7 +601,7 @@ async def test_fix_flow_removes_the_device_that_is_left_empty() -> None:
     lookup.return_value = [_device("dev-zone2", {(DOMAIN, "z2")})]
 
     await flow.async_step_confirm()
-    await flow.async_step_confirm({"entities": ["sensor.gone"]})
+    await flow.async_step_items({"entities": ["sensor.gone"]})
 
     devices.async_remove_device.assert_not_called()
 
@@ -619,7 +615,7 @@ async def test_fix_flow_removes_an_empty_device_without_stale_entities() -> None
     lookup.return_value = [_device("dev-z2", {(DOMAIN, "z2")}, name="Zone 2", labels=set())]
 
     shown = await flow.async_step_confirm()
-    done = await flow.async_step_confirm({"devices": ["dev-z2"]})
+    done = await flow.async_step_items({"devices": ["dev-z2"]})
 
     assert shown == {"type": "form"} and done == {"type": "create_entry"}
     assert flow.async_show_form.call_args.kwargs["description_placeholders"]["device_count"] == "1"
@@ -816,7 +812,7 @@ async def test_fix_flow_confirm_switches_dormant_off_and_removes_orphans() -> No
     flow, registry, _ = _flow(DORMANT_ROWS, states=DORMANT_STATES, entities=DORMANT_ENTITIES)
 
     await flow.async_step_confirm()
-    result = await flow.async_step_confirm({"entities": ["sensor.gone"], "dormant": ["sensor.storage_top"]})
+    result = await flow.async_step_items({"entities": ["sensor.gone"], "dormant": ["sensor.storage_top"]})
 
     assert result == {"type": "create_entry"}
     assert [call.args[0] for call in registry.async_remove.call_args_list] == ["sensor.gone"]
@@ -830,7 +826,7 @@ async def test_fix_flow_with_only_dormant_entities_shows_the_form_and_removes_no
     flow, registry, _ = _flow(rows, states={"sensor.storage_top": UNKNOWN}, entities=DORMANT_ENTITIES)
 
     shown = await flow.async_step_confirm()
-    done = await flow.async_step_confirm({"dormant": ["sensor.storage_top"]})
+    done = await flow.async_step_items({"dormant": ["sensor.storage_top"]})
 
     assert shown == {"type": "form"} and done == {"type": "create_entry"}
     registry.async_remove.assert_not_called()
@@ -910,3 +906,20 @@ def test_unread_registers_are_not_dormant() -> None:
     )
 
     assert [item.entity_id for item in report.dormant] == ["sensor.absent"]
+
+
+# Intent: the repair takes a whole group with one tick, and the item step applies what it submits.
+# Why: the repair has its own flow next to the options flow and both must offer the same two steps.
+async def test_fix_flow_bulk_tick_and_item_step() -> None:
+    flow, registry, _devices = _flow([_row("sensor.gone", "ebusd_hmu_gone")])
+    await flow.async_step_confirm()
+    await flow.async_step_confirm({"all_entities": True})
+    registry.async_remove.assert_called_once_with("sensor.gone")
+
+    flow, registry, _devices = _flow([_row("sensor.gone", "ebusd_hmu_gone")])
+    await flow.async_step_confirm()
+    await flow.async_step_confirm({"choose_individually": True})
+    assert flow.async_show_form.call_args.kwargs["step_id"] == "items"
+    registry.async_remove.assert_not_called()
+    await flow.async_step_items({"entities": ["sensor.gone"]})
+    registry.async_remove.assert_called_once_with("sensor.gone")

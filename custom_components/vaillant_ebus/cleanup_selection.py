@@ -11,6 +11,11 @@ from homeassistant.helpers import selector
 
 from . import cleanup
 
+# Tick box of the first step -> the group it selects as a whole. Customized and possibly active zone entities have no
+# tick box on purpose: removing them is only ever an item by item choice.
+BULK_FIELDS = {"all_entities": "entities", "all_dormant": "dormant", "all_devices": "devices"}
+CHOOSE_FIELD = "choose_individually"
+
 
 @dataclass(frozen=True)
 class CleanupPreview:
@@ -48,21 +53,64 @@ def make_preview(report: cleanup.OrphanReport, registry: Any, devices: Sequence[
     return CleanupPreview(report, fingerprints, device_fingerprints)
 
 
-# Build a separate, initially empty multi-select for each kind of cleanup action.
-def form_schema(preview: CleanupPreview) -> vol.Schema:
-    report = preview.report
-    groups = {
+# List the displayed candidates of every selection group as (id, label) pairs.
+def _group_items(report: cleanup.OrphanReport) -> dict[str, list[tuple[str, str]]]:
+    return {
         "entities": [(item.entity_id, item.label) for item in report.orphans],
         "customized_entities": [(item.entity_id, item.label) for item in report.customized_orphans],
         "zone_entities": [(item.entity_id, item.label) for item in report.ambiguous_zones],
         "dormant": [(item.entity_id, item.label) for item in report.dormant],
         "devices": [(item.device_id, item.label) for item in report.empty_devices],
     }
+
+
+# Report whether the first step has any tick box to show; without one the flow opens the item lists directly.
+def has_bulk_groups(preview: CleanupPreview) -> bool:
+    groups = _group_items(preview.report)
+    return any(groups[group] for group in BULK_FIELDS.values())
+
+
+# Report whether the item lists must follow the first step: the user asked for them, or some candidates can only be
+# picked there.
+def needs_item_step(preview: CleanupPreview, user_input: Mapping[str, Any]) -> bool:
+    report = preview.report
+    return user_input.get(CHOOSE_FIELD) is True or bool(report.customized_orphans or report.ambiguous_zones)
+
+
+# Turn the ticked boxes into the ids of the previewed groups, so "all" never includes a later arrival.
+def bulk_picks(preview: CleanupPreview, user_input: Mapping[str, Any]) -> dict[str, list[str]]:
+    groups = _group_items(preview.report)
+    return {
+        group: [item_id for item_id, _label in groups[group]]
+        for field, group in BULK_FIELDS.items()
+        if user_input.get(field) is True and groups[group]
+    }
+
+
+# Build the first step: one unticked box per group that can be taken as a whole. The box to open the item lists is
+# left out when those lists follow anyway.
+def bulk_schema(preview: CleanupPreview) -> vol.Schema:
+    groups = _group_items(preview.report)
+    fields: dict[Any, Any] = {
+        vol.Optional(field, default=False): bool for field, group in BULK_FIELDS.items() if groups[group]
+    }
+    if not needs_item_step(preview, {}):
+        fields[vol.Optional(CHOOSE_FIELD, default=False)] = bool
+    return vol.Schema(fields)
+
+
+# Build a separate multi-select for each kind of cleanup action, prefilled with what the first step picked.
+# The prefill is a suggested value with an empty default: a list the user clears may be left out of the submit, and a
+# prefilled default would then select everything again.
+def form_schema(preview: CleanupPreview, picks: Mapping[str, list[str]] | None = None) -> vol.Schema:
     fields: dict[Any, Any] = {}
-    for key, items in groups.items():
+    for key, items in _group_items(preview.report).items():
         if items:
             options = [{"value": item_id, "label": f"{label} ({item_id})"} for item_id, label in items]
-            fields[vol.Optional(key, default=[])] = selector.SelectSelector({"options": options, "multiple": True})
+            suggested = {"suggested_value": (picks or {}).get(key, [])}
+            fields[vol.Optional(key, default=[], description=suggested)] = selector.SelectSelector(
+                {"options": options, "multiple": True}
+            )
     return vol.Schema(fields)
 
 

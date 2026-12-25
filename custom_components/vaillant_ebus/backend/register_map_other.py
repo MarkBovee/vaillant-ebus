@@ -373,9 +373,12 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         icon="mdi:alert",
         entity_category="diagnostic",
     ),
-    # Issue #318: the hot water values of the geoTHERM, one per field.
+    # Issue #318: the hot water values of the geoTHERM, one per field. The names follow what the reporter reads on the
+    # unit: the first value is the maximum (not shown there), the third the current temperature, the last the setpoint.
     "hwc.Status.temp": RegisterMeta(
-        friendly_name="Setpoint Temperature",
+        friendly_name="Maximum Temperature",
+        enabled=False,
+        entity_category="diagnostic",
         unit="°C",
         device_class="temperature",
         state_class="measurement",
@@ -387,7 +390,7 @@ SYSTEM_AND_OTHER_REGISTERS: dict[str, RegisterMeta] = {
         fallback_read=False,
     ),
     "hwc.Status.temp_1": RegisterMeta(
-        friendly_name="Temperature",
+        friendly_name="Current Temperature",
         unit="°C",
         device_class="temperature",
         state_class="measurement",
