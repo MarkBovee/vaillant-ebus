@@ -53,61 +53,97 @@ class StaleEntitiesRepairFlow(RepairsFlow):
     async def async_step_init(self, user_input: dict[str, str] | None = None) -> FlowResult:
         return await self.async_step_confirm()
 
-    # Show the preview; on submit remove the listed orphans and finish, which clears the issue.
+    # First step: show the preview and take whole groups with one tick each.
     # Nothing may be removed before the user submits, and the list must be true at that moment.
     async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
-        registry = entity_registry.async_get(self.hass)
-        devices = device_registry.async_get(self.hass)
-        device_entries = device_registry.async_entries_for_config_entry(devices, self._entry_id)
-        report = cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
-        if report is None or not await coordinator._async_bus_scan_settled():
-            return self.async_abort(reason="cleanup_unavailable")
-        device_entries = device_registry.async_entries_for_config_entry(devices, self._entry_id)
-        if self.hass.data.get(DOMAIN, {}).get(self._entry_id) is not coordinator:
-            return self.async_abort(reason="cleanup_unavailable")
-        report = cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
+        report = await self._async_cleanup_report()
         if report is None:
             return self.async_abort(reason="cleanup_unavailable")
-        if user_input is None and report.has_work:
-            # The issue's counts date from the last 15-minute check; show what the dialog lists now (issue #305).
-            await async_create_stale_entities(self.hass, self._entry_id, cleanup.report_placeholders(report))
-        if user_input is not None:
-            if self._cleanup_preview is None:
-                return self.async_abort(reason="selection_changed")
-            selection = cleanup_selection.resolve_selection(
-                self._cleanup_preview, report, registry, device_entries, user_input
+        if user_input is None:
+            if report.has_work:
+                # The issue's counts date from the last 15-minute check; show what the dialog lists now (issue #305).
+                await async_create_stale_entities(self.hass, self._entry_id, cleanup.report_placeholders(report))
+            if not report.has_manual_work:
+                return self.async_create_entry(data={})
+            registry, _devices, device_entries = self._cleanup_registries()
+            self._cleanup_preview = cleanup_selection.make_preview(report, registry, device_entries)
+            if not cleanup_selection.has_bulk_groups(self._cleanup_preview):
+                return self._show_items({})
+            return self.async_show_form(
+                step_id="confirm",
+                data_schema=cleanup_selection.bulk_schema(self._cleanup_preview),
+                description_placeholders=cleanup.report_placeholders(report),
             )
-            if selection is None:
-                return self.async_abort(reason="selection_changed")
-            if not (selection.entities or selection.dormant or selection.devices):
-                return self.async_abort(reason="nothing_selected")
-            removed, switched_off = cleanup_selection.apply_selection(
-                selection,
-                self._cleanup_preview,
-                registry,
-                devices,
-                device_entries,
-                self.hass.states,
-                DOMAIN,
-                self._entry_id,
-                RegistryEntryDisabler.INTEGRATION,
-            )
-            _LOGGER.info(
-                "Removed %d selected Vaillant eBUS entities and %d empty devices; switched off %d entities",
-                removed.entities,
-                removed.devices,
-                switched_off,
-            )
-            return self.async_create_entry(data={})
-        if not report.has_manual_work:
-            return self.async_create_entry(data={})
-        self._cleanup_preview = cleanup_selection.make_preview(report, registry, device_entries)
+        if self._cleanup_preview is None:
+            return self.async_abort(reason="selection_changed")
+        picks = cleanup_selection.bulk_picks(self._cleanup_preview, user_input)
+        if cleanup_selection.needs_item_step(self._cleanup_preview, user_input):
+            return self._show_items(picks)
+        return self._apply(report, picks)
+
+    # Second step: pick item by item, starting from what the first step ticked.
+    async def async_step_items(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        report = await self._async_cleanup_report()
+        if report is None:
+            return self.async_abort(reason="cleanup_unavailable")
+        if user_input is None or self._cleanup_preview is None:
+            return self.async_abort(reason="selection_changed")
+        return self._apply(report, user_input)
+
+    # Return the entity registry, the device registry and the device rows of this entry.
+    def _cleanup_registries(self) -> tuple[Any, Any, list[Any]]:
+        devices = device_registry.async_get(self.hass)
+        entries = device_registry.async_entries_for_config_entry(devices, self._entry_id)
+        return entity_registry.async_get(self.hass), devices, entries
+
+    # Build the current cleanup report, or None while discovery cannot be trusted.
+    async def _async_cleanup_report(self) -> cleanup.OrphanReport | None:
+        coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
+        registry, _devices, device_entries = self._cleanup_registries()
+        report = cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
+        if report is None or not await coordinator._async_bus_scan_settled():
+            return None
+        if self.hass.data.get(DOMAIN, {}).get(self._entry_id) is not coordinator:
+            return None
+        registry, _devices, device_entries = self._cleanup_registries()
+        return cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
+
+    # Show the item lists with the given groups already selected.
+    def _show_items(self, picks: dict[str, list[str]]) -> FlowResult:
+        assert self._cleanup_preview is not None
         return self.async_show_form(
-            step_id="confirm",
-            data_schema=cleanup_selection.form_schema(self._cleanup_preview),
-            description_placeholders=cleanup.report_placeholders(report),
+            step_id="items",
+            data_schema=cleanup_selection.form_schema(self._cleanup_preview, picks),
+            description_placeholders=cleanup.report_placeholders(self._cleanup_preview.report),
         )
+
+    # Apply the selected ids, but only while they still match the preview.
+    def _apply(self, report: cleanup.OrphanReport, picked: dict[str, Any]) -> FlowResult:
+        assert self._cleanup_preview is not None
+        registry, devices, device_entries = self._cleanup_registries()
+        selection = cleanup_selection.resolve_selection(self._cleanup_preview, report, registry, device_entries, picked)
+        if selection is None:
+            return self.async_abort(reason="selection_changed")
+        if not (selection.entities or selection.dormant or selection.devices):
+            return self.async_abort(reason="nothing_selected")
+        removed, switched_off = cleanup_selection.apply_selection(
+            selection,
+            self._cleanup_preview,
+            registry,
+            devices,
+            device_entries,
+            self.hass.states,
+            DOMAIN,
+            self._entry_id,
+            RegistryEntryDisabler.INTEGRATION,
+        )
+        _LOGGER.info(
+            "Removed %d selected Vaillant eBUS entities and %d empty devices; switched off %d entities",
+            removed.entities,
+            removed.devices,
+            switched_off,
+        )
+        return self.async_create_entry(data={})
 
 
 # Create or update the fixable repair issue that is shown while ebusd is unreachable.

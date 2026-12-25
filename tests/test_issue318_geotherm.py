@@ -93,3 +93,18 @@ def test_hot_water_mode_off_stays_a_sensor() -> None:
     }
 
     assert fields["hwcmode"] == fields["hwcmode_1"] == "sensor"
+
+
+# Intent: the three hot water temperatures carry the names the reporter reads on the unit.
+# Why: the maximum of 80 was called the setpoint and the current temperature had no name of its own.
+def test_hot_water_temperature_names() -> None:
+    graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(FIXTURE))
+    status = {
+        entity.field: (entity.meta.friendly_name, entity.enabled_by_default)
+        for entity in FACTORY.EntityFactoryService().generate(graph)
+        if (entity.circuit, entity.name) == ("hwc", "Status")
+    }
+
+    assert status["temp"] == ("Maximum Temperature", False)
+    assert status["temp_1"] == ("Current Temperature", True)
+    assert status["temp_2"] == ("Desired Temperature", True)

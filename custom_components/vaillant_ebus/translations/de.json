@@ -981,6 +981,9 @@
       "maximum_room_temperature": {
         "name": "Maximale Raumtemperatur"
       },
+      "maximum_temperature": {
+        "name": "Maximaltemperatur"
+      },
       "min_air_humidity": {
         "name": "Min. Luftfeuchte"
       },

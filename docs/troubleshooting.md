@@ -31,17 +31,21 @@ If it persists:
 Home Assistant keeps the entities of a zone or register that the integration no longer provides. They stay as
 "unavailable" and the entity list can grow with entries that never get a value.
 
-About fifteen minutes after start the integration looks for them. When it finds any, and ebusd has finished scanning
-the bus, **Settings → System → Repairs** shows "Stale Vaillant eBUS entities". While ebusd is still scanning, the repair
-is removed again and comes back after the scan. An entity whose register ebusd still lists, but without a value (as
-after an ebusd restart), is never offered. The same list is available under **Settings → Devices & services → Vaillant eBUS
-→ Configure → Purge Stale Entities**. Choose the individual items to remove; nothing is selected by default. A missing
-entity or device might still be in use, so check the selection before submitting. Devices that become empty after
-entity removal are not removed automatically.
+About fifteen minutes after start the integration looks for them. When it finds any, and ebusd has finished scanning the
+bus, **Settings → System → Repairs** shows "Stale Vaillant eBUS entities". While ebusd is still scanning, the repair is
+removed again and comes back after the scan. An entity whose register ebusd still lists, but without a value (as after
+an ebusd restart), is never offered. The same list is available under **Settings → Devices & services → Vaillant eBUS →
+Configure → Purge Stale Entities**. The first screen lists the stale entities, the entities without data and the empty
+devices, with one tick box per group: remove all stale entities, switch off all entities without data, remove all empty
+devices. Nothing is ticked by default. To keep some of a group, also tick **Let me choose per item**: the next screen
+has the ticked groups already selected, so you only take out what you want to keep. A missing entity or device might
+still be in use, so check the list before submitting. Devices that become empty after entity removal are not removed
+automatically.
 
-Customized entities are kept unless you explicitly select them. Removing an entity also removes its registry settings,
-including names, labels and Assist settings. The cleanup refuses to run while the bus is scanning, or if a selected
-item changes after the preview.
+Customized entities and possibly active zone entities are never part of a tick box. When there are any, the second
+screen opens so you can select them one by one; otherwise customized entities are kept. Removing an entity also removes
+its registry settings, including names, labels and Assist settings. The cleanup refuses to run while the bus is
+scanning, or if a selected item changes after the preview.
 
 The same repair also lists enabled entities that have no data and that a new installation would not switch on, for
 example sensors for hardware you do not have (storage temperatures, solar yield) and service or test registers. Older

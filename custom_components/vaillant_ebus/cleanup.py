@@ -16,7 +16,6 @@ _LOGGER = logging.getLogger(__name__)
 
 # Registry rows of internal helper entities that earlier releases created and no release provides any more.
 LEGACY_HELPER_SUFFIXES = ("_tmpb516montheven",)
-PREVIEW_LIMIT = 15
 ENTITY_SNAPSHOT_FIELDS = (
     "entity_id",
     "unique_id",
@@ -512,20 +511,15 @@ def remove_orphans(
     return RemovalResult(entities=removed, devices=removed_devices)
 
 
-# Describe a few orphans in one text block for the confirmation step.
-# The user confirms a removal only when the names are visible; a long list is cut with a count of the rest.
-def preview_text(orphans: Collection[OrphanEntity], limit: int = PREVIEW_LIMIT) -> str:
-    return _preview_lines([f"- {item.label} ({item.entity_id})" for item in orphans], limit)
+# Describe the orphans in one text block for the confirmation step.
+# Every name is listed: one tick selects a whole group, so the user must be able to read all of it first.
+def preview_text(orphans: Collection[OrphanEntity]) -> str:
+    return _preview_lines([f"- {item.label} ({item.entity_id})" for item in orphans])
 
 
-# Cut a list of preview lines to `limit` lines plus a count of the rest; an empty list reads "- none".
-def _preview_lines(lines: list[str], limit: int = PREVIEW_LIMIT) -> str:
-    if not lines:
-        return "- none"
-    shown = lines[:limit]
-    if len(lines) > limit:
-        shown.append(f"- ... and {len(lines) - limit} more")
-    return "\n".join(shown)
+# Join the preview lines; an empty list reads "- none".
+def _preview_lines(lines: list[str]) -> str:
+    return "\n".join(lines) or "- none"
 
 
 # Build the text placeholders the repair issue, the repair flow and the options purge show for one report.
