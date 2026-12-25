@@ -2,6 +2,8 @@
 
 ## 1.19.3 - 2026-12-25
 
+🎄 **MERRY CHRISTMAS!** 🎄
+
 ### Fixed
 
 - **geoTHERM hot water temperature names.** "Temperature" is now "Current Temperature", and "Setpoint Temperature" is
