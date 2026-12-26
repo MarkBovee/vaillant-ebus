@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_registry import RegistryEntryDisabler
 
 from . import cleanup, cleanup_selection
 from .const import DOMAIN
+from .recorded_history import async_history_entity_ids
 
 if TYPE_CHECKING:
     from homeassistant.data_entry_flow import FlowResult
@@ -100,13 +101,18 @@ class StaleEntitiesRepairFlow(RepairsFlow):
     async def _async_cleanup_report(self) -> cleanup.OrphanReport | None:
         coordinator = self.hass.data.get(DOMAIN, {}).get(self._entry_id)
         registry, _devices, device_entries = self._cleanup_registries()
+        history = await async_history_entity_ids(self.hass, registry, self._entry_id)
+        if history is None:
+            return None
         report = cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
         if report is None or not await coordinator._async_bus_scan_settled():
             return None
         if self.hass.data.get(DOMAIN, {}).get(self._entry_id) is not coordinator:
             return None
         registry, _devices, device_entries = self._cleanup_registries()
-        return cleanup.stale_report(registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries)
+        return cleanup.stale_report(
+            registry, self.hass.states, self._entry_id, DOMAIN, coordinator, device_entries, history
+        )
 
     # Show the item lists with the given groups already selected.
     def _show_items(self, picks: dict[str, list[str]]) -> FlowResult:

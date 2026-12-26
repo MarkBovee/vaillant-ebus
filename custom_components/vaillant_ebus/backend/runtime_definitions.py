@@ -18,8 +18,8 @@ from .hardware_profiles import (
     HMU00_B509_HEAT_OUTPUT,
     HMU00_B509_POWER,
     HMU00_HW5103,
+    HMU00_INSTALLER,
     HMU00_SW0308,
-    HMU00_SW0522,
     HMU00_SW0901,
     HMUX0_B509_MONITORING,
     HMUX0_SW0407_ACTIVE_POWER,
@@ -167,11 +167,11 @@ HMUX0_SW0407_PASSIVE_REGISTERS = (
 # replaces a CSV message and the set does not depend on what ebusd lists. (name, id, value fields, profiles)
 HEAT_PUMP_SETTING_LIMITS = "limits,,IGN:5,,,"
 HEAT_PUMP_SETTINGS: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
-    ("CompressorStartHeating", "05ff341e", "value,,SIN,,°min,", ("hmu00_sw0522", "hmux0_sw0407", "hmu00_sw0308")),
-    ("CompressorStartCooling", "05ff3421", "value,,SIN,,°min,", ("hmu00_sw0522", "hmux0_sw0407")),
-    ("CompressorHysteresisHeat", "05ff3443", "value,,SIN,16,K,", ("hmu00_sw0522", "hmux0_sw0407", "hmu00_sw0308")),
-    ("CompressorHysteresisCool", "05ff353f", "value,,SIN,16,K,", ("hmu00_sw0522", "hmux0_sw0407")),
-    ("MaxResidualHead", "05ff341f", "value,,UIN,,mbar,", ("hmu00_sw0522", "hmux0_sw0407", "hmu00_sw0308")),
+    ("CompressorStartHeating", "05ff341e", "value,,SIN,,°min,", ("hmu00_installer", "hmux0_sw0407", "hmu00_sw0308")),
+    ("CompressorStartCooling", "05ff3421", "value,,SIN,,°min,", ("hmu00_installer", "hmux0_sw0407")),
+    ("CompressorHysteresisHeat", "05ff3443", "value,,SIN,16,K,", ("hmu00_installer", "hmux0_sw0407", "hmu00_sw0308")),
+    ("CompressorHysteresisCool", "05ff353f", "value,,SIN,16,K,", ("hmu00_installer", "hmux0_sw0407")),
+    ("MaxResidualHead", "05ff341f", "value,,UIN,,mbar,", ("hmu00_installer", "hmux0_sw0407", "hmu00_sw0308")),
     ("BrineFrostProtection", "05ff3429", "value,,SIN,16,°C,", ("hmu00_sw0308",)),
 )
 HEAT_PUMP_SETTING_NAMES = frozenset(name for name, *_ in HEAT_PUMP_SETTINGS)
@@ -184,7 +184,7 @@ def heat_pump_setting_definitions(graph: DeviceGraph | None) -> list[str]:
     if graph is None:
         return []
     owners = {
-        "hmu00_sw0522": profile_owner(graph, HMU00_SW0522),
+        "hmu00_installer": profile_owner(graph, HMU00_INSTALLER),
         "hmux0_sw0407": hmux0_sw0407_circuit(graph),
         "hmu00_sw0308": profile_owner(graph, HMU00_SW0308),
     }

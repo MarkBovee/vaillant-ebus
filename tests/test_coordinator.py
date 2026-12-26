@@ -7523,6 +7523,20 @@ async def test_stale_entities_issue_follows_the_registry() -> None:
         assert args[2]["count"] == "1" and "sensor.gone" in args[2]["entities"]
         repairs_stub.async_dismiss_stale_entities.assert_not_awaited()
 
+        # With long-term statistics the same row is no longer a repair matter: only the user picks it by hand.
+        history = sys.modules["vaillant_ebus.recorded_history"]
+        real_get_instance = history.get_instance
+        history.get_instance = MagicMock(
+            return_value=types.SimpleNamespace(async_add_executor_job=AsyncMock(return_value={row.entity_id: None}))
+        )
+        components = hass.config.components
+        hass.config.components = {"recorder"}
+        await c._async_refresh_stale_entities_issue()
+        repairs_stub.async_dismiss_stale_entities.assert_awaited_once()
+        history.get_instance = real_get_instance
+        hass.config.components = components
+        repairs_stub.async_dismiss_stale_entities.reset_mock()
+
         hass.states.get = MagicMock(return_value=types.SimpleNamespace(state="23.5", attributes={}))
         await c._async_refresh_stale_entities_issue()
 
@@ -8876,3 +8890,18 @@ def test_unread_unique_ids_tell_a_cold_cache_from_an_empty_answer() -> None:
         assert any("targetflowtemp" in item for item in unread)
         assert any("hwcflowtemp" in item for item in unread)
         assert not any("storagetemptop" in item or "flowpressure" in item for item in unread)
+
+
+# Intent: the registers that had data survive a restart through the register cache.
+# Why: after a restart in winter the cleanup and the no-data pass treated a summer-only value as never used.
+async def test_registers_seen_with_data_survive_a_restart() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        first = VaillantCoordinator(_hass(tmpdir), _entry())
+        first._registers_seen_with_data.add("hmu.copcooling")
+        await first._async_save_cache(first._remembered_cache_entries())
+
+        second = VaillantCoordinator(_hass(tmpdir), _entry())
+        await second._async_seed_entities_from_cache()
+
+        assert any("copcooling" in unique_id for unique_id in second.seen_with_data_unique_ids())
+        assert any("copcooling" in unique_id for unique_id in second.unread_unique_ids())

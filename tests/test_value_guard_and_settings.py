@@ -507,3 +507,49 @@ async def test_setting_list_shows_text_and_writes_the_number() -> None:
         assert ebus.write_register.await_args.args == ("hmu", "CompressorStartHeating", "-100")
         with pytest.raises(ValueError):
             await entity.async_select_option("-105")
+
+
+# The names of the runtime definitions for a heat pump with this firmware, with their direction.
+def _defined(sw: str) -> set[tuple[str, str]]:
+    graph = _graph(f"scan.08 = MF=Vaillant;ID=HMU00;SW={sw};HW=5103")
+    lines = tc.RUNTIME_DEFINITIONS.build_runtime_defines(graph, tc.datetime(2026, 12, 26))
+    return {(parts[0], parts[2]) for line in lines if len(parts := line.split(",")) > 3}
+
+
+# Intent: HMU00 SW0904 gets the installer settings, the D.230 write and the power and heat output reads.
+# Why: the owner's firmware update to SW0904 silently dropped all of them; each was read live afterwards.
+def test_sw0904_keeps_the_settings_and_power_reads_of_sw0522() -> None:
+    wanted = {
+        ("r", "CompressorStartHeating"),
+        ("r", "CompressorStartCooling"),
+        ("r", "CompressorHysteresisHeat"),
+        ("r", "CompressorHysteresisCool"),
+        ("r", "MaxResidualHead"),
+        ("w", "CompressorStartHeating"),
+        ("r", "RunDataElPowerConsumption"),
+        ("r", "RunDataHeatOutput"),
+    }
+
+    assert wanted <= _defined("0904")
+
+
+# Intent: a firmware without a capture gets none of the installer settings or the write.
+# Why: the SW0904 gate must not widen to every newer firmware.
+def test_unproven_firmware_gets_no_installer_settings() -> None:
+    names = {name for _direction, name in _defined("0902")}
+
+    assert "CompressorStartHeating" not in names and "MaxResidualHead" not in names
+
+
+# Intent: `PowerConsumptionHmu` stays usable on SW0904 and excluded on SW0522.
+# Why: SW0904 answers `B516 14` (0.67 kW on the owner's unit) where SW0522 answered empty.
+def test_sw0904_keeps_power_consumption_hmu() -> None:
+    from vaillant_ebus.backend.hardware_profiles import unreliable_register_keys
+
+    keys = {
+        sw: unreliable_register_keys(_graph(f"scan.08 = MF=Vaillant;ID=HMU00;SW={sw};HW=5103"))
+        for sw in ("0522", "0904")
+    }
+
+    assert any("powerconsumptionhmu" in key.casefold() for key in keys["0522"])
+    assert not any("powerconsumptionhmu" in key.casefold() for key in keys["0904"])

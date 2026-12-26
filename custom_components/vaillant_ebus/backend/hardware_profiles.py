@@ -328,6 +328,18 @@ HMU00_SW0522 = HardwareProfile(
     evidence="owner live reads 2026-11-24 (read -def), equal to the community CSV display values",
 )
 
+# HMU00 HW5103 firmwares whose installer settings were read on the owner's unit and whose D.230 write was tested:
+# SW0522, and SW0904 after its update (2026-12-26: same values and limits, -60 written unchanged and read back). Kept
+# apart from `HMU00_SW0522`: SW0904 answers `B516 14`, so it has no unreliable register.
+HMU00_INSTALLER = HardwareProfile(
+    name="hmu00_installer",
+    scan_type="hmu00",
+    device_type="HEAT_PUMP",
+    sw=frozenset({"0522", "0904"}),
+    hw=frozenset({"5103"}),
+    evidence="owner live reads and write 2026-11-24, 2026-12-01 (SW0522) and 2026-12-26 (SW0904)",
+)
+
 # aroTHERM HMU00 SW0517/HW5103 of issue #259 (2026-11-26 capture): `B516 14` (`PowerConsumptionHmu`) answers empty.
 HMU00_SW0517 = HardwareProfile(
     name="hmu00_sw0517",
@@ -346,9 +358,9 @@ HMU00_B509_POWER = HardwareProfile(
     name="hmu00_b509_power",
     scan_type="hmu00",
     device_type="HEAT_PUMP",
-    sw=frozenset({"0517", "0522", "0901"}),
+    sw=frozenset({"0517", "0522", "0901", "0904"}),
     hw=frozenset({"5103"}),
-    evidence="arotherm_basv_boost_off capture (SW0901); owner live read (SW0522); issue #259 reporter read (SW0517)",
+    evidence="arotherm_basv_boost_off capture (SW0901); owner live reads (SW0522, SW0904); issue #259 (SW0517)",
 )
 
 # HMU00 HW5103 firmwares where `B509 5402005e0d` (water-side heat output in W, float) was read (issue #259): SW0517
@@ -358,9 +370,9 @@ HMU00_B509_HEAT_OUTPUT = HardwareProfile(
     name="hmu00_b509_heat_output",
     scan_type="hmu00",
     device_type="HEAT_PUMP",
-    sw=frozenset({"0517", "0522", "0901"}),
+    sw=frozenset({"0517", "0522", "0901", "0904"}),
     hw=frozenset({"5103"}),
-    evidence="issue #259 (SW0517 frame d4d78e45, SW0901 idle frame); owner live read (SW0522)",
+    evidence="issue #259 (SW0517 frame d4d78e45, SW0901 idle frame); owner live reads (SW0522, SW0904)",
 )
 # Firmwares whose `RunDataHeatOutput` has no non-zero reading of its own, so its entity starts disabled.
 HMU00_SW0901 = HardwareProfile(

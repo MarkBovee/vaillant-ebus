@@ -218,6 +218,7 @@ def find_orphans(
     generated_unique_ids: Collection[str],
     unused_zone_numbers: Collection[int] = (),
     listed_unique_ids: Collection[str] = (),
+    hand_pick_entity_ids: Collection[str] = (),
 ) -> OrphanReport:
     orphans: list[OrphanEntity] = []
     kept: list[OrphanEntity] = []
@@ -245,7 +246,7 @@ def find_orphans(
             continue
         label = (state.attributes.get("friendly_name") if state is not None else None) or entry.entity_id
         item = OrphanEntity(entity_id=entry.entity_id, unique_id=entry.unique_id, label=str(label))
-        (kept if is_customized(entry) else orphans).append(item)
+        (kept if is_customized(entry) or entry.entity_id in hand_pick_entity_ids else orphans).append(item)
     return OrphanReport(orphans=tuple(orphans), kept_customized=tuple(kept))
 
 
@@ -267,6 +268,35 @@ def find_ambiguous_zones(
         label = state.attributes.get("friendly_name") or entry.entity_id
         candidates.append(OrphanEntity(entry.entity_id, entry.unique_id, str(label)))
     return tuple(candidates)
+
+
+# The zone or heating-circuit number a register row or hand-built zone entity belongs to, or None.
+def _row_zone_number(unique_id: str) -> int | None:
+    match = re.search(r"_ebusd_[^_]+_(?:z|hc)(\d)", unique_id.casefold())
+    return int(match.group(1)) if match else _hand_built_zone_number(unique_id)
+
+
+# The entity ids of rows that have had data: their register answered at some point, or Home Assistant keeps
+# statistics for them. A summer-only value is `unknown` all winter and is still in use. Rows of a zone the controller
+# declares unused are not protected: an inactive zone answers values such as 0.0 (issue #186).
+def _rows_with_history(
+    registry: Any,
+    entry_id: str,
+    seen_unique_ids: Collection[str],
+    history_entity_ids: Collection[str],
+    unused_zone_numbers: Collection[int],
+) -> set[str]:
+    prefix = f"{entry_id}_"
+    return {
+        entry.entity_id
+        for entry in registry.entities.get_entries_for_config_entry_id(entry_id)
+        if (
+            entry.entity_id in history_entity_ids
+            or str(entry.unique_id).removeprefix(prefix).casefold() in seen_unique_ids
+        )
+        and _row_zone_number(str(entry.unique_id)) not in unused_zone_numbers
+        and not str(entry.unique_id).lower().endswith(LEGACY_HELPER_SUFFIXES)
+    }
 
 
 # List enabled registry entries whose live entity has no value and that the current discovery switches off.
@@ -405,6 +435,7 @@ def stale_report(
     domain: str,
     coordinator: Any,
     devices: Iterable[Any] = (),
+    history_entity_ids: Collection[str] = (),
 ) -> OrphanReport | None:
     if coordinator is None or coordinator.ebus is None or not coordinator.ebus.is_connected:
         return None
@@ -420,8 +451,19 @@ def stale_report(
     listed = (
         coordinator.listed_without_data_unique_ids() if hasattr(coordinator, "listed_without_data_unique_ids") else ()
     )
+    seen = coordinator.seen_with_data_unique_ids() if hasattr(coordinator, "seen_with_data_unique_ids") else ()
+    protected = _rows_with_history(
+        registry, entry_id, set(seen or ()), history_entity_ids, coordinator.unused_zone_numbers()
+    )
     report = find_orphans(
-        registry, states, entry_id, domain, generated, coordinator.unused_zone_numbers(), set(listed or ())
+        registry,
+        states,
+        entry_id,
+        domain,
+        generated,
+        coordinator.unused_zone_numbers(),
+        set(listed or ()),
+        protected,
     )
     if hasattr(coordinator, "unread_unique_ids"):
         switched_off -= {f"{entry_id}_{unique_id}".casefold() for unique_id in coordinator.unread_unique_ids() or ()}
@@ -434,7 +476,7 @@ def stale_report(
     return OrphanReport(
         orphans=report.orphans,
         kept_customized=(*report.kept_customized, *kept),
-        dormant=dormant,
+        dormant=tuple(item for item in dormant if item.entity_id not in protected),
         empty_devices=empty_devices,
         customized_orphans=report.kept_customized,
         ambiguous_zones=ambiguous_zones,

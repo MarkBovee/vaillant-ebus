@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .hardware_profiles import HMU00_SW0522, HardwareProfile, profile_owner
+from .hardware_profiles import HMU00_INSTALLER, HardwareProfile, profile_owner
 from .models import DeviceGraph
 
 
@@ -51,7 +51,7 @@ WRITABLE_SETTINGS: tuple[WritableSetting, ...] = (
         -100,
         -30,
         5,
-        HMU00_SW0522,
+        HMU00_INSTALLER,
         "Compressor Run Length (D.230)",
         "°min",
         "mdi:heat-pump",
