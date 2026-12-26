@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.19.4 - 2026-12-26
+
+🎄 **MERRY CHRISTMAS!** 🎄
+
+### Fixed
+
+- The entity cleanup no longer switches off an entity that has had data, such as `COP Cooling` in winter. The
+  integration now remembers across restarts which registers answered, and it keeps any entity Home Assistant has
+  long-term statistics for.
+  Right after this update, an entity without statistics counts as used once its register has answered again.
+- "Remove all possible stale entities" no longer takes entities that have had data or have statistics. They are
+  listed separately, so you can still remove them one by one. Zones your controller reports as unused are handled as
+  before.
+- aroTHERM/flexoTHERM HMU00 SW0904 (HW5103) gets the installer settings again (D.230, D.231, D.233, D.267, D.363),
+  the writable D.230 and the electrical power and heat output readings, which were lost after the firmware update.
+
 ## 1.19.3 - 2026-12-25
 
 🎄 **MERRY CHRISTMAS!** 🎄

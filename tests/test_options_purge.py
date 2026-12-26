@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from types import ModuleType, SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from tests import _component_loader
 from tests.test_cleanup import (
@@ -318,3 +318,20 @@ async def test_item_lists_never_default_to_the_prefill(monkeypatch) -> None:
 
     calls = {call.args[0]: call.kwargs for call in fake_vol.Optional.call_args_list}
     assert calls["entities"] == {"default": [], "description": {"suggested_value": ["sensor.gone"]}}
+
+
+# Intent: the options purge asks the recorder and does not offer to switch off a row with statistics.
+# Why: the options flow is the second path to the same cleanup and must follow the same rule.
+async def test_purge_step_leaves_out_a_dormant_row_with_statistics() -> None:
+    flow, registry = _options_flow(DORMANT_ROWS, DORMANT_STATES, DORMANT_ENTITIES)
+    flow.hass.config = SimpleNamespace(components={"recorder"})
+    history = sys.modules["vaillant_ebus.recorded_history"]
+    history.get_instance = MagicMock(
+        return_value=SimpleNamespace(async_add_executor_job=AsyncMock(return_value={"sensor.storage_top": None}))
+    )
+
+    await flow.async_step_purge_entities()
+
+    placeholders = flow.async_show_form.call_args.kwargs["description_placeholders"]
+    assert placeholders["dormant_count"] == "0"
+    registry.async_update_entity.assert_not_called()

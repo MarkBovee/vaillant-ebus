@@ -57,7 +57,7 @@
       },
       "purge_entities": {
         "title": "Purge Stale Entities",
-        "description": "Tick a group to take all of it in one go. Nothing is ticked by default. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nPossible stale entities ({count}):\n{entities}\n\nEmpty devices ({device_count}):\n{devices}\n\nEntities without data ({dormant_count}):\n{dormant}\n\nCustomized entities are kept ({kept}). If a customized entity can be removed, the next step offers it.",
+        "description": "Tick a group to take all of it in one go. Nothing is ticked by default. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nPossible stale entities ({count}):\n{entities}\n\nEmpty devices ({device_count}):\n{devices}\n\nEntities without data ({dormant_count}):\n{dormant}\n\nEntities with data or custom settings are kept ({kept}). If one of them can be removed, the next step offers it.",
         "data": {
           "all_entities": "Remove all possible stale entities",
           "all_dormant": "Switch off all entities without data",
@@ -74,10 +74,10 @@
       },
       "purge_items": {
         "title": "Choose per item",
-        "description": "Anything you ticked on a previous screen is already selected; take out what you want to keep. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nCustomized and possibly active zone entities are only removed when you select them here.",
+        "description": "Anything you ticked on a previous screen is already selected; take out what you want to keep. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nEntities with data or custom settings, and possibly active zone entities, are only removed when you select them here.",
         "data": {
           "entities": "Entities to remove",
-          "customized_entities": "Customized entities to remove, including their settings",
+          "customized_entities": "Entities with data or custom settings to remove, including their settings",
           "zone_entities": "Possibly active zone entities to remove, including their settings",
           "dormant": "Entities to switch off",
           "devices": "Empty devices to remove"
@@ -115,7 +115,7 @@
         "step": {
           "confirm": {
             "title": "Remove stale entities",
-            "description": "Tick a group to take all of it in one go. Nothing is ticked by default. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nPossible stale entities ({count}):\n{entities}\n\nEmpty devices ({device_count}):\n{devices}\n\nEntities without data ({dormant_count}):\n{dormant}\n\nCustomized entities are kept ({kept}). If a customized entity can be removed, the next step offers it.",
+            "description": "Tick a group to take all of it in one go. Nothing is ticked by default. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nPossible stale entities ({count}):\n{entities}\n\nEmpty devices ({device_count}):\n{devices}\n\nEntities without data ({dormant_count}):\n{dormant}\n\nEntities with data or custom settings are kept ({kept}). If one of them can be removed, the next step offers it.",
             "data": {
               "all_entities": "Remove all possible stale entities",
               "all_dormant": "Switch off all entities without data",
@@ -125,10 +125,10 @@
           },
           "items": {
             "title": "Choose per item",
-            "description": "Anything you ticked on a previous screen is already selected; take out what you want to keep. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nCustomized and possibly active zone entities are only removed when you select them here.",
+            "description": "Anything you ticked on a previous screen is already selected; take out what you want to keep. A missing item may still be in use. Removing an entity also deletes its settings, including Assist settings.\n\nEntities with data or custom settings, and possibly active zone entities, are only removed when you select them here.",
             "data": {
               "entities": "Entities to remove",
-              "customized_entities": "Customized entities to remove, including their settings",
+              "customized_entities": "Entities with data or custom settings to remove, including their settings",
               "zone_entities": "Possibly active zone entities to remove, including their settings",
               "dormant": "Entities to switch off",
               "devices": "Empty devices to remove"

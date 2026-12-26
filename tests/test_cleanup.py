@@ -923,3 +923,115 @@ async def test_fix_flow_bulk_tick_and_item_step() -> None:
     registry.async_remove.assert_not_called()
     await flow.async_step_items({"entities": ["sensor.gone"]})
     registry.async_remove.assert_called_once_with("sensor.gone")
+
+
+UNKNOWN_STATE = ("unknown", {})
+
+
+# Intent: a default-off entity without a value is not offered for switching off once it has recorded statistics.
+# Why: the repair switched off the owner's COP Cooling in winter although it had measured since summer.
+def test_stale_report_never_switches_off_a_row_with_recorded_history() -> None:
+    rows = [
+        _row("sensor.cop_cooling", "ebusd_hmu_copcooling"),
+        _row("sensor.storage_top", "ebusd_ctlv2_hwcstoragetemptop"),
+    ]
+    coordinator = _coordinator()
+    coordinator.entities = [_description("ebusd_hmu_copcooling"), _description("ebusd_ctlv2_hwcstoragetemptop")]
+    states = _states({row.entity_id: UNKNOWN_STATE for row in rows})
+
+    report = CLEANUP.stale_report(
+        _registry(rows), states, ENTRY_ID, DOMAIN, coordinator, history_entity_ids={"sensor.cop_cooling"}
+    )
+
+    assert [item.entity_id for item in report.dormant] == ["sensor.storage_top"]
+
+
+# Intent: a removable row whose register had data, or that has statistics, can only be picked by hand.
+# Why: one bulk tick removed 47 rows on the owner's system, among them timer sensors whose registers still answer.
+def test_stale_report_keeps_rows_with_data_out_of_the_bulk_removal() -> None:
+    rows = [
+        _row("sensor.timer", "ebusd_ctlv2_cctimer_monday0"),
+        _row("sensor.history", "ebusd_hmu_oldpower"),
+        _row("sensor.gone", "ebusd_hmu_gone"),
+    ]
+    coordinator = _coordinator()
+    coordinator.seen_with_data_unique_ids = lambda: {"ebusd_ctlv2_cctimer_monday0"}
+    states = _states({row.entity_id: RESTORED for row in rows})
+
+    report = CLEANUP.stale_report(
+        _registry(rows), states, ENTRY_ID, DOMAIN, coordinator, history_entity_ids={"sensor.history"}
+    )
+
+    assert [item.entity_id for item in report.orphans] == ["sensor.gone"]
+    assert [item.entity_id for item in report.customized_orphans] == ["sensor.timer", "sensor.history"]
+
+
+# Intent: rows of a zone the controller declares unused stay removable even when their registers answered.
+# Why: an inactive zone answers values such as 0.0, and its leftover rows are what the cleanup is for (issue #186).
+def test_stale_report_removes_unused_zone_rows_despite_data() -> None:
+    rows = [_row("sensor.zone_2", "ebusd_ctlv2_hc2mixermovement"), _row("climate.zone_2", "climate_z2")]
+    coordinator = _coordinator(unused_zones=frozenset({2}))
+    coordinator.seen_with_data_unique_ids = lambda: {"ebusd_ctlv2_hc2mixermovement"}
+    states = _states({row.entity_id: RESTORED for row in rows})
+
+    report = CLEANUP.stale_report(
+        _registry(rows), states, ENTRY_ID, DOMAIN, coordinator, history_entity_ids={"sensor.zone_2"}
+    )
+
+    assert [item.entity_id for item in report.orphans] == ["sensor.zone_2", "climate.zone_2"]
+
+
+# Intent: the repair flow asks the recorder and leaves a row with statistics out of what it switches off.
+# Why: the flow is what switched off the owner's COP Cooling; the rule must hold on that path, not only in the report.
+async def test_fix_flow_does_not_offer_to_switch_off_a_row_with_statistics() -> None:
+    rows = [_row("sensor.cop_cooling", "ebusd_hmu_copcooling"), _row("sensor.gone", "ebusd_hmu_gone")]
+    flow, registry, _ = _flow(
+        rows,
+        states={"sensor.cop_cooling": UNKNOWN_STATE, "sensor.gone": RESTORED},
+        entities=[_description("ebusd_hmu_copcooling")],
+    )
+    flow.hass.config = SimpleNamespace(components={"recorder"})
+    history = sys.modules["vaillant_ebus.recorded_history"]
+    history.get_instance = MagicMock(
+        return_value=SimpleNamespace(async_add_executor_job=AsyncMock(return_value={"sensor.cop_cooling": None}))
+    )
+
+    await flow.async_step_confirm()
+
+    assert flow._cleanup_preview is not None
+    assert flow._cleanup_preview.report.dormant == ()
+    registry.async_update_entity.assert_not_called()
+
+
+# Intent: the cleanup is refused when the recorder cannot answer.
+# Why: offering rows without knowing their history is how data rows were lost.
+async def test_fix_flow_refuses_when_the_recorder_fails() -> None:
+    flow, registry, _ = _flow([_row("sensor.gone", "ebusd_hmu_gone")])
+    flow.hass.config = SimpleNamespace(components={"recorder"})
+    history = sys.modules["vaillant_ebus.recorded_history"]
+    history.get_instance = MagicMock(
+        return_value=SimpleNamespace(async_add_executor_job=AsyncMock(side_effect=RuntimeError("database")))
+    )
+
+    result = await flow.async_step_confirm()
+
+    assert result == {"type": "abort"}
+    registry.async_remove.assert_not_called()
+
+
+# Intent: a legacy helper row stays a bulk orphan even with statistics.
+# Why: those rows are leftovers of an old release by construction, not a value the user follows.
+def test_legacy_helper_rows_are_not_protected_by_history() -> None:
+    suffix = CLEANUP.LEGACY_HELPER_SUFFIXES[0]
+    rows = [_row("sensor.helper", f"ebusd_hmu_old{suffix}")]
+
+    report = CLEANUP.stale_report(
+        _registry(rows),
+        _states({"sensor.helper": RESTORED}),
+        ENTRY_ID,
+        DOMAIN,
+        _coordinator(),
+        history_entity_ids={"sensor.helper"},
+    )
+
+    assert [item.entity_id for item in report.orphans] == ["sensor.helper"]

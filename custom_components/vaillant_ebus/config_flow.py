@@ -36,6 +36,7 @@ from .const import (
     DISCOVERY_TIMEOUT,
     DOMAIN,
 )
+from .recorded_history import async_history_entity_ids
 
 
 # Detect host IP from HA supervisor network info for auto-discovery
@@ -243,6 +244,9 @@ class VaillantOptionsFlow(OptionsFlow):
         entry_id = self._config_entry.entry_id
         registry, (_devices, device_entries) = self._cleanup_registries()
         coordinator = self.hass.data.get(DOMAIN, {}).get(entry_id)
+        history = await async_history_entity_ids(self.hass, registry, entry_id)
+        if history is None:
+            return None
         report = cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
         if report is None or not await coordinator._async_bus_scan_settled():
             _LOGGER.warning("Refusing to purge Vaillant eBUS entities without a settled, active discovery")
@@ -250,7 +254,7 @@ class VaillantOptionsFlow(OptionsFlow):
         if self.hass.data.get(DOMAIN, {}).get(entry_id) is not coordinator:
             return None
         registry, (_devices, device_entries) = self._cleanup_registries()
-        return cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries)
+        return cleanup.stale_report(registry, self.hass.states, entry_id, DOMAIN, coordinator, device_entries, history)
 
     # Show the item lists with the given groups already selected.
     def _show_purge_items(self, picks: dict[str, list[str]]) -> FlowResult:

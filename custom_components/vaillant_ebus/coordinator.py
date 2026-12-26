@@ -101,6 +101,7 @@ from .migration import (
     enable_legacy_room_temp_switch_sensor_entities,
     remove_legacy_room_temp_switch_sensor_entities,
 )
+from .recorded_history import async_history_entity_ids
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -126,6 +127,9 @@ HEAT_PUMP_PRODUCT_CACHE_KEY = "_heat_pump_product"
 # Cache key of the quick veto messages the integration defined: `<ebusd version>|` and the casefolded `circuit.name`
 # keys, `;`-separated (issue #319).
 QUICK_VETO_CACHE_KEY = "_quick_veto_defined"
+# Cache key of the casefolded `circuit.name` keys of every register that ever had data, `;`-separated. The cleanup and
+# the no-data disabling must not forget them on a restart.
+SEEN_WITH_DATA_CACHE_KEY = "_seen_with_data"
 # The program prefix of a weekly timer message (`SilentTimer_Monday`, `Z1Timer_Tuesday1`, `HwcTimer_Timeslots`).
 _TIMER_PROGRAM_MESSAGE = re.compile(r"^([a-z][a-z0-9]*timer)_", re.IGNORECASE)
 # How long ebusd may stay unusable (no connection or no device graph) before the last values are marked unavailable.
@@ -718,6 +722,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         version, _, keys = str(cache.get(QUICK_VETO_CACHE_KEY, "")).rpartition("|")
         self._quick_veto_version = version
         self._quick_veto_defined |= set(filter(None, keys.split(";")))
+        self._registers_seen_with_data |= set(filter(None, str(cache.get(SEEN_WITH_DATA_CACHE_KEY, "")).split(";")))
         find_lines: list[str] = []
         cached_registers: dict[str, EbusdRegister] = {}
         seen_keys: set[str] = set()
@@ -1317,9 +1322,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         devices = device_registry.async_entries_for_config_entry(
             device_registry.async_get(self.hass), self._entry.entry_id
         )
-        report = cleanup.stale_report(
-            entity_registry.async_get(self.hass), self.hass.states, self._entry.entry_id, DOMAIN, self, devices
-        )
+        registry = entity_registry.async_get(self.hass)
+        history = await async_history_entity_ids(self.hass, registry, self._entry.entry_id)
+        if history is None or self._stopped or self._unload_requested:
+            return
+        report = cleanup.stale_report(registry, self.hass.states, self._entry.entry_id, DOMAIN, self, devices, history)
         if report is None:
             return
         if report.has_work:
@@ -1438,6 +1445,10 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
             if key.casefold() in listed_folds
             for unique_id in register_unique_id_folds(key)
         }
+
+    # Casefolded unique ids of the entities of every register that ever had data. The cleanup never takes them in bulk.
+    def seen_with_data_unique_ids(self) -> set[str]:
+        return {unique_id for key in self._registers_seen_with_data for unique_id in register_unique_id_folds(key)}
 
     # Casefolded unique ids of the entities whose register only lacks a read: ebusd lists it as `no data stored`, or
     # it had a value earlier this session. The cleanup does not offer to switch these off (issue #305).
@@ -1869,6 +1880,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if self._quick_veto_defined:
             keys = ";".join(sorted(self._quick_veto_defined))
             entries[QUICK_VETO_CACHE_KEY] = f"{self._quick_veto_version}|{keys}"
+        if self._registers_seen_with_data:
+            entries[SEEN_WITH_DATA_CACHE_KEY] = ";".join(sorted(self._registers_seen_with_data))
         return entries
 
     # The product name to keep in the register cache, so a restart names new entities right before the bus scan is
