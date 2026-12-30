@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.20.0 - unreleased
+## 1.20.0 - 2026-12-30
 
 ### Changed
 
@@ -13,6 +13,14 @@
 - Controllers that spell it `ContinuosHeating` now show it as "Continuous Heating", with `off` instead of `-26`
   (#328).
 - `SFMode` entities without a zone or for one heating circuit are now called "Special Function" (#329).
+- **BASS3 (SW0708): heating and cooling days of up to 12 time slots can be changed.** Cooling and hot water each
+  have one target temperature for the whole program, so give every slot the same one; a new temperature applies to
+  every day. Thanks @R91g for the write tests (issue #307).
+
+### Fixed
+
+- **Time program calendars: moving or adding a slot that overlaps on one day no longer changes another day.** A move
+  onto such a day could lose the slot (issue #307).
 
 ## 1.19.4 - 2026-12-26
 
