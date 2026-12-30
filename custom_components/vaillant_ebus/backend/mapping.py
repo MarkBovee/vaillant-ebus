@@ -486,6 +486,39 @@ REGISTER_MAP: dict[str, RegisterMeta] = {
     **E7C_ROOM_CONTROLLER_REGISTERS,
 }
 
+
+# Labels for discovered registers that have no map entry of their own, by lower-case register name on any circuit:
+# `15.700` spells `ContinuosHeating` with a typo (issue #328), and some templates list `SFMode` without a zone, per
+# heating circuit, or on a circuit such as `b7v` that is no controller alias (issue #329). They are not `REGISTER_MAP`
+# entries on purpose: an entry would change what is read, probed in dumps, enabled or kept.
+def _special_function_label(friendly_name: str) -> RegisterMeta:
+    return RegisterMeta(friendly_name=friendly_name, icon="mdi:information-outline", entity_category="diagnostic")
+
+
+REGISTER_LABELS: dict[str, RegisterMeta] = {
+    "continuosheating": REGISTER_MAP["ctlv2.ContinuousHeating"],
+    "sfmode": _special_function_label("Special Function"),
+    "hwcsfmode": _special_function_label("DHW Special Function"),
+    **{f"z{number}sfmode": _special_function_label("Zone Special Function") for number in (1, 2, 3)},
+    **{f"hc{number}sfmode": _special_function_label(f"Special Function (HC{number})") for number in (1, 2, 3)},
+}
+
+
+# Give a register without a name the label of `REGISTER_LABELS`. Only the shown texts change; everything that decides
+# whether the entity exists, is enabled or is read stays as the factory chose it.
+def label_unnamed_register(meta: RegisterMeta, name: str) -> RegisterMeta:
+    label = REGISTER_LABELS.get(name.casefold())
+    if label is None or meta.friendly_name:
+        return meta
+    return replace(
+        meta,
+        friendly_name=label.friendly_name,
+        icon=meta.icon or label.icon,
+        entity_category=meta.entity_category or label.entity_category,
+        value_labels=meta.value_labels or label.value_labels,
+    )
+
+
 # The Z1 settings that every further zone offers with the same metadata (issue #186).
 # ebusd exposes `Z2*`/`Z3*` under the same names and layout as `Z1*`; hard-coding only Z1 left a live second zone
 # with read-only raw sensors. DayTemp and RoomTemp keep their own explicit entries above.

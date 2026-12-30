@@ -15,6 +15,8 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from . import repairs  # noqa: F401 — registers issue translation keys
 from .const import DOMAIN, PLATFORMS
 from .coordinator import VaillantCoordinator
+from .device_ids import device_circuits
+from .device_migration import migrate_device_identifiers
 from .dump_service import async_export_discovery_dump
 from .migration import remove_legacy_datetime_date_entities
 from .statistics_unit import async_relabel_unit_counters
@@ -293,7 +295,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-# Remove obsolete datetime entities before the new date platform registers replacements.
+# Run before the platforms are set up: remove obsolete datetime entities before the date platform registers
+# replacements (version 2), and give the devices identifiers per config entry (minor version 2, #273). A downgrade to
+# 1.19.x keeps loading the entry, because only the minor version moves.
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.version > 2:
         return False
@@ -301,6 +305,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         registry = entity_registry.async_get(hass)
         remove_legacy_datetime_date_entities(registry, entry.entry_id, DOMAIN)
         hass.config_entries.async_update_entry(entry, version=2)
+    if entry.minor_version < 2 and migrate_device_identifiers(hass, entry.entry_id):
+        hass.config_entries.async_update_entry(entry, minor_version=2)
     return True
 
 
@@ -332,10 +338,11 @@ async def async_remove_config_entry_device(
     coordinator: VaillantCoordinator | None = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     if coordinator is None:
         return False
-    circuits = {identifier[1] for identifier in device_entry.identifiers if identifier[0] == DOMAIN}
+    if not any(identifier[0] == DOMAIN for identifier in device_entry.identifiers):
+        return False
+    # Without this entry's prefix there is no live circuit: a bare identifier left by a downgrade may be deleted.
+    circuits = device_circuits(device_entry, DOMAIN, entry.entry_id)
     # A zone device whose heating circuit the controller declares unused may go too, although ebusd still lists its
     # placeholder registers (issue #152: removing the ghost Zone 3 was "rejected by integration").
     unused = {f"z{number}" for number in coordinator.unused_zone_numbers()}
-    return bool(circuits) and not any(
-        coordinator.has_discovered_circuit(circuit) and str(circuit).casefold() not in unused for circuit in circuits
-    )
+    return not any(coordinator.has_discovered_circuit(circuit) and circuit not in unused for circuit in circuits)

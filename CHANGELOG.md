@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.20.0 - 2026-12-30
+
+### Changed
+
+- **Each system now has its own devices.** Two ebusd systems in one Home Assistant no longer share a device when they
+  use the same circuit name (issue #273). Device identifiers now include the config entry, and existing devices are
+  moved once at the first start. With one system, device ids, entity ids and areas stay as they are. Make a backup
+  before you update.
+- With two systems on Home Assistant older than 2026.8, a shared device is split into one device per system. The new
+  one gets the same area, name and labels. **Device automations of one system must be picked again.**
+- Controllers that spell it `ContinuosHeating` now show it as "Continuous Heating", with `off` instead of `-26`
+  (#328).
+- `SFMode` entities without a zone or for one heating circuit are now called "Special Function" (#329).
+- **BASS3 (SW0708): heating and cooling days of up to 12 time slots can be changed.** Cooling and hot water each
+  have one target temperature for the whole program, so give every slot the same one; a new temperature applies to
+  every day. Thanks @R91g for the write tests (issue #307).
+
+### Fixed
+
+- **Time program calendars: moving or adding a slot that overlaps on one day no longer changes another day.** A move
+  onto such a day could lose the slot (issue #307).
+
 ## 1.19.4 - 2026-12-26
 
 🎄 **MERRY CHRISTMAS!** 🎄

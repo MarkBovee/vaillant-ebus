@@ -76,8 +76,8 @@ from .backend.models import (
 )
 from .backend.reread_plan import plan_live_reads
 from .backend.runtime_definitions import (
+    b555_one_setpoint,
     b555_slot_limit,
-    b555_write_limit,
     build_hybrid_temporary_reads,
     build_runtime_defines,
     is_hybrid_temporary_read,
@@ -96,6 +96,7 @@ from .const import (
     DEFAULT_ENERGY_DIVISOR,
     DOMAIN,
 )
+from .device_ids import device_identifier
 from .migration import (
     disable_legacy_room_temp_switch_sensor_aliases,
     enable_legacy_room_temp_switch_sensor_entities,
@@ -647,8 +648,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         )
 
     # Whether a weekly program is read over the integration's own B555 definitions without a tested write message
-    # (silent mode on CTLV3, BASS3 programs). Decided from the current graph, so it follows a rediscovery. The prefix
-    # is compared without case: ebusd finds `silentTimer_Monday` as `SilentTimer_Monday`.
+    # (BASS3 and BASV0 circulation, untested silent mode). Decided from the current graph, so it follows a
+    # rediscovery. The prefix is compared without case: ebusd finds `silentTimer_Monday` as `SilentTimer_Monday`.
     def timer_program_read_only(self, circuit: str, prefix: str) -> bool:
         resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
         return (resolved, prefix.casefold()) in read_only_timer_programs(self._graph)
@@ -674,14 +675,14 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     def timer_program_uses_day_writes(self, circuit: str, prefix: str) -> bool:
         return uses_b555_day_writes(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
-    # How many slots a day the integration reads for a weekly program it defines over B555 (BASS3: 3, BASV0 heating and
-    # cooling: 12), or None for a program that ebusd's own messages decode.
+    # How many slots a day the integration reads for a weekly program it defines over B555 (BASS3 and BASV0 heating and
+    # cooling: 12, hot water: 3), or None for a program that ebusd's own messages decode.
     def timer_program_slot_limit(self, circuit: str, prefix: str) -> int | None:
         return b555_slot_limit(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
-    # The most slots a day that may be written where that is fewer than are read (BASS3, issue #307), else None.
-    def timer_program_write_limit(self, circuit: str, prefix: str) -> int | None:
-        return b555_write_limit(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
+    # Whether a weekly program has one target temperature for all its days (BASS3 cooling and hot water, #307).
+    def timer_program_one_setpoint(self, circuit: str, prefix: str) -> bool:
+        return b555_one_setpoint(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
     # Whether a controller-owned register exists on the discovered controller circuit.
     def has_controller_register(self, name: str) -> bool:
@@ -2221,7 +2222,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if ref is not None:
             translation = {"translation_key": ref[0], "translation_placeholders": ref[1]}
         fields: dict[str, Any] = {
-            "identifiers": {(DOMAIN, circuit)},
+            "identifiers": {device_identifier(DOMAIN, self._entry.entry_id, circuit)},
             "name": name,
             "manufacturer": manufacturer,
             "model": name,
@@ -2237,19 +2238,19 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # Built in one call: Home Assistant deprecates changing `DeviceInfo` like a dict.
         return DeviceInfo(**fields)
 
-    # Link a child device to its parent, only when the parent belongs to this config entry (two ebusd entries can use
-    # the same circuit names). From 2026.8 the registry has a lookup scoped to the config entry and accepts
-    # `via_device_id`; older cores reject that key and take `via_device`. The class is asked, not the instance, so a
-    # test double without the method counts as an older core.
+    # Link a child device to this config entry's parent device. From 2026.8 the registry has a lookup scoped to the
+    # config entry and accepts `via_device_id`; older cores reject that key and take `via_device`. The class is asked,
+    # not the instance, so a test double without the method counts as an older core.
     def _parent_link(self, parent: str) -> dict[str, Any]:
         registry = device_registry.async_get(self.hass)
+        identifier = device_identifier(DOMAIN, self._entry.entry_id, parent)
         if hasattr(type(registry), "async_get_device_by_identifier"):
-            scoped = registry.async_get_device_by_identifier((DOMAIN, parent), self._entry.entry_id)
+            scoped = registry.async_get_device_by_identifier(identifier, self._entry.entry_id)
             return {} if scoped is None else {"via_device_id": scoped.id}
-        device = registry.async_get_device(identifiers={(DOMAIN, parent)})
+        device = registry.async_get_device(identifiers={identifier})
         if device is None or self._entry.entry_id not in device.config_entries:
             return {}
-        return {"via_device": (DOMAIN, parent)}
+        return {"via_device": identifier}
 
     # Select a unique discovered owner for a logical register map entry.
     def _fallback_candidate(self, logical_circuit: str, name: str) -> str | None:

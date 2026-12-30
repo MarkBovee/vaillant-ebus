@@ -12,6 +12,8 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from .device_ids import device_circuits
+
 _LOGGER = logging.getLogger(__name__)
 
 # Registry rows of internal helper entities that earlier releases created and no release provides any more.
@@ -358,11 +360,6 @@ def _devices_with_entities(registry: Any) -> set[str]:
     return {entry.device_id for entry in registry.entities.values() if entry.device_id}
 
 
-# Return the circuit names a device is registered under (its identifiers of this domain), casefolded.
-def _device_circuits(device: Any, domain: str) -> set[str]:
-    return {str(identifier[1]).casefold() for identifier in device.identifiers if identifier[0] == domain}
-
-
 # List the devices of this config entry that hold no entity row any more.
 # Earlier releases created devices for unused zones (Zone 2, Zone 3 on a one-zone system); once their entities were
 # removed, by hand or by an older cleanup, the empty device stayed, and the removal of empty devices only ran as a
@@ -380,7 +377,7 @@ def find_empty_devices(
     for device in devices:
         if not _device_may_go(device, domain, entry_id, with_entities):
             continue
-        if _device_circuits(device, domain) & set(live_circuits):
+        if device_circuits(device, domain, entry_id) & set(live_circuits):
             continue
         label = getattr(device, "name", None) or device.id
         empty.append(EmptyDevice(device_id=device.id, label=str(label)))

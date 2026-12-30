@@ -26,6 +26,7 @@ from .backend.timer_program import (
     parse_day_message,
     parse_slot,
     parse_slot_counts,
+    validate_day,
 )
 
 if TYPE_CHECKING:
@@ -137,16 +138,34 @@ class TimerProgramAccess:
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
 
-    # Refuse a day that holds, or would get, more slots than may be written here: the program's own count, or fewer
-    # where no longer write is tested (BASS3 holds twelve, three are written, issue #307). A longer day would be
+    # Refuse a day that holds, or would get, more slots than the program has messages for: a longer day would be
     # rewritten without its later slots. Callers of several days check all of them before the first write.
     def ensure_writable_size(self, day: str, stored: int, requested: int) -> None:
-        limit = self.coordinator.timer_program_write_limit(self.circuit, self.prefix) or self.slot_limit
+        limit = self.slot_limit
         if max(stored, requested) > limit:
             raise HomeAssistantError(
                 f"Only days of at most {limit} time slots can be changed on this controller ({day}); "
                 "nothing was changed"
             )
+
+    # Refuse more slots than this configuration can read: a slot that cannot be read back could neither be checked nor
+    # shown (issue #208 config).
+    def _ensure_readable(self, day: str, requested: int) -> None:
+        readable = self.readable_slots.get(day, self.slot_limit)
+        if requested > readable:
+            raise HomeAssistantError(
+                f"This controller configuration can only read {readable} time slot(s) per day; nothing was changed"
+            )
+
+    # Refuse new slots that `write_day` would refuse for their number or their times. A change of several days calls it
+    # for every day before its first write: a move rewrites the old day first, so a later refusal loses the slot.
+    def ensure_day_accepts(self, day: str, stored: int, slots: list[TimeSlot]) -> None:
+        self.ensure_writable_size(day, stored, len(slots))
+        self._ensure_readable(day, len(slots))
+        try:
+            validate_day(slots, self.slot_limit)
+        except TimerProgramError as exc:
+            raise HomeAssistantError(f"{exc}; nothing was changed") from exc
 
     # Write one weekday slot by slot, then read it back and refresh the coordinator.
     # A write the controller acknowledges but ignores is caught by comparing the read-back with the request.
@@ -160,8 +179,8 @@ class TimerProgramAccess:
         compare_temperature: bool = False,
     ) -> list[TimeSlot]:
         # A program the integration reads over its own B555 definitions has no tested write message on that
-        # controller (silent mode on CTLV3, every BASS3 program): refuse before the first bus write, with a clear
-        # message. `async_write_registers` refuses the same messages for every other write path.
+        # controller (circulation on the BASS3 and BASV0, silent mode off the CTLV3 SW0808): refuse before the first
+        # bus write, with a clear message. `async_write_registers` refuses the same messages for every other write path.
         if (
             self.coordinator.timer_program_read_only(self.circuit, self.prefix)
             or self.coordinator.timer_program_day_message(self.circuit, self.prefix) is True
@@ -174,17 +193,22 @@ class TimerProgramAccess:
         if last_read is None:
             raise HomeAssistantError(f"{self.prefix}_{day} was not read before the change; nothing was changed")
         self.ensure_no_hidden_slots(day, last_read)
-        readable = self.readable_slots.get(day, last_read.limit)
-        if len(slots) > readable:
-            # A slot the configuration cannot read back could neither be checked nor shown (issue #208 config).
-            raise HomeAssistantError(
-                f"This controller configuration can only read {readable} time slot(s) per day; nothing was changed"
-            )
+        self._ensure_readable(day, len(slots))
         self.ensure_writable_size(day, max(len(last_read.slots), last_read.counted or 0), len(slots))
         try:
             writes = build_day_writes(slots, with_temperature, default_temperature, last_read.limit)
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
+        # Where the program has one setpoint, the controller would keep the last temperature for every slot (issue
+        # #307). Judged on the built writes, so a default temperature filled in for a slot counts as well.
+        if (
+            self.coordinator.timer_program_one_setpoint(self.circuit, self.prefix) is True
+            and len({value.rsplit(";", 1)[1] for value in writes}) > 1
+        ):
+            raise HomeAssistantError(
+                f"{self.prefix} has one target temperature for all time slots on this controller, so give every slot "
+                "the same temperature; nothing was changed"
+            )
         name = f"{self.prefix}_{day}"
         if self.coordinator.timer_program_uses_day_writes(self.circuit, self.prefix) is True:
             # Shielded: a cancelled caller (an automation that restarts) must not stop between two slots, so the day
