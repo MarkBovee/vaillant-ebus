@@ -199,7 +199,7 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
             if self._whole_days and any(not slots for slots, _ in days.values()):
                 raise HomeAssistantError("An empty day cannot be filled on this controller; nothing was changed")
             for day, (slots, _) in days.items():
-                self._access.ensure_writable_size(day, len(slots), len(slots) + 1)
+                self._access.ensure_day_accepts(day, len(slots), [*slots, slot])
             for day, (slots, with_temperature) in days.items():
                 await self._write_day(day, [*slots, slot], with_temperature)
 
@@ -240,10 +240,11 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
                 raise HomeAssistantError(
                     "A day cannot be emptied or filled from empty on this controller; nothing was changed"
                 )
-            # Every target that would get too many slots is refused before the first write, for the same reason.
+            # Every target that cannot take the slot (too many, overlap) is refused before the first write, for the same
+            # reason.
             for target in targets:
                 current = slots if target == day else days[target][0]
-                self._access.ensure_writable_size(target, len(current), len(current) + 1)
+                self._access.ensure_day_accepts(target, len(current), [*current, new])
             if day not in targets:
                 await self._write_day(day, slots, with_temperature)
             for target in targets:

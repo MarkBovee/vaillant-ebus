@@ -501,13 +501,15 @@ async def test_calendar_move_onto_a_full_day_writes_nothing() -> None:
 class _Bass3Long(_Bass3):
     """A BASS3 as R91g measured it: a day changes only with its last slot, and cooling keeps one setpoint."""
 
-    # Keep the written slots aside until the last one arrives.
+    # Intent: keep the written slots aside until the last one arrives.
+    # Why: the real controller commits a day only with its last slot.
     def __init__(self, slots: list[str], one_setpoint: bool = False, refuse: dict[int, str] | None = None) -> None:
         super().__init__(slots, refuse)
         self.one_setpoint = one_setpoint
         self.pending: list[str] = []
 
-    # Accept slots in order and apply the day with the last one.
+    # Intent: accept slots in order and apply the day with the last one.
+    # Why: issue #307 - with one setpoint the last temperature counts for every slot.
     def _write(self, value: str) -> str:
         index, count, rest = value.split(";", 2)
         if (status := self.refuse.get(len(self.writes))) is not None:
@@ -525,7 +527,8 @@ class _Bass3Long(_Bass3):
         return "0"
 
 
-# Build `count` one-hour slots on even hours, with a temperature that rises per slot when `step` is set.
+# Intent: build `count` one-hour slots on even hours, with a temperature that rises per slot when `step` is set.
+# Why: the long-day tests need up to twelve slots that do not overlap.
 def _day(count: int, temperature: float = 24.0, step: float = 0.0) -> list[TimeSlot]:
     return [TimeSlot(time(2 * i, 0), time(2 * i + 1, 0), temperature + i * step) for i in range(count)]
 
@@ -558,17 +561,19 @@ async def test_twelve_cooling_slots_with_one_new_setpoint() -> None:
         assert stored == _day(12)
 
 
-# Intent: cooling slots with different temperatures, also through a filled-in default, write nothing.
-# Why: issue #307 - the controller kept the last temperature for all twelve slots.
+# Intent: cooling or hot water slots with different temperatures, also through a filled-in default, write nothing.
+# Why: issue #307 - the controller kept the last temperature for all cooling slots; its `a3` reply gives hot water
+#      one setpoint as well.
+@pytest.mark.parametrize("prefix", ["Z1CoolingTimer", "HwcTimer"])
 @pytest.mark.parametrize(
     ("slots", "default"),
     [(_day(2, 24.0, 0.5), None), ([*_day(1, 24.0), TimeSlot(time(4, 0), time(5, 0))], 27.0)],
 )
-async def test_mixed_cooling_temperatures_are_refused(slots: list[TimeSlot], default: float | None) -> None:
+async def test_mixed_temperatures_are_refused(prefix: str, slots: list[TimeSlot], default: float | None) -> None:
     error = sys.modules["homeassistant.exceptions"].HomeAssistantError
     with tempfile.TemporaryDirectory() as tmpdir:
         bass3 = _Bass3Long(THREE_SLOTS, one_setpoint=True)
-        access = _access(tmpdir, bass3)
+        access = _access(tmpdir, bass3, prefix)
         await access.read_day("Monday")
 
         with pytest.raises(error, match="one target temperature.*nothing was changed"):
@@ -703,3 +708,71 @@ def test_day_write_frames_match_the_reported_ones() -> None:
             built.append(f"{head}{len(data):02x}{data.hex()}".lower())
 
     assert built == capture["frames"]
+
+
+class _Week:
+    """A BASS3 with slots on Monday and Tuesday; each day behaves like `_Bass3`."""
+
+    # Intent: keep one fake per day.
+    # Why: a move or a weekly rule touches two days.
+    def __init__(self, monday: list[str], tuesday: list[str]) -> None:
+        self.days = {"Monday": _Bass3(monday), "Tuesday": _Bass3(tuesday)}
+
+    # Intent: route a command to its day, and answer the slot counts of the whole week.
+    # Why: the count message covers all seven days at once.
+    async def send(self, cmd: str) -> SendResult:
+        for day, fake in self.days.items():
+            if f"_{day}" in cmd:
+                return await fake.send(cmd.replace(day, "Monday"))
+        if cmd.endswith("_Timeslots"):
+            monday, tuesday = (len(fake.slots) for fake in self.days.values())
+            return SendResult(data=f"{monday};{tuesday};1;1;1;1;1")
+        return SendResult(data="ERR: element not found")
+
+
+# Intent: a move or a new weekly slot that overlaps on one weekday writes nothing on any day.
+# Why: review of issue #307 - the move rewrote the old day first, so the refusal of the new day lost the slot; a new
+#      slot on several days changed the first ones before refusing a later one.
+@pytest.mark.parametrize("action", ["move", "create"])
+async def test_calendar_overlap_is_refused_before_any_write(action: str) -> None:
+    error = sys.modules["homeassistant.exceptions"].HomeAssistantError
+    monday = ["01:00;02:00;20.0", "20:00;21:00;20.0"]
+    with tempfile.TemporaryDirectory() as tmpdir:
+        week = _Week(monday, FIVE_SLOTS)
+        calendar = _calendar(tmpdir, week, "Z1Timer")
+        tuesday = {"dtstart": datetime(2026, 11, 3, 2, 30), "dtend": datetime(2026, 11, 3, 4, 30)}
+
+        with pytest.raises(error, match="must not overlap; nothing was changed"):
+            if action == "move":
+                await calendar.async_update_event("Monday:0", tuesday)
+            else:
+                await calendar.async_create_event(**tuesday, rrule="FREQ=WEEKLY;BYDAY=MO,TU")
+
+        assert week.days["Monday"].slots == monday
+        assert week.days["Monday"].writes == week.days["Tuesday"].writes == []
+
+
+# Intent: a move onto a day that can read fewer slots than it would get writes nothing.
+# Why: the same loss as with an overlap: the write of the new day refuses after the old day was rewritten.
+async def test_calendar_refuses_an_unreadable_target_before_any_write() -> None:
+    error = sys.modules["homeassistant.exceptions"].HomeAssistantError
+    with tempfile.TemporaryDirectory() as tmpdir:
+        calendar = _calendar(tmpdir, _Bass3(THREE_SLOTS), "Z1Timer")
+        calendar._access.readable_slots["Tuesday"] = 1
+        calendar._read_day = AsyncMock(
+            side_effect=lambda day: (
+                [TimeSlot(time(hour, 0), time(hour, 30), 20.0) for hour in ((1, 3) if day == "Monday" else (5,))],
+                True,
+            )
+        )
+        calendar._write_day = AsyncMock()
+
+        with pytest.raises(error, match="only read 1 time slot.*nothing was changed"):
+            await calendar.async_update_event(
+                "Monday:0", {"dtstart": datetime(2026, 11, 3, 20, 0), "dtend": datetime(2026, 11, 3, 21, 0)}
+            )
+
+        calendar._write_day.assert_not_awaited()
+
+
+FIVE_SLOTS = ["00:00;01:00;20.0", "02:00;03:00;20.0", "04:00;05:00;20.0", "06:00;07:00;20.0", "08:00;09:00;20.0"]

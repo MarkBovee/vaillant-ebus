@@ -78,7 +78,7 @@ The normal data flow is: connect to ebusd, discover the device graph, define any
 - Climate entities with quick veto and away mode (calendar-based scheduling) — one thermostat and flow-temperature-range per discovered heating zone on multi-zone systems
 - **Cooling control** — read and write the manual cooling period ("cool until [date]") via the climate COOL mode and dedicated datetime entities
 - Water heater entities with DHW boost and temperature control
-- Weekly time programs as calendars and through `vaillant_ebus.read_time_program` / `write_time_program`. On a BASS3 (SW0708) a heating or cooling day holds up to 12 slots; cooling has one target temperature for the whole program, so changing it changes every day
+- Weekly time programs as calendars and through `vaillant_ebus.read_time_program` / `write_time_program`. On a BASS3 (SW0708) a heating or cooling day holds up to 12 slots; cooling and hot water each have one target temperature for the whole program, so changing it changes every day
 - Read & write any register via HA services (`vaillant_ebus.read_parameter`, `vaillant_ebus.write_parameter`)
 - Custom registers via `--enabledefine` (e.g. room humidity, manual cooling dates)
 - YAML overrides for entity metadata (names, icons, units)

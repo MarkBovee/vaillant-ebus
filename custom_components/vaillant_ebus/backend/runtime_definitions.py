@@ -562,14 +562,14 @@ B555_SLOT_FIELDS_WITH_TEMPERATURE = HWC_TIMER_SLOT_FIELDS + ",temp,,UIN,10,°C,"
 # BASS3 SW0708 (issue #235): the `a3` limits are 12 slots for heating and cooling and 3 for hot water and circulation
 # (R91g, 2026-12-01, issue #307). The writes of heating, cooling and hot water were tested by jlrosende (2026-11-28),
 # and R91g wrote 3 to 12 to 3 heating slots and 1 to 12 to 1 cooling slots and read them back (2026-12-25, issue
-# #307). Cooling has one setpoint: the twelve temperatures all read back as the last one, on every day. Circulation
-# needs `ffff` as temperature, which has no test.
+# #307). Cooling has one setpoint: the twelve temperatures all read back as the last one, on every day. Hot water has
+# one too by its `a3` reply (`max_temps=1`, same comment). Circulation needs `ffff` as temperature, which has no test.
 BASS3_B555 = B555Controller(
     BASS3_SW0708,
     (
         B555Program("Z1Timer", 0x00, 12),
         B555Program("Z1CoolingTimer", 0x01, 12, one_setpoint=True),
-        B555Program("HwcTimer", 0x02, 3),
+        B555Program("HwcTimer", 0x02, 3, one_setpoint=True),
         B555Program("CcTimer", 0x03, 3),
     ),
     frozenset({"Z1Timer", "Z1CoolingTimer", "HwcTimer"}),
@@ -654,7 +654,7 @@ def b555_slot_limit(graph: DeviceGraph | None, circuit: str, prefix: str) -> int
     return None if program is None else program.slots
 
 
-# Whether a weekly program has one target temperature for all its days and slots (BASS3 cooling, issue #307).
+# Whether a weekly program has one target temperature for all its days and slots (BASS3, issue #307).
 def b555_one_setpoint(graph: DeviceGraph | None, circuit: str, prefix: str) -> bool:
     program = _b555_program(graph, circuit, prefix)
     return program is not None and program.one_setpoint

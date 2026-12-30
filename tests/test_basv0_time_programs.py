@@ -484,7 +484,7 @@ def test_basv0_definitions_survive_rediscovery() -> None:
     assert tc.RUNTIME_DEFINITIONS.read_only_timer_programs(graph) == frozenset({("basv", "cctimer")})
 
 
-# Intent: the new profile leaves the BASS3 programs as they were, and only BASS3 cooling has one setpoint.
+# Intent: the new profile leaves the BASS3 programs as they were; only BASS3 cooling and hot water have one setpoint.
 # Why: BASV0 shares the B555 builders with the BASS3, whose writes were tested (issues #235, #307).
 def test_bass3_programs_beside_basv0() -> None:
     graph = tc.DISCOVERY.DiscoveryService.build_device_graph(
@@ -496,7 +496,9 @@ def test_bass3_programs_beside_basv0() -> None:
     assert len([d for d in definitions if d.startswith("w,")]) == 3 * 7
     assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(graph, "bass", "Z1Timer") == 12
     assert tc.RUNTIME_DEFINITIONS.b555_one_setpoint(graph, "bass", "Z1CoolingTimer")
+    assert tc.RUNTIME_DEFINITIONS.b555_one_setpoint(graph, "bass", "HwcTimer")
     assert not tc.RUNTIME_DEFINITIONS.b555_one_setpoint(graph, "bass", "Z1Timer")
+    assert not tc.RUNTIME_DEFINITIONS.b555_one_setpoint(_graph(), "basv", "HwcTimer")
     assert not tc.RUNTIME_DEFINITIONS.b555_one_setpoint(_graph(), "basv", "Z1CoolingTimer")
     assert tc.RUNTIME_DEFINITIONS.read_only_timer_programs(graph) == frozenset({("bass", "cctimer")})
     assert tc.RUNTIME_DEFINITIONS.b555_slot_limit(_graph(), "basv", "Z1Timer") == 12

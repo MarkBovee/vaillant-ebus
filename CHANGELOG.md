@@ -4,9 +4,14 @@
 
 ### Changed
 
-- **BASS3 (SW0708): heating and cooling days of up to 12 time slots can be changed.** Cooling has one target
-  temperature for the whole program, so give every slot the same one; a new temperature applies to every day.
-  Thanks @R91g for the write tests (issue #307).
+- **BASS3 (SW0708): heating and cooling days of up to 12 time slots can be changed.** Cooling and hot water each
+  have one target temperature for the whole program, so give every slot the same one; a new temperature applies to
+  every day. Thanks @R91g for the write tests (issue #307).
+
+### Fixed
+
+- **Time program calendars: moving or adding a slot that overlaps on one day no longer changes another day.** A move
+  onto such a day could lose the slot (issue #307).
 
 ## 1.19.4 - 2026-12-26
 

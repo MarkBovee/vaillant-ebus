@@ -647,8 +647,8 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         )
 
     # Whether a weekly program is read over the integration's own B555 definitions without a tested write message
-    # (silent mode on CTLV3, BASS3 programs). Decided from the current graph, so it follows a rediscovery. The prefix
-    # is compared without case: ebusd finds `silentTimer_Monday` as `SilentTimer_Monday`.
+    # (BASS3 and BASV0 circulation, untested silent mode). Decided from the current graph, so it follows a
+    # rediscovery. The prefix is compared without case: ebusd finds `silentTimer_Monday` as `SilentTimer_Monday`.
     def timer_program_read_only(self, circuit: str, prefix: str) -> bool:
         resolved = (self.resolve_register_circuit(circuit) or circuit).casefold()
         return (resolved, prefix.casefold()) in read_only_timer_programs(self._graph)
@@ -679,7 +679,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
     def timer_program_slot_limit(self, circuit: str, prefix: str) -> int | None:
         return b555_slot_limit(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
-    # Whether a weekly program has one target temperature for all its days (BASS3 cooling, issue #307).
+    # Whether a weekly program has one target temperature for all its days (BASS3 cooling and hot water, #307).
     def timer_program_one_setpoint(self, circuit: str, prefix: str) -> bool:
         return b555_one_setpoint(self._graph, self.resolve_register_circuit(circuit) or circuit, prefix)
 
