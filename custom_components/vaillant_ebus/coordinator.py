@@ -96,6 +96,7 @@ from .const import (
     DEFAULT_ENERGY_DIVISOR,
     DOMAIN,
 )
+from .device_ids import device_identifier
 from .migration import (
     disable_legacy_room_temp_switch_sensor_aliases,
     enable_legacy_room_temp_switch_sensor_entities,
@@ -2221,7 +2222,7 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         if ref is not None:
             translation = {"translation_key": ref[0], "translation_placeholders": ref[1]}
         fields: dict[str, Any] = {
-            "identifiers": {(DOMAIN, circuit)},
+            "identifiers": {device_identifier(DOMAIN, self._entry.entry_id, circuit)},
             "name": name,
             "manufacturer": manufacturer,
             "model": name,
@@ -2237,19 +2238,19 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
         # Built in one call: Home Assistant deprecates changing `DeviceInfo` like a dict.
         return DeviceInfo(**fields)
 
-    # Link a child device to its parent, only when the parent belongs to this config entry (two ebusd entries can use
-    # the same circuit names). From 2026.8 the registry has a lookup scoped to the config entry and accepts
-    # `via_device_id`; older cores reject that key and take `via_device`. The class is asked, not the instance, so a
-    # test double without the method counts as an older core.
+    # Link a child device to this config entry's parent device. From 2026.8 the registry has a lookup scoped to the
+    # config entry and accepts `via_device_id`; older cores reject that key and take `via_device`. The class is asked,
+    # not the instance, so a test double without the method counts as an older core.
     def _parent_link(self, parent: str) -> dict[str, Any]:
         registry = device_registry.async_get(self.hass)
+        identifier = device_identifier(DOMAIN, self._entry.entry_id, parent)
         if hasattr(type(registry), "async_get_device_by_identifier"):
-            scoped = registry.async_get_device_by_identifier((DOMAIN, parent), self._entry.entry_id)
+            scoped = registry.async_get_device_by_identifier(identifier, self._entry.entry_id)
             return {} if scoped is None else {"via_device_id": scoped.id}
-        device = registry.async_get_device(identifiers={(DOMAIN, parent)})
+        device = registry.async_get_device(identifiers={identifier})
         if device is None or self._entry.entry_id not in device.config_entries:
             return {}
-        return {"via_device": (DOMAIN, parent)}
+        return {"via_device": identifier}
 
     # Select a unique discovered owner for a logical register map entry.
     def _fallback_candidate(self, logical_circuit: str, name: str) -> str | None:

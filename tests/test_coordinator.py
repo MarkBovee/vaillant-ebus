@@ -5919,9 +5919,9 @@ async def test_get_device_info_prefers_circuit_names() -> None:
         for circuit in ("ctlv0", "ctlv2", "ctlv9"):
             info = c.get_device_info(circuit)
             assert info.get("name") == "Vaillant sensoCOMFORT Control"
-            assert info["identifiers"] == {("vaillant_ebus", circuit)}
+            assert info["identifiers"] == {("vaillant_ebus", f"test-entry_{circuit}")}
         assert c.get_device_info("z1").get("name") == "Zone 1"
-        assert c.get_device_info("hmu")["identifiers"] == {("vaillant_ebus", "hmu")}
+        assert c.get_device_info("hmu")["identifiers"] == {("vaillant_ebus", "test-entry_hmu")}
 
 
 # Intent: expose unclassified devices using their ebusd scan metadata.
@@ -5945,7 +5945,7 @@ async def test_get_device_info_for_unknown_scan_type() -> None:
         assert info["name"] == "Vaillant XYZ01"
         assert info["sw_version"] == "1234"
         assert info["hw_version"] == "5678"
-        assert info["identifiers"] == {("vaillant_ebus", "xyz")}
+        assert info["identifiers"] == {("vaillant_ebus", "test-entry_xyz")}
 
 
 # Intent: the entity factory generates entities from a discovered graph, including an hmu entity.
@@ -6127,7 +6127,7 @@ async def test_get_device_info_links_by_identifier_on_old_cores() -> None:
         parent = SimpleNamespace(id="parent-device-id", config_entries={"this"})
         info, _ = _child_info(tmpdir, _LegacyRegistry(parent))
 
-        assert info.get("via_device") == ("vaillant_ebus", _make_graph().nodes["ctlv2"].parent)
+        assert info.get("via_device") == ("vaillant_ebus", f"test-entry_{_make_graph().nodes['ctlv2'].parent}")
         assert "via_device_id" not in info
 
 
@@ -7546,7 +7546,7 @@ async def test_stale_entities_issue_follows_the_registry() -> None:
         registry.entities.values.side_effect = lambda: [row]
         zone2 = types.SimpleNamespace(
             id="dev-z2",
-            identifiers={("vaillant_ebus", "z2")},
+            identifiers={("vaillant_ebus", "entry-1_z2")},
             config_entry_id="entry-1",
             name="Zone 2",
             labels=set(),
@@ -8773,8 +8773,8 @@ async def test_unused_zone_device_may_be_removed_but_a_used_one_not() -> None:
     hass = SimpleNamespace(data={"vaillant_ebus": {"entry-1": coordinator}})
     entry = SimpleNamespace(entry_id="entry-1")
 
-    zone3 = SimpleNamespace(identifiers={("vaillant_ebus", "z3")})
-    zone1 = SimpleNamespace(identifiers={("vaillant_ebus", "z1")})
+    zone3 = SimpleNamespace(identifiers={("vaillant_ebus", "entry-1_z3")})
+    zone1 = SimpleNamespace(identifiers={("vaillant_ebus", "entry-1_z1")})
 
     assert await INIT.async_remove_config_entry_device(hass, entry, zone3) is True
     assert await INIT.async_remove_config_entry_device(hass, entry, zone1) is False
