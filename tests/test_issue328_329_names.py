@@ -19,7 +19,8 @@ from vaillant_ebus.sensor import EbusdSensor  # noqa: E402
 BASV = "community/arotherm_basv_boost_on_discovery.yaml"
 
 
-# Generate the entities of a capture, keyed by circuit and register name.
+# Intent: generate the entities of a capture, keyed by circuit and register name.
+# Why: the tests look up single entities that a real `find` capture produces.
 def _entities(fixture: str) -> dict[str, object]:
     graph = DISCOVERY.DiscoveryService.build_device_graph(load_find_lines(fixture))
     return {f"{e.circuit}.{e.name}": e for e in FACTORY.EntityFactoryService().generate(graph)}
