@@ -2154,6 +2154,18 @@
    "sensor"
   ]
  },
+ "Special Function": {
+  "de": "Sonderfunktion",
+  "platforms": [
+   "sensor"
+  ]
+ },
+ "Special Function (HC{circuit})": {
+  "de": "Sonderfunktion (HK{circuit})",
+  "platforms": [
+   "sensor"
+  ]
+ },
  "Station Storage Temperature (assumed)": {
   "de": "Stationsspeichertemperatur (vermutet)",
   "platforms": [

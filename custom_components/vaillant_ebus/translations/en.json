@@ -1337,6 +1337,12 @@
       "source_temp_output": {
         "name": "Source Temp Output"
       },
+      "special_function": {
+        "name": "Special Function"
+      },
+      "special_function_hc_n": {
+        "name": "Special Function (HC{circuit})"
+      },
       "station_storage_temperature_assumed": {
         "name": "Station Storage Temperature (assumed)"
       },

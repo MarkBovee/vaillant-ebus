@@ -10,6 +10,9 @@
   before you update.
 - With two systems on Home Assistant older than 2026.8, a shared device is split into one device per system. The new
   one gets the same area, name and labels. **Device automations of one system must be picked again.**
+- Controllers that spell it `ContinuosHeating` now show it as "Continuous Heating", with `off` instead of `-26`
+  (#328).
+- `SFMode` entities without a zone or for one heating circuit are now called "Special Function" (#329).
 
 ## 1.19.4 - 2026-12-26
 
