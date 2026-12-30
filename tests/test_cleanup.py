@@ -40,7 +40,8 @@ def _row(entity_id: str, unique_id: str, **overrides: object) -> SimpleNamespace
 # Intent: model a device owned by the current config entry.
 # Why: cleanup must not remove devices shared with another entry.
 def _device(device_id: str, identifiers: set[tuple[str, str]], **overrides: object) -> SimpleNamespace:
-    return SimpleNamespace(id=device_id, identifiers=identifiers, config_entry_id=ENTRY_ID, **overrides)
+    scoped = {(domain, f"{ENTRY_ID}_{value}" if domain == DOMAIN else value) for domain, value in identifiers}
+    return SimpleNamespace(id=device_id, identifiers=scoped, config_entry_id=ENTRY_ID, **overrides)
 
 
 # Intent: build a registry stand-in that lists rows by config entry and drops removed rows.
@@ -474,10 +475,10 @@ def test_stale_report_lists_empty_devices_only() -> None:
 def test_stale_report_keeps_shared_and_customized_devices() -> None:
     devices = [
         _device("modern", {(DOMAIN, "z2")}),
-        SimpleNamespace(id="legacy", identifiers={(DOMAIN, "z3")}, config_entries={ENTRY_ID}),
-        SimpleNamespace(id="shared", identifiers={(DOMAIN, "z4")}, config_entries={ENTRY_ID, "entry-2"}),
-        SimpleNamespace(id="unknown", identifiers={(DOMAIN, "z5")}),
-        SimpleNamespace(id="foreign", identifiers={(DOMAIN, "z6")}, config_entry_id="entry-2"),
+        SimpleNamespace(id="legacy", identifiers={(DOMAIN, f"{ENTRY_ID}_z3")}, config_entries={ENTRY_ID}),
+        SimpleNamespace(id="shared", identifiers={(DOMAIN, f"{ENTRY_ID}_z4")}, config_entries={ENTRY_ID, "entry-2"}),
+        SimpleNamespace(id="unknown", identifiers={(DOMAIN, f"{ENTRY_ID}_z5")}),
+        SimpleNamespace(id="foreign", identifiers={(DOMAIN, f"{ENTRY_ID}_z6")}, config_entry_id="entry-2"),
         _device("area", {(DOMAIN, "z7")}, area_id="room"),
         _device("disabled", {(DOMAIN, "z8")}, disabled_by="user"),
     ]

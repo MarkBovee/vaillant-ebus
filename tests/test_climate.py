@@ -211,8 +211,8 @@ async def test_async_setup_entry_creates_per_zone_entities() -> None:
         z2 = next(e for e in climates if e._attr_unique_id.endswith("_climate_z2"))
         assert z1._attr_unique_id == "entry-1_climate_z1"
         assert z2._attr_unique_id == "entry-1_climate_z2"
-        assert z1._attr_device_info["identifiers"] == {("vaillant_ebus", "z1")}
-        assert z2._attr_device_info["identifiers"] == {("vaillant_ebus", "z2")}
+        assert z1._attr_device_info["identifiers"] == {("vaillant_ebus", "entry-1_z1")}
+        assert z2._attr_device_info["identifiers"] == {("vaillant_ebus", "entry-1_z2")}
         assert {r._attr_unique_id for r in ranges} == {
             "entry-1_climate_flow_temp_range",
             "entry-1_climate_flow_temp_range_z2",

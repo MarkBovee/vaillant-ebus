@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.20.0 - unreleased
+
+### Changed
+
+- **Each system now has its own devices.** Two ebusd systems in one Home Assistant no longer share a device when they
+  use the same circuit name (issue #273). Device identifiers now include the config entry, and existing devices are
+  moved once at the first start. With one system, device ids, entity ids and areas stay as they are. Make a backup
+  before you update.
+- With two systems on Home Assistant older than 2026.8, a shared device is split into one device per system. The new
+  one gets the same area, name and labels. **Device automations of one system must be picked again.**
+
 ## 1.19.4 - 2026-12-26
 
 🎄 **MERRY CHRISTMAS!** 🎄
