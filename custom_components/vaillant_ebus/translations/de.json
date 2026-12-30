@@ -1191,6 +1191,12 @@
       "source_temp_output": {
         "name": "Quellentemperatur Austritt"
       },
+      "special_function": {
+        "name": "Sonderfunktion"
+      },
+      "special_function_hc_n": {
+        "name": "Sonderfunktion (HK{circuit})"
+      },
       "station_storage_temperature_assumed": {
         "name": "Stationsspeichertemperatur (vermutet)"
       },

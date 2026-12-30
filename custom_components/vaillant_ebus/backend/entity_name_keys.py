@@ -370,6 +370,8 @@ ENTITY_NAMES: dict[str, tuple[str, tuple[str, ...]]] = {
     "Source Pressure": ("source_pressure", ("sensor",)),
     "Source Temp Input": ("source_temp_input", ("sensor",)),
     "Source Temp Output": ("source_temp_output", ("sensor",)),
+    "Special Function": ("special_function", ("sensor",)),
+    "Special Function (HC{circuit})": ("special_function_hc_n", ("sensor",)),
     "Station Storage Temperature (assumed)": ("station_storage_temperature_assumed", ("sensor",)),
     "Station Temperatures": ("station_temperatures", ("sensor",)),
     "Status": ("status", ("binary_sensor", "sensor")),
