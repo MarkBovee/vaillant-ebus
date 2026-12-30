@@ -137,11 +137,10 @@ class TimerProgramAccess:
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
 
-    # Refuse a day that holds, or would get, more slots than may be written here: the program's own count, or fewer
-    # where no longer write is tested (BASS3 holds twelve, three are written, issue #307). A longer day would be
+    # Refuse a day that holds, or would get, more slots than the program has messages for: a longer day would be
     # rewritten without its later slots. Callers of several days check all of them before the first write.
     def ensure_writable_size(self, day: str, stored: int, requested: int) -> None:
-        limit = self.coordinator.timer_program_write_limit(self.circuit, self.prefix) or self.slot_limit
+        limit = self.slot_limit
         if max(stored, requested) > limit:
             raise HomeAssistantError(
                 f"Only days of at most {limit} time slots can be changed on this controller ({day}); "
@@ -185,6 +184,16 @@ class TimerProgramAccess:
             writes = build_day_writes(slots, with_temperature, default_temperature, last_read.limit)
         except TimerProgramError as exc:
             raise HomeAssistantError(str(exc)) from exc
+        # Where the program has one setpoint, the controller would keep the last temperature for every slot (issue
+        # #307). Judged on the built writes, so a default temperature filled in for a slot counts as well.
+        if (
+            self.coordinator.timer_program_one_setpoint(self.circuit, self.prefix) is True
+            and len({value.rsplit(";", 1)[1] for value in writes}) > 1
+        ):
+            raise HomeAssistantError(
+                f"{self.prefix} has one target temperature for all time slots on this controller, so give every slot "
+                "the same temperature; nothing was changed"
+            )
         name = f"{self.prefix}_{day}"
         if self.coordinator.timer_program_uses_day_writes(self.circuit, self.prefix) is True:
             # Shielded: a cancelled caller (an automation that restarts) must not stop between two slots, so the day

@@ -82,9 +82,10 @@ write_time_program:
   description: >-
     Replace the time slots of one or more weekdays of a controller time program with the
     same slots (at most three per day, or the controller's own limit where it holds more: 12 for heating and
-    cooling on a BASV0 SW0217; on the 10-minute grid). Each day is read back after
+    cooling on a BASV0 SW0217 and a BASS3 SW0708; on the 10-minute grid). Each day is read back after
     writing; the call fails when the controller did not store the slots. An empty slot
-    list clears the days.
+    list clears the days; a BASS3 refuses that. Cooling on a BASS3 has one target temperature for the whole
+    program: every slot needs the same one, and a new one applies to every day.
   fields:
     program:
       name: Program

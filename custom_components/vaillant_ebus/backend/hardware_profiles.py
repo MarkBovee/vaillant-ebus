@@ -187,7 +187,8 @@ BASS3_SW0708 = HardwareProfile(
     hw=frozenset({"4304"}),
     evidence=(
         "issue #235 live reads matching the remote; live `a6` writes on 2026-11-28 (heating, cooling, hot water: "
-        "status 0 and read-back; 1 refused, 4 slot out of order); community CSV R91g / upstream PR #707"
+        "status 0 and read-back; 1 refused, 4 slot out of order); issue #307 twelve-slot heating and cooling writes "
+        "of 2026-12-25; community CSV R91g / upstream PR #707"
     ),
 )
 # BASV0 SW0217/HW8803 (sensoCOMFORT VRC 720f, contributor howlettonline) loads ebusd's `15.basv.csv`, whose weekly
