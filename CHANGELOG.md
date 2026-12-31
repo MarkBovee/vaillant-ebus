@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.20.1 - 2026-12-31
+
+### Changed
+
+- **VRT 350: the zone heating program can be changed** on software 0109, hardware 7102, the firmware the write was
+  tested on. A day holds up to three time slots on a 10-minute grid. Clearing a day, a slot ending at midnight and a
+  day with another day selector than `selected` are refused, as are the hot water and circulation programs
+  (issue #317). Thanks cl20-ff for the write tests.
+- **HMUX0 SW0405: status and live values** such as the status code, compressor speed and electrical power now show
+  from the messages the heat pump already sends. The integration reads nothing new on this software (discussion #31).
+  The heat output entity starts disabled. Thanks heimgreg for the dump.
+
 ## 1.20.0 - 2026-12-30
 
 ### Changed

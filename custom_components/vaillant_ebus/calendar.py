@@ -138,7 +138,7 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
         # A program the integration reads over its own B555 set (BASS3) offers no editing: the write would be refused.
         self._whole_days = coordinator.timer_program_uses_day_writes(self._circuit or "", prefix) is True
         read_only = coordinator.timer_program_read_only(self._circuit or "", prefix)
-        if (prefix in WRITABLE_PREFIXES or self._whole_days) and not read_only:
+        if (prefix in WRITABLE_PREFIXES or self._whole_days or self._day_message) and not read_only:
             self._attr_supported_features = (
                 CalendarEntityFeature.CREATE_EVENT
                 | CalendarEntityFeature.UPDATE_EVENT
@@ -241,7 +241,9 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
                     "A day cannot be emptied or filled from empty on this controller; nothing was changed"
                 )
             # Every target that cannot take the slot (too many, overlap) is refused before the first write, for the same
-            # reason.
+            # reason. A day-message program also checks the old day, which may be refused for what it is left with.
+            if self._day_message and day not in targets:
+                self._access.ensure_day_accepts(day, len(slots) + 1, slots)
             for target in targets:
                 current = slots if target == day else days[target][0]
                 self._access.ensure_day_accepts(target, len(current), [*current, new])

@@ -63,6 +63,49 @@ def parse_day_message(value: str | None) -> tuple[list[TimeSlot], str] | None:
     return [slot for slot in slots if slot is not None and slot.start != slot.end], parts[6]
 
 
+# The only day selector the integration writes: the one in the tested write (issue #317).
+DAY_MESSAGE_SELECTOR = "selected"
+
+
+# Say why a stored day could not be written back exactly as it is, or None when it could. Only the tested form counts:
+# six `HH:MM` times before midnight, at least one used slot and the selector `selected`.
+def day_message_problem(value: str | None) -> str | None:
+    parsed = parse_day_message(value)
+    if value is None or parsed is None:
+        return "could not be read"
+    slots, selector = parsed
+    if selector != DAY_MESSAGE_SELECTOR:
+        return f"has the day selector `{selector}`, and only `{DAY_MESSAGE_SELECTOR}` is tested"
+    for text in value.split(";")[:6]:
+        hours, _, minutes = text.strip().partition(":")
+        if not (hours.isdigit() and minutes.isdigit() and int(hours) < 24 and int(minutes) < 60):
+            return "holds a time that was never written in a test (`24:00` or `-:-`)"
+    if not slots:
+        return "holds no time slot, and clearing a day is not tested"
+    return None
+
+
+# Build the value of a whole-day message from the requested slots, or refuse. Unused pairs repeat the end of the last
+# slot, which is how the controller itself stores them.
+def build_day_message_write(current: str | None, slots: list[TimeSlot]) -> str:
+    problem = day_message_problem(current)
+    if problem is not None:
+        raise TimerProgramError(f"The day on the controller {problem}")
+    if not slots:
+        raise TimerProgramError("A day cannot be emptied on this controller: clearing is not tested")
+    ordered = validate_day(slots)
+    for slot in ordered:
+        if slot.temperature is not None:
+            raise TimerProgramError("This program has no target temperature per time slot")
+        if slot.end == END_OF_DAY:
+            raise TimerProgramError("A time slot ending at midnight is not tested on this controller")
+        if slot.start.minute % 10 or slot.end.minute % 10:
+            raise TimerProgramError("Time slots are on a 10-minute grid")
+    pairs = [(_format_time(slot.start), _format_time(slot.end)) for slot in ordered]
+    pairs += [(pairs[-1][1], pairs[-1][1])] * (MAX_SLOTS_PER_DAY - len(pairs))
+    return ";".join([*(text for pair in pairs for text in pair), DAY_MESSAGE_SELECTOR])
+
+
 # Report whether a slot answer carries a temperature column, also for an empty slot (`00:00;00:00;-`).
 # The write message of that layout expects the temperature as a fifth value.
 def has_temperature_column(value: str | None) -> bool:

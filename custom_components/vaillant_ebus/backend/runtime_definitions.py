@@ -23,7 +23,7 @@ from .hardware_profiles import (
     HMU00_SW0901,
     HMUX0_B509_MONITORING,
     HMUX0_SW0407_ACTIVE_POWER,
-    HMUX0_SW0502,
+    HMUX0_UNPROVEN_HEAT_OUTPUT,
     VRC700_SW0614,
     VWZIO_B516_ENERGY,
     VWZIO_B516_ENERGY_SPLIT,
@@ -34,6 +34,7 @@ from .hardware_profiles import (
     profile_owner,
     quick_veto_zones,
     scan_matches,
+    writable_day_message_programs,
 )
 from .mapping import (
     HMUX0_SW0407_ACTIVE_READ_REGISTERS,
@@ -44,6 +45,7 @@ from .mapping import (
     hmux0_status_code_owner,
     hmux0_sw0303_owner,
     hmux0_sw0406_owner,
+    hmux0_sw0407_active_circuit,
     hmux0_sw0407_circuit,
     vwz_station_scan_76_circuit,
     vwzio_sw0500_circuit,
@@ -185,7 +187,7 @@ def heat_pump_setting_definitions(graph: DeviceGraph | None) -> list[str]:
         return []
     owners = {
         "hmu00_installer": profile_owner(graph, HMU00_INSTALLER),
-        "hmux0_sw0407": hmux0_sw0407_circuit(graph),
+        "hmux0_sw0407": hmux0_sw0407_active_circuit(graph),
         "hmu00_sw0308": profile_owner(graph, HMU00_SW0308),
     }
     definitions: list[str] = []
@@ -680,7 +682,7 @@ def strong_assumption_register_keys(graph: DeviceGraph | None) -> frozenset[str]
         return frozenset()
     strong_keys = frozenset(
         f"{owner}.RunDataHeatOutput".casefold()
-        for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_SW0502))
+        for owner in (profile_owner(graph, HMU00_SW0901), profile_owner(graph, HMUX0_UNPROVEN_HEAT_OUTPUT))
         if owner is not None
     )
     b516_split_owner = profile_owner(graph, VWZIO_B516_ENERGY_SPLIT)
@@ -734,8 +736,11 @@ def read_only_timer_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, 
         for program in timers.programs:
             if program.prefix not in timers.writable:
                 programs.add((timers.circuit.casefold(), program.prefix.casefold()))
-    # No write of a whole-day message is tested (VRT 350 and VRC 470, issue #317).
-    programs.update((circuit.casefold(), prefix.casefold()) for circuit, prefix in day_message_programs(graph))
+    # A whole-day message is read-only unless its write was tested on this firmware (issue #317).
+    programs.update(
+        (circuit.casefold(), prefix.casefold())
+        for circuit, prefix in day_message_programs(graph) - writable_day_message_programs(graph)
+    )
     # A silent mode program on any controller other than the tested CTLV3 SW0808 stays read-only, also when its
     # configuration lists all slots (which would create an editable calendar).
     if graph is not None and not silent_timer_slot_definitions(graph):
@@ -1081,8 +1086,9 @@ def build_runtime_defines(
 
     heat_pump = graph.heat_pump_result().node if graph is not None else None
     hmux0_sw0407_owner = hmux0_sw0407_circuit(graph)
-    if hmux0_sw0407_owner is not None:
-        circuit = hmux0_sw0407_owner
+    hmux0_active_owner = hmux0_sw0407_active_circuit(graph)
+    if hmux0_active_owner is not None:
+        circuit = hmux0_active_owner
         defines.extend(
             [
                 f"r,{circuit},HcEnvYieldTotal,HcEnvYieldTotal,31,08,B516"

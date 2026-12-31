@@ -15,12 +15,15 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .backend.models import STATUS_WRITE_SUFFIX
 from .backend.timer_program import (
+    DAY_MESSAGE_SELECTOR,
     MAX_SLOTS_PER_DAY,
     SLOT_COUNT_SUFFIXES,
     WEEKDAYS,
     TimerProgramError,
     TimeSlot,
+    build_day_message_write,
     build_day_writes,
+    day_message_problem,
     ensure_all_slots_visible,
     has_temperature_column,
     parse_day_message,
@@ -52,6 +55,8 @@ class DayRead:
     limit: int = MAX_SLOTS_PER_DAY
     # The day selector of a whole-day message (`Mo_Fr`), which may cover more weekdays than this one.
     day_selector: str | None = None
+    # The whole-day message as the controller answered it, which a restore writes back unchanged.
+    raw: str | None = None
 
     # Whether every slot the controller counts is visible, so the day can be shown and rewritten safely.
     @property
@@ -107,11 +112,14 @@ class TimerProgramAccess:
     # Read a weekday that is one message (VRT 350, VRC 470). Each day shows what its own message answers: the day
     # selector is passed on and never used to fill other days.
     async def _inspect_day_message(self, day: str, force: bool) -> DayRead:
-        parsed = parse_day_message(await self._read(f"{self.prefix}_{day}", force))
+        raw = await self._read(f"{self.prefix}_{day}", force)
+        parsed = parse_day_message(raw)
         slots, selector = parsed if parsed is not None else ([], None)
         readable = 0 if parsed is None else MAX_SLOTS_PER_DAY
         self.readable_slots[day] = readable
-        read = DayRead(slots=slots, with_temperature=False, counted=None, readable=readable, day_selector=selector)
+        read = DayRead(
+            slots=slots, with_temperature=False, counted=None, readable=readable, day_selector=selector, raw=raw
+        )
         self._last_reads[day] = read
         return read
 
@@ -160,12 +168,95 @@ class TimerProgramAccess:
     # Refuse new slots that `write_day` would refuse for their number or their times. A change of several days calls it
     # for every day before its first write: a move rewrites the old day first, so a later refusal loses the slot.
     def ensure_day_accepts(self, day: str, stored: int, slots: list[TimeSlot]) -> None:
+        if self.coordinator.timer_program_day_message(self.circuit, self.prefix) is True:
+            self._day_message_value(day, slots)
+            return
         self.ensure_writable_size(day, stored, len(slots))
         self._ensure_readable(day, len(slots))
         try:
             validate_day(slots, self.slot_limit)
         except TimerProgramError as exc:
             raise HomeAssistantError(f"{exc}; nothing was changed") from exc
+
+    # The value a whole-day write of these slots would send, after every refusal of such a write. `write_day` calls it,
+    # and a change of several days calls it for all of them before its first write.
+    def _day_message_value(self, day: str, slots: list[TimeSlot]) -> str:
+        if self.coordinator.timer_program_read_only(self.circuit, self.prefix):
+            raise HomeAssistantError(f"{self.prefix} can only be read on this controller; nothing was changed")
+        last_read = self._last_reads.get(day)
+        if last_read is None:
+            raise HomeAssistantError(f"{self.prefix}_{day} was not read before the change; nothing was changed")
+        try:
+            return build_day_message_write(last_read.raw, slots)
+        except TimerProgramError as exc:
+            raise HomeAssistantError(f"{self.prefix}_{day}: {exc}; nothing was changed") from exc
+
+    # Write one day of a day-message program (VRT 350, issue #317). One message replaces the whole day, so all seven
+    # days are read before and after, and a day that changed is written back.
+    async def _write_day_message(self, day: str, slots: list[TimeSlot], value: str, before: str) -> list[TimeSlot]:
+        async with self.coordinator.timer_day_lock:
+            week = await self._read_week()
+            if week[day] != before:
+                raise HomeAssistantError(f"{day} changed on the controller in the meantime; nothing was changed")
+            await self._send_day(day, value)
+            try:
+                after = await self._read_week()
+            except HomeAssistantError as exc:
+                raise HomeAssistantError(
+                    f"{day} was sent to the controller, but the week could not be read back; check it there"
+                ) from exc
+            await self.coordinator.async_request_refresh()
+            parsed = parse_day_message(after[day])
+            stored = (
+                parsed is not None
+                and parsed[1] == DAY_MESSAGE_SELECTOR
+                and _same_slots(parsed[0], sorted(slots), False)
+            )
+            others = [name for name in WEEKDAYS if name != day and after[name] != week[name]]
+            if parsed is not None and stored and not others:
+                return parsed[0]
+            changed = [name for name in WEEKDAYS if after[name] != week[name]]
+            if not changed:
+                raise HomeAssistantError(f"The controller did not store {day}; it still holds the old times")
+            raise HomeAssistantError(await self._restore_week(week, changed))
+
+    # Write the old value of every changed day back where that is possible, and say what the controller then holds.
+    async def _restore_week(self, week: dict[str, str], changed: list[str]) -> str:
+        for name in changed:
+            if day_message_problem(week[name]) is None:
+                await self._send_day(name, week[name])
+        failed = f"The controller did not store the change as asked (changed: {', '.join(changed)})"
+        try:
+            held = await self._read_week()
+        except HomeAssistantError:
+            return f"{failed}, and the week could not be read back; check it there"
+        await self.coordinator.async_request_refresh()
+        differing = [
+            f"{name} now holds {held[name]}, was {week[name]}" for name in WEEKDAYS if held[name] != week[name]
+        ]
+        if not differing:
+            return f"{failed}; the old times were put back"
+        return f"{failed} and not every day could be put back: {'; '.join(differing)}"
+
+    # Read the raw message of all seven weekdays. It leaves `_last_reads` alone: that holds what the caller's change
+    # was made from.
+    async def _read_week(self) -> dict[str, str]:
+        return {name: await self._read(f"{self.prefix}_{name}", True) or "" for name in WEEKDAYS}
+
+    # Send one whole-day message. Whether it was stored is judged by reading the week, not by the answer.
+    async def _send_day(self, day: str, value: str) -> None:
+        try:
+            await self.coordinator.async_write_register(
+                self.circuit,
+                f"{self.prefix}_{day}",
+                value,
+                strict_verify=False,
+                refresh=False,
+                require_discovered=False,
+                day_write=True,
+            )
+        except Exception:
+            _LOGGER.exception("Writing %r to %s_%s failed", value, self.prefix, day)
 
     # Write one weekday slot by slot, then read it back and refresh the coordinator.
     # A write the controller acknowledges but ignores is caught by comparing the read-back with the request.
@@ -181,11 +272,14 @@ class TimerProgramAccess:
         # A program the integration reads over its own B555 definitions has no tested write message on that
         # controller (circulation on the BASS3 and BASV0, silent mode off the CTLV3 SW0808): refuse before the first
         # bus write, with a clear message. `async_write_registers` refuses the same messages for every other write path.
-        if (
-            self.coordinator.timer_program_read_only(self.circuit, self.prefix)
-            or self.coordinator.timer_program_day_message(self.circuit, self.prefix) is True
-        ):
+        if self.coordinator.timer_program_read_only(self.circuit, self.prefix):
             raise HomeAssistantError(f"{self.prefix} can only be read on this controller; nothing was changed")
+        if self.coordinator.timer_program_day_message(self.circuit, self.prefix) is True:
+            value = self._day_message_value(day, slots)
+            # Shielded and locked like the slot-counted days: a cancelled caller must not leave the week unchecked.
+            task = asyncio.ensure_future(self._write_day_message(day, slots, value, self._last_reads[day].raw or ""))
+            task.add_done_callback(_consume_exception)
+            return await asyncio.shield(task)
         # The hidden-slot guard lives here, not in the callers: the PR #229 action skipped it once, and the count
         # write would have dropped slots this configuration cannot read. Without an inspection there is nothing to
         # check, so the write is refused.

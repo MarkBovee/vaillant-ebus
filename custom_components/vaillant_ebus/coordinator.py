@@ -2856,6 +2856,11 @@ class VaillantCoordinator(DataUpdateCoordinator[CoordinatorState]):
                 _LOGGER.warning("Write refused: %s.%s belongs to a read-only time program", circuit, name)
                 self._record_write(circuit, name, value, self.resolve_register_circuit(circuit), False, "read-only")
                 return False
+            # One message replaces a whole day, so only `TimerProgramAccess.write_day` may send one (issue #317).
+            if program and not day_write and self.timer_program_day_message(circuit, program.group(1)):
+                _LOGGER.warning("Write refused: %s.%s is only written as a whole day", circuit, name)
+                self._record_write(circuit, name, value, None, False, "only written as a whole day")
+                return False
         # The limits of an installer setting are checked here, not in the number entity, because `write_parameter`
         # ends here too.
         checked: list[tuple[str, str, str]] = []

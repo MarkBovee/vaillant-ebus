@@ -11,6 +11,7 @@ from .hardware_profiles import (
     HMUX0_SW0303,
     HMUX0_SW0406,
     HMUX0_SW0407,
+    HMUX0_SW0407_ACTIVE_SET,
     VWZ_STATION_76,
     VWZIO_B516_ENERGY,
     VWZIO_SW0500,
@@ -122,6 +123,11 @@ VWZIO_SW0500_FALLBACK_NAMES: frozenset[str] = frozenset(item.casefold() for item
 # The fallback blocklist must not leak to other heat-pump variants or guessed circuits.
 def hmux0_sw0407_circuit(graph: DeviceGraph | None) -> str | None:
     return profile_owner(graph, HMUX0_SW0407)
+
+
+# Return the SW0407-family owner that may also be asked actively. SW0405 only decodes what passes on the bus.
+def hmux0_sw0407_active_circuit(graph: DeviceGraph | None) -> str | None:
+    return profile_owner(graph, HMUX0_SW0407_ACTIVE_SET)
 
 
 # Identify HMUX0 circuits whose latest scan evidence cannot authorize fallback polling.
