@@ -72,3 +72,11 @@ def test_other_software_gets_no_power_definition() -> None:
     lines = [line.replace("VWZIO;0406;0504", "VWZIO;0405;0504") for line in load_find_lines(FIXTURE)]
 
     assert not [d for d in _definitions(lines) if ",PowerConsumptionVwz," in d]
+
+
+# Intent: a bus where ebusd lists nothing for the station gets no station definition at all.
+# Why: an active `Status01` probe would come with it, and no capture shows such a bus.
+def test_bus_without_station_lines_gets_no_station_definition() -> None:
+    lines = [line for line in load_find_lines(FIXTURE) if not line.startswith("vwzio ")]
+
+    assert not [d for d in _definitions(lines) if d.split(",")[1] == "vwzio"]
