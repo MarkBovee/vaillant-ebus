@@ -292,7 +292,8 @@ Hard-won facts from the 1.10.x line. Read these before touching `_define_custom_
 
 ## Known Hardware Notes
 
-- HMUX0 firmware seen: SW0302, SW0303, SW0406, SW0407, SW0502 (all HW0504). SW0303 needs the runtime `define` for
+- HMUX0 firmware seen: SW0302, SW0303, SW0405, SW0406, SW0407, SW0502 (all HW0504). SW0405 (discussion #31)
+  decodes the SW0407 passive set and gets no active read (`HMUX0_SW0407_ACTIVE_SET`). SW0303 needs the runtime `define` for
   `RunDataFlowTemp`/`RunDataReturnTemp`. SW0406 loads no `08.hmux0.csv` on a stock ebusd configuration, so it gets
   runtime definitions (`HMUX0_SW0406`, #185/#188); where ebusd does load a CSV, the integration's definitions step
   aside. SW0407 and SW0502 share the passive set of `HMUX0_SW0407` (SW0502 from #252), except
@@ -484,6 +485,7 @@ deploy). Hard rules that always apply:
 - Before merging, ask whether anything else belongs in this release, unless the owner just said so: in 1.14.3 a fix
   had to go in after the merge had started. Until the owner confirms the scope, a release branch is a candidate; do
   not merge or tag it.
+- Before the merge, tick or defer every item in the release plan and set its status.
 - Auto-merge is off in this repository. Merge release PRs with a merge commit (`gh pr merge --merge`), never `--auto`.
   A community PR is the exception described under "Community Pull Requests" (squash-merge when its commits are not
   linked to the author's account).

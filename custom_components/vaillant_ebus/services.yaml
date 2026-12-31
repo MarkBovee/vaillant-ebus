@@ -86,6 +86,8 @@ write_time_program:
     writing; the call fails when the controller did not store the slots. An empty slot
     list clears the days; a BASS3 refuses that. Cooling and hot water on a BASS3 each have one target temperature
     for the whole program: every slot needs the same one, and a new one applies to every day.
+    A VRT 350 on software 0109 can only change its heating program (HcTimer): at least one slot, none ending at
+    midnight, no temperature.
   fields:
     program:
       name: Program
@@ -104,8 +106,8 @@ write_time_program:
     slots:
       name: Slots
       description: >-
-        Time slots of each day: start and end as HH:MM (24:00 is a valid end) and, for
-        heating zones and hot water, the target temperature.
+        Time slots of each day: start and end as HH:MM (24:00 is a valid end, except on a
+        VRT 350) and, for heating zones and hot water, the target temperature.
       example: '[{"start": "06:00", "end": "22:00", "temperature": 21.0}]'
       selector:
         object:

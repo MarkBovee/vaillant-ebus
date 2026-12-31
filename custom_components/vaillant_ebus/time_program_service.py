@@ -103,6 +103,11 @@ async def async_write_time_program(
     access = TimerProgramAccess(coordinator, program, timer_circuit(coordinator, program, circuit))
     requested = _requested_slots(slots, access.slot_limit)
     written: dict[str, list[dict[str, Any]]] = {}
+    # A day-message write is refused for reasons that differ per day, so every day is checked before the first write.
+    if coordinator.timer_program_day_message(access.circuit, program) is True:
+        for day in targets:
+            read = await access.inspect_day(day)
+            access.ensure_day_accepts(day, len(read.slots), requested)
     for day in targets:
         try:
             read = await access.inspect_day(day)
@@ -117,7 +122,8 @@ async def async_write_time_program(
             )
         except HomeAssistantError as exc:
             done = ", ".join(written) or "none"
-            raise HomeAssistantError(f"{exc} (days already written: {done})") from exc
+            reason = str(exc).replace("; nothing was changed", "") if written else str(exc)
+            raise HomeAssistantError(f"{reason} (days already written: {done})") from exc
         written[day.lower()] = [slot_to_output(slot) for slot in stored]
     return {"program": program, "circuit": access.circuit, "days": written}
 

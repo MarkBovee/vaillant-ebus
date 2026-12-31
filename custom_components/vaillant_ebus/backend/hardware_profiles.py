@@ -51,12 +51,22 @@ HMUX0_SW0407 = HardwareProfile(
     name="hmux0_sw0407",
     scan_type="hmux0",
     device_type="HEAT_PUMP",
-    sw=frozenset({"0407", "0502"}),
+    sw=frozenset({"0405", "0407", "0502"}),
     hw=frozenset({"0504"}),
     evidence=(
-        "community captures (5 SW0407 fixtures, issue #252 SW0502); map probes unavailable, "
+        "community captures (5 SW0407 fixtures, issue #252 SW0502, discussion #31 SW0405); map probes unavailable, "
         "passive B509/B51A/B516/B511 set"
     ),
+)
+# The part of that set which ebusd reads itself (environmental yield, building circuit flow, installer settings).
+# SW0405 is left out: its only capture answers none of these reads (discussion #31).
+HMUX0_SW0407_ACTIVE_SET = HardwareProfile(
+    name="hmux0_sw0407_active_set",
+    scan_type="hmux0",
+    device_type="HEAT_PUMP",
+    sw=frozenset({"0407", "0502"}),
+    hw=frozenset({"0504"}),
+    evidence="community captures (5 SW0407 fixtures, issue #252 SW0502)",
 )
 # SW0303 needs the runtime define for RunDataFlowTemp/RunDataReturnTemp (issue #171, live-confirmed).
 HMUX0_SW0303 = HardwareProfile(
@@ -82,11 +92,12 @@ HMUX0_PRECISE_TEMPERATURE = HardwareProfile(
 )
 # Outdoor unit status code `B503 0003` that the myVAILLANT gateway polls (community CSV R91g/arotherm-genia-ebusd,
 # upstream PR john30/ebusd-configuration#707). In every capture with both frames it equals `B509 5402008813`
-# (SW0302 issue #32, SW0303 issue #99, SW0407 issue #161/#175, SW0502 issue #252); issue #254 read it live on SW0406.
+# (SW0302 issue #32, SW0303 issue #99, SW0405 discussion #31, SW0407 issue #161/#175, SW0502 issue #252); issue #254
+# read it live on SW0406.
 HMUX0_STATUS_CODE = HardwareProfile(
     name="hmux0_status_code",
     scan_type="hmux0",
-    sw=frozenset({"0302", "0303", "0406", "0407", "0502"}),
+    sw=frozenset({"0302", "0303", "0405", "0406", "0407", "0502"}),
     hw=frozenset({"0504"}),
     evidence="community CSV row HMUStatusCode; equals B509 8813 in issues #32/#99/#161/#175/#252; #254 live read",
 )
@@ -384,13 +395,13 @@ HMU00_SW0901 = HardwareProfile(
     hw=frozenset({"5103"}),
     evidence="issue #262 capture: heat output 0 W while idle",
 )
-HMUX0_SW0502 = HardwareProfile(
-    name="hmux0_sw0502",
+HMUX0_UNPROVEN_HEAT_OUTPUT = HardwareProfile(
+    name="hmux0_unproven_heat_output",
     scan_type="hmux0",
     device_type="HEAT_PUMP",
-    sw=frozenset({"0502"}),
+    sw=frozenset({"0405", "0502"}),
     hw=frozenset({"0504"}),
-    evidence="issue #252: passive set only, no active read of heat output",
+    evidence="issue #252 (SW0502) and discussion #31 (SW0405): passive set only, no non-zero heat output reading",
 )
 # SW0407 answers the electrical power and heat output to ebusd itself (issue #259, a bus without a gateway: 428.3 W and
 # 1711.6 W). SW0502 shares the passive profile above but has no such reading.
@@ -487,8 +498,32 @@ def controller_owner(graph: DeviceGraph | None, profile: HardwareProfile) -> str
     return controller.circuit
 
 
-# Controllers whose timer programs are one message per weekday, which the integration shows read-only.
+# Controllers whose timer programs are one message per weekday.
 _DAY_MESSAGE_TIMER_PROFILES = (VRT350, VRC470)
+
+
+# The day-message programs with a tested write, on the one controller firmware of that test (issue #317: cl20-ff wrote
+# `HcTimer_Monday` on a VRT 350 SW0109/HW7102, read it back and saw three slots on the controller's screen).
+VRT350_HC_WRITE = HardwareProfile(
+    name="vrt350_hc_write",
+    scan_type="35000",
+    device_type="HEATING_CONTROLLER",
+    sw=frozenset({"0109"}),
+    hw=frozenset({"7102"}),
+    evidence="issue #317: write and read-back of `HcTimer_Monday`",
+)
+_WRITABLE_DAY_MESSAGE_PROGRAMS = ((VRT350_HC_WRITE, frozenset({"HcTimer"})),)
+
+
+# The (circuit, prefix) day-message programs that may be written on the resolved controller.
+def writable_day_message_programs(graph: DeviceGraph | None) -> frozenset[tuple[str, str]]:
+    writable = {
+        (owner, prefix)
+        for profile, prefixes in _WRITABLE_DAY_MESSAGE_PROGRAMS
+        if (owner := controller_owner(graph, profile)) is not None
+        for prefix in prefixes
+    }
+    return frozenset(writable & day_message_programs(graph))
 
 
 # The (circuit, prefix) weekly programs of the resolved controller that are one message per weekday: all seven are

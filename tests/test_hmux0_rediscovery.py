@@ -52,7 +52,7 @@ def test_roan_bus_keeps_the_sw0406_set_and_its_live_reads() -> None:
 
 # Intent: for every HMUX0 firmware the second and third discovery build the same definitions as the first.
 # Why: AGENTS.md - a gate must survive our own names in `find`; two gates fed each other from 1.16.0 to 1.16.3.
-@pytest.mark.parametrize("software", ["0302", "0303", "0406", "0407", "0502"])
+@pytest.mark.parametrize("software", ["0302", "0303", "0405", "0406", "0407", "0502"])
 def test_definitions_survive_rediscovery(software: str) -> None:
     lines = [f"scan.08 = MF=Vaillant;ID=HMUX0;SW={software};HW=0504", *BASE_LINES]
     first = _definitions(lines)
