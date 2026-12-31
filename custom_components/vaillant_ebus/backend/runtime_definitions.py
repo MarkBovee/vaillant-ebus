@@ -28,6 +28,7 @@ from .hardware_profiles import (
     VWZIO_B516_ENERGY,
     VWZIO_B516_ENERGY_SPLIT,
     VWZIO_HW5103_HEATER,
+    VWZIO_SW0406,
     HardwareProfile,
     day_message_programs,
     node_matches,
@@ -986,6 +987,14 @@ def _quick_veto_definitions(graph: DeviceGraph, runtime_defined: frozenset[str])
     return definitions
 
 
+# Passive definition of the VWZIO station power: it decodes the gateway's `B516/14` frame and sends nothing itself.
+def _vwzio_power_define(circuit: str) -> str:
+    return (
+        f"u,{circuit},PowerConsumptionVwz,PowerConsumptionVwz,f1,76,B516,14"
+        ",value,,IGN:1,,,,value,,EXP,1000,kW,Hydraulic station power consumption"
+    )
+
+
 # Compile the full list of runtime define strings for the graph's hardware.
 # Keeping this pure lets tests assert the exact definitions per capture without a coordinator. The optional
 # `withheld` set collects the (circuit, register) pairs whose definition was left out because the owner cannot
@@ -1281,10 +1290,7 @@ def build_runtime_defines(
     if is_vwzio_0500_0504 and vwzio is not None:
         # The dump captures the gateway's passive B516/14 station-power frame.
         # Unlike PR #598's later SW0901 active read, this definition only decodes observed traffic.
-        defines.append(
-            f"u,{vwzio.circuit},PowerConsumptionVwz,PowerConsumptionVwz,f1,76,B516,14"
-            ",value,,IGN:1,,,,value,,EXP,1000,kW,Hydraulic station power consumption"
-        )
+        defines.append(_vwzio_power_define(vwzio.circuit))
         # Decode the captured DHW backup-heater runtime/start counters without polling.
         # Issue #161 correlates the HW0504 delta to two runs; absent data must stay unavailable.
         defines.append(
@@ -1308,6 +1314,9 @@ def build_runtime_defines(
             for definition in defines
             if not (definition.startswith(("r,vwz,Status01,", "r,vwzio,Status01,")))
         ]
+    sw0406_station = profile_owner(graph, VWZIO_SW0406)
+    if sw0406_station is not None:
+        defines.append(_vwzio_power_define(sw0406_station))
     for profile, registers in (
         (
             VWZIO_B516_ENERGY,

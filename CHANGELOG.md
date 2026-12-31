@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.20.3 - 2026-12-31
+
+### Added
+
+- **Hydraulic station power on VWZIO software 0406** (hardware 0504). The integration listens for the power message
+  the system already sends and reads nothing new, so the sensor stays unavailable until that message passes. A dump
+  shows about 2.2 kW while the compressor is off during hot water, most likely the backup heater. Runtime and start
+  counters of the heater are not available on this software yet (issue #312). Thanks Catwiesel71 for the dumps.
+
 ## 1.20.2 - 2026-12-31
 
 ### Fixed

@@ -118,6 +118,16 @@ VWZIO_SW0500 = HardwareProfile(
     scan_address="scan.76",
     evidence="issue #161 capture; passive B516/14 and B511/1802 frames, active Status01 only documented for HW5103",
 )
+# Passive station power only; no capture shows the SW0500 heater counter frames on this software.
+VWZIO_SW0406 = HardwareProfile(
+    name="vwzio_sw0406",
+    scan_type="vwzio",
+    device_type="PASSIVE_COOLING",
+    sw=frozenset({"0406"}),
+    hw=frozenset({"0504"}),
+    scan_address="scan.76",
+    evidence="issue #312 and arotherm_pro7 captures; passive B516/14 frame",
+)
 # Electric backup heater counters of the VWZIO (issue #312, upstream PR #598): `B511 1801/1802` and `B51A 05ff32xx`
 # answer on SW0901 and SW0902. SW0905 is left out: nothing shows these frames there.
 VWZIO_HW5103_HEATER = HardwareProfile(
