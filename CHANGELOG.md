@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.20.2 - 2026-12-31
+
+### Fixed
+
+- **Heating circuit settings could disappear** when the boiler interface still listed an old zone 1 humidity
+  definition from an earlier version, for example next to a VRT 350. That empty zone 1 hid every `Hc1*` entity of the
+  controller. A zone without data now counts only when it holds a register of the same controller (issue #317).
+
 ## 1.20.1 - 2026-12-31
 
 ### Changed
