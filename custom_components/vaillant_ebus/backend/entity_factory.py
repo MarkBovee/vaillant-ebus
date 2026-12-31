@@ -673,6 +673,9 @@ class EntityFactoryService:
                     and override.get("enabled") is not True
                     and (zone_node := graph.nodes.get(f"z{zone_match.group(1)}")) is not None
                     and not zone_node.has_data
+                    # Why: only this controller's own zone rows speak for its heating circuit. A boiler that once
+                    # got our z1RoomHumidity definition leaves an empty zone 1 that hid every Hc1 setting (#317).
+                    and any(key.casefold().startswith(f"{circuit}.".casefold()) for key in zone_node.registers)
                     and name_lower != "hc1roomtempswitchon"
                 ):
                     continue

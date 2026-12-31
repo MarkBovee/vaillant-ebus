@@ -123,3 +123,31 @@ def test_withheld_names_without_a_value_get_no_entity() -> None:
 
     assert not [entity for entity in entities if "ManualCooling" in entity.unique_id]
     assert [entity for entity in entities if entity.circuit == "bai"]
+
+
+# Intent: a leftover zone 1 definition on the boiler interface does not hide the controller's heating circuit settings.
+# Why: ebusd keeps `bai.z1RoomHumidity` until it restarts; its empty zone 1 removed every `Hc1*` entity (#317).
+def test_boiler_leftover_zone_line_keeps_the_heating_circuit_settings() -> None:
+    lines = [
+        line.replace("350 Hc1DayTemp = no data stored", "350 Hc1DayTemp = 21.0")
+        for line in load_find_lines(FIXTURE)
+    ]
+    graph = DISCOVERY.DiscoveryService.build_device_graph(lines)
+
+    entities = FACTORY.EntityFactoryService().generate(graph)
+
+    assert graph.nodes["z1"].registers == ["bai.z1RoomHumidity"]
+    assert [e for e in entities if e.circuit == "350" and e.name == "Hc1DayTemp"]
+
+
+# Intent: an empty zone of the controller itself still hides its heating circuit.
+# Why: the owner check must not bring back the entities of a zone that has no data.
+def test_empty_zone_of_the_controller_hides_its_heating_circuit() -> None:
+    graph = DISCOVERY.DiscoveryService.build_device_graph(
+        ["scan.15  = Vaillant;CTLV2;0514;1104", "ctlv2 Z2DayTemp = 21.0", "ctlv2 Hc2FlowTempDesired = 30.0"]
+    )
+
+    entities = FACTORY.EntityFactoryService().generate(graph)
+
+    assert not graph.nodes["z2"].has_data
+    assert not [e for e in entities if e.name == "Hc2FlowTempDesired"]
