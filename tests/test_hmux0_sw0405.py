@@ -14,7 +14,8 @@ FIXTURE = "community/hmux0_sw0405_discussion31_2026-12-30_211915_discovery.yaml"
 NOW = datetime(2026, 12, 30)
 
 
-# Build the heat pump definitions of the capture, optionally with another scan line for the heat pump.
+# Intent: build the heat pump definitions of the capture, optionally with another scan line.
+# Why: the gates are decided from that line.
 def _heat_pump_definitions(software: str = "0405", hardware: str = "0504") -> list[str]:
     scan = "Vaillant;HMUX0;0405;0504"
     original = load_find_lines(FIXTURE)
@@ -25,7 +26,8 @@ def _heat_pump_definitions(software: str = "0405", hardware: str = "0504") -> li
     return [definition for definition in definitions if definition.split(",", 3)[1] == "hmux0"]
 
 
-# The names of the definitions of one kind: `r` is read on the bus, `u` only decodes.
+# Intent: the names of the definitions of one kind.
+# Why: `r` is read on the bus, `u` only decodes.
 def _names(definitions: list[str], kind: str) -> set[str]:
     return {parts[2] for d in definitions if (parts := d.split(",", 3))[0] == kind}
 
@@ -57,10 +59,11 @@ def test_sw0405_heat_output_starts_disabled() -> None:
 
 
 # Intent: the captured status code of this heat pump makes the energy manager state Heating.
-# Why: the reporter's entity was always unavailable; `B503 0003` answered 104, which the definition names.
+# Why: the reporter's entity was always unavailable; `B503 0003` answered 104, which the SW0405 definition must name.
 def test_captured_status_code_reads_heating() -> None:
-    frame = bytes.fromhex("0a6800ffffffffffffffff")
-    code = int.from_bytes(frame[1:3], "little")
-    label = dict(item.split("=") for item in MODELS.HMUX0_STATUS_CODE_VALUES.split(";"))[str(code)]
+    definition = next(d for d in _heat_pump_definitions() if d.split(",")[2] == "HMUStatusCode")
+    code = int.from_bytes(bytes.fromhex("0a6800ffffffffffffffff")[1:3], "little")
+    labels = dict(item.split("=") for item in MODELS.HMUX0_STATUS_CODE_VALUES.split(";"))
 
-    assert derive_operating_state({"hmux0.HMUStatusCode.value": label}, "hmux0") == "Heating"
+    assert MODELS.HMUX0_STATUS_CODE_VALUES in definition
+    assert derive_operating_state({"hmux0.HMUStatusCode.value": labels[str(code)]}, "hmux0") == "Heating"

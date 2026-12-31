@@ -122,7 +122,8 @@ async def async_write_time_program(
             )
         except HomeAssistantError as exc:
             done = ", ".join(written) or "none"
-            raise HomeAssistantError(f"{exc} (days already written: {done})") from exc
+            reason = str(exc).replace("; nothing was changed", "") if written else str(exc)
+            raise HomeAssistantError(f"{reason} (days already written: {done})") from exc
         written[day.lower()] = [slot_to_output(slot) for slot in stored]
     return {"program": program, "circuit": access.circuit, "days": written}
 

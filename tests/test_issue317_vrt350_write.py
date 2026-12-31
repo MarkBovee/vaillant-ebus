@@ -215,7 +215,8 @@ async def test_raw_write_is_refused() -> None:
         assert not controller.writes
 
 
-# The zone program calendar of this coordinator.
+# Intent: the zone program calendar of this coordinator.
+# Why: the calendar is one of the write paths.
 def _calendar(coordinator: VaillantCoordinator):
     calendar = sys.modules["vaillant_ebus.calendar"].EbusdCalendar(
         coordinator, tc._entry(), "Zone Program", "HcTimer", "350", "350"
@@ -261,3 +262,33 @@ async def test_calendar_add_before_the_others_is_stored() -> None:
         await calendar.async_create_event(dtstart=datetime(2026, 1, 13, 3, 0), dtend=datetime(2026, 1, 13, 4, 0))
 
         assert controller.writes == [("Tuesday", "03:00;04:00;09:30;17:00;17:00;21:00;selected")]
+
+
+# Intent: a move to another day that fails halfway keeps the slot and says which day was changed.
+# Why: the old day was written first, so a failed read before the second write lost the slot under a message that said
+# nothing was changed.
+async def test_failed_move_keeps_the_slot_and_names_the_changed_day() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        controller = _Controller()
+        calendar = _calendar(_coordinator(tmpdir, controller))
+        answer = controller.send
+        saturday_reads = []
+
+        # Intent: stop answering Saturday at its third read.
+        # Why: the first write reads the week before and after; the third read is the one before the second write.
+        async def send(cmd: str) -> SendResult:
+            if cmd.startswith("read") and "HcTimer_Saturday" in cmd:
+                saturday_reads.append(cmd)
+                if len(saturday_reads) > 2:
+                    return SendResult(data="ERR: read timeout")
+            return await answer(cmd)
+
+        calendar.coordinator.ebus.send_command = send
+        # 13 January 2026 is a Tuesday, with two used slots.
+        event = {"dtstart": datetime(2026, 1, 13, 7, 0), "dtend": datetime(2026, 1, 13, 8, 0)}
+
+        with pytest.raises(Exception, match="Only part of the change was made: Tuesday") as error:
+            await calendar.async_update_event("Monday:1", event)
+
+        assert "nothing was changed" not in str(error.value)
+        assert controller.week["Monday"] == WEEK["Monday"]

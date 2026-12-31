@@ -200,8 +200,7 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
                 raise HomeAssistantError("An empty day cannot be filled on this controller; nothing was changed")
             for day, (slots, _) in days.items():
                 self._access.ensure_day_accepts(day, len(slots), [*slots, slot])
-            for day, (slots, with_temperature) in days.items():
-                await self._write_day(day, [*slots, slot], with_temperature)
+            await self._write_days([(day, [*slots, slot], column) for day, (slots, column) in days.items()])
 
     # Remove the slot behind an event; the uid names the weekday and the slot index.
     # Every occurrence of a weekly slot is the same controller slot, so the recurrence range does not matter.
@@ -247,16 +246,35 @@ class EbusdCalendar(TranslatedNameMixin, CoordinatorEntity[VaillantCoordinator],
             for target in targets:
                 current = slots if target == day else days[target][0]
                 self._access.ensure_day_accepts(target, len(current), [*current, new])
-            if day not in targets:
-                await self._write_day(day, slots, with_temperature)
+            writes = []
             for target in targets:
                 current, target_temperature = (slots, with_temperature) if target == day else days[target]
-                await self._write_day(target, [*current, new], target_temperature)
+                writes.append((target, [*current, new], target_temperature))
+            # The old day last: a failure halfway then leaves the slot on both days instead of on neither.
+            if day not in targets:
+                writes.append((day, slots, with_temperature))
+            await self._write_days(writes)
 
     # Read every slot of a weekday straight from the controller and check that none is hidden.
     # Returns the visible slots in order and whether the layout carries a temperature per slot.
     async def _read_day(self, day: str) -> tuple[list[TimeSlot], bool]:
         return await self._access.read_day(day)
+
+    # Write several weekdays in order. A failure after the first one names the days that did change, so the message
+    # never says that nothing was changed when something was.
+    async def _write_days(self, writes: list[tuple[str, list[TimeSlot], bool]]) -> None:
+        done: list[str] = []
+        for day, slots, with_temperature in writes:
+            try:
+                await self._write_day(day, slots, with_temperature)
+            except HomeAssistantError as exc:
+                if not done:
+                    raise
+                reason = str(exc).replace("; nothing was changed", "")
+                raise HomeAssistantError(
+                    f"Only part of the change was made: {', '.join(done)} already changed, then {day} failed. {reason}"
+                ) from exc
+            done.append(day)
 
     # Write one weekday slot by slot; the shared access reads it back and refreshes the coordinator.
     async def _write_day(self, day: str, slots: list[TimeSlot], with_temperature: bool) -> None:
