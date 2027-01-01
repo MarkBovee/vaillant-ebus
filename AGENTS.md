@@ -306,6 +306,8 @@ Hard-won facts from the 1.10.x line. Read these before touching `_define_custom_
   own write is tested against a simulated controller only.
 - VWZIO SW0500/HW0504: passive `B516/14` power, `B511/1802` heater runtime/starts, `B516 1000ffff49040000` heater DHW
   heat total (strong assumption, source `0x49` is not named upstream).
+- VWZIO SW0406/HW0504 (#312, arotherm_pro7 captures): passive `B516/14` power only (5 W idle, 2245 W with the
+  compressor off). Heater runtime and starts are unproven there.
 - HMUX0 SW0407 compressor counters: `B511` data `1801` heating and `1802` DHW; `1803` is zero in all captures
   (discovery-only).
 - Quiet mode (`B508/0209`) is **not** mapped: no capture contains both `00` and `01` in order, and the 2026-09-17
